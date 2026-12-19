@@ -201,34 +201,28 @@ html[data-rm] #rm-root .rm-prose :is(img, iframe, video) {
   border-radius: 5px;
 }
 
+html[data-rm] #rm-root .rm-prose img[data-rm-crest] {
+  width: min(29%, 6rem);
+  aspect-ratio: 1;
+  margin-inline-end: 1.5%;
+  object-fit: contain;
+}
+
 html[data-rm] #rm-root .rm-prose img:not([src]),
 html[data-rm] #rm-root .rm-prose img[data-broken] {
   display: none;
 }
 
-html[data-rm]
-  #rm-root
-  .rm-prose
-  :is(
-    br:first-child,
-    br:last-child,
-    br:has(+ br + br),
-    img[data-rm-hidden] + br,
-    img[data-rm-hidden] + br + br
-  ) {
-  display: none;
-}
-
 html[data-rm] #rm-root .rm-prose :is(fieldset, blockquote, .quote, .hidewrap) {
   min-width: 0;
-  margin: 12px 0;
+  margin: 8px 0;
   border: 1px solid var(--border) !important;
   background: var(--muted) !important;
   color: var(--foreground);
   border-radius: var(--radius);
-  padding: 12px;
+  padding: 8px 12px;
   box-sizing: border-box;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 
 html[data-rm] #rm-root .rm-prose .hidewrap {
@@ -362,15 +356,48 @@ html[data-rm] #rm-root .rm-prose .rm-accordion {
   text-indent: 0;
 }
 
+html[data-rm] #rm-root .rm-prose hr {
+  margin-block: 10px;
+}
+
 html[data-rm]
   #rm-root
   .rm-prose
-  :is(br:has(+ .rm-accordion), .hidewrap[data-rm-hidden] + br) {
-  display: none;
+  :is(fieldset, blockquote, .rm-accordion):first-child {
+  margin-block-start: 0;
 }
 
-html[data-rm] #rm-root .rm-prose hr {
-  margin-block: 12px;
+html[data-rm]
+  #rm-root
+  .rm-prose
+  :is(fieldset, blockquote, .rm-accordion):last-child {
+  margin-block-end: 0;
+}
+
+html[data-rm] #rm-root .rm-prose fieldset > legend {
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+  padding-inline: 4px;
+}
+
+html[data-rm] #rm-root .rm-prose :is(ul, ol) {
+  margin-block: 8px;
+  padding-inline-start: 1.4em;
+}
+
+html[data-rm] #rm-root .rm-prose li {
+  margin-block: 2px;
+}
+
+html[data-rm] #rm-root .rm-prose :is(table, td, th) {
+  overflow-wrap: anywhere !important;
+  min-width: 0 !important;
+}
+
+html[data-rm] #rm-root .rm-prose :is(td, th) {
+  white-space: normal !important;
+  font: inherit;
+  background: transparent !important;
 }
 
 html[data-rm][data-rm-overlay] {

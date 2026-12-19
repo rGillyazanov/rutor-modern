@@ -1,6 +1,6 @@
 import * as React from "react";
 
-const MOBILE_BREAKPOINT = 768;
+const MOBILE_BREAKPOINT_REM = 48;
 
 export function useIsMobile(): boolean {
   const [isMobile, setIsMobile] = React.useState<boolean | undefined>(
@@ -8,16 +8,33 @@ export function useIsMobile(): boolean {
   );
 
   React.useEffect(() => {
-    const query = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`);
+    const root = document.documentElement;
+    const query = window.matchMedia("(width < 48rem)");
 
+    // Text-only zoom can change rem units without changing the viewport.
     const onChange = (): void => {
-      setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
+      const rem = Number.parseFloat(getComputedStyle(root).fontSize);
+
+      setIsMobile(
+        query.matches || window.innerWidth < MOBILE_BREAKPOINT_REM * rem
+      );
     };
 
-    query.addEventListener("change", onChange);
-    setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
+    const observer = new MutationObserver(onChange);
 
-    return () => query.removeEventListener("change", onChange);
+    observer.observe(root, {
+      attributes: true,
+      attributeFilter: ["style"],
+    });
+    window.addEventListener("resize", onChange);
+    query.addEventListener("change", onChange);
+    onChange();
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", onChange);
+      query.removeEventListener("change", onChange);
+    };
   }, []);
 
   return !!isMobile;

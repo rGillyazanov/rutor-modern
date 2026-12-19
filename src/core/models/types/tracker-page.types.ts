@@ -1,6 +1,7 @@
 import type { CategoryDefinition } from "@/core/models/types/category-definition.types";
 import type { CommentEntry } from "@/core/models/types/comment-entry.types";
 import type { ReleaseDetails } from "@/core/models/types/release-details.types";
+import type { ResultPagination } from "@/core/models/types/result-pagination.types";
 import type { ReleaseRow } from "@/core/models/types/release-row.types";
 import type { Catalog } from "@/core/models/types/catalog.types";
 
@@ -25,6 +26,7 @@ export type TrackerPage = {
   search: string;
   category: CategoryDefinition;
   pager: Element;
+  pagination?: ResultPagination;
   detach?: () => void;
   empty?: boolean;
   catalog?: Catalog;

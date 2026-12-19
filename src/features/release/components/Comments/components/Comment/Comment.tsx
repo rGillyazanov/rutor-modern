@@ -18,10 +18,11 @@ export const Comment = React.memo(function Comment({
     <React.Fragment key={comment.id || position}>
       {position > 0 && <Separator />}
       <Item
+        render={<article />}
         className="message"
         data-comment={comment.id}
       >
-        <ItemMedia>
+        <ItemMedia aria-hidden="true">
           <Avatar>
             <AvatarFallback>
               {comment.author?.slice(0, 1).toUpperCase() || "?"}

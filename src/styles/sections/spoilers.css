@@ -12,6 +12,7 @@
   line-height: 1.45;
   background: var(--muted);
   gap: 10px;
+  overflow-wrap: anywhere;
   font-weight: 530;
   letter-spacing: normal;
 }
@@ -30,13 +31,13 @@
   line-height: 1.5;
   white-space: normal;
   word-break: normal;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 
 .spoiler-prose img {
   display: inline-block;
   width: auto;
-  max-width: 100%;
+  max-width: calc(100% - 4px);
   height: auto;
   border-radius: 4px;
   margin: 2px;
@@ -121,4 +122,32 @@
   .file-browser td {
     padding: 8px;
   }
+}
+
+.spoiler-prose :is(hr, blockquote, table, .spoiler) {
+  margin-block: 8px;
+}
+
+.spoiler-prose blockquote {
+  padding-inline-start: 12px;
+  border-inline-start: 2px solid var(--border);
+}
+
+.spoiler-prose :is(strong, b) {
+  font-weight: 600;
+}
+
+.spoiler-prose a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.spoiler-prose table {
+  width: 100%;
+  font: inherit;
+}
+
+.spoiler-prose :is(td, th) {
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--border);
 }

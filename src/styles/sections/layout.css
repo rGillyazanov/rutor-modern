@@ -96,6 +96,7 @@ a[data-slot="sidebar-group-label"] {
 }
 
 .page-bar {
+  container: header / inline-size;
   display: flex;
   position: sticky;
   top: 0;

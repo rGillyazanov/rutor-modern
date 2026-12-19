@@ -30,8 +30,8 @@ export function GallerySlide({
 
       return result || null;
     },
-    enabled:
-      !!viewer && active && (!hasDirectLink || failed.includes(item.full)),
+    // The carousel only mounts the current slide and its two neighbors.
+    enabled: !!viewer && (!hasDirectLink || failed.includes(item.full)),
     retry: false,
     staleTime: viewer?.startsWith("https://fastpic.org/") ? 0 : Infinity,
     refetchOnWindowFocus: false,
@@ -42,22 +42,23 @@ export function GallerySlide({
       : lookup.data && !failed.includes(lookup.data)
         ? lookup.data
         : null;
-  const isPending = (!!src && loaded !== src) || lookup.isFetching;
-  const showThumb =
-    (!src || isPending) &&
-    src !== item.thumb &&
-    !failed.includes(item.thumb) &&
-    !thumbFailed;
+  const pending = src
+    ? loaded !== src
+    : !!viewer && (lookup.isFetching || lookup.isPaused);
+  const showFallback =
+    active && !src && !pending && !failed.includes(item.thumb) && !thumbFailed;
 
   return (
-    <div className="picture">
-      {isPending && !showThumb && <Skeleton className="slide-placeholder" />}
-      {showThumb && (
+    <div
+      className="picture"
+      aria-busy={pending}
+    >
+      {pending && <Skeleton className="slide-placeholder" />}
+      {showFallback && (
         <img
           className="low-res"
-          fetchPriority={active ? undefined : "low"}
           src={item.thumb}
-          alt=""
+          alt={"Превью " + (index + 1)}
           draggable={false}
           onError={() => setThumbFailed(true)}
         />
@@ -65,6 +66,7 @@ export function GallerySlide({
       {src && (
         <img
           key={src}
+          className={pending ? "invisible" : undefined}
           fetchPriority={active ? "high" : "low"}
           decoding="async"
           draggable={false}
@@ -77,14 +79,14 @@ export function GallerySlide({
           onError={() => setFailed((previous) => [...previous, src])}
         />
       )}
-      {!src && active && (
+      {active && (pending || !src) && (
         <div
           role="status"
           className="preview-notice"
         >
-          {lookup.isFetching
+          {pending
             ? "Загружаем оригинал…"
-            : showThumb
+            : showFallback
               ? "Доступно только превью"
               : "Изображение недоступно"}
         </div>

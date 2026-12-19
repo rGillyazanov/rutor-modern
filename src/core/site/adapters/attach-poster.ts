@@ -13,12 +13,32 @@ export function attachPoster(
   const leadingImage = firstMedia?.matches("a,center")
     ? firstMedia.querySelector("img[src]")
     : firstMedia;
+  const intro = readText(description).slice(0, 480);
+  const sports = /вид спорта|дата эфира|команды:/i.test(intro);
+
+  // The three crests in a match header belong together.
+  if (
+    sports &&
+    firstMedia?.matches("img") &&
+    firstMedia.nextElementSibling?.matches("img")
+  ) {
+    let crest: Element = firstMedia;
+
+    while (crest?.matches("img")) {
+      bridge.setAttribute(crest, "data-rm-crest");
+      crest = crest.nextElementSibling;
+    }
+
+    return;
+  }
+
   const poster =
     description.querySelector('img[style*="float"][src]') ||
     (leadingImage?.matches("img[src]:not([width]):not([height])") &&
-    /год выпуска|оригинальное название|режисс[её]р|исполнитель|жанр/i.test(
-      readText(description).slice(0, 480)
-    )
+    (sports ||
+      /год выпуска|оригинальное название|режисс[её]р|исполнитель|жанр|версия программы|системные требования|платформа:/i.test(
+        intro
+      ))
       ? leadingImage
       : null);
 

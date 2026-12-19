@@ -37,7 +37,9 @@ it("restores the original empty search and keeps the query in the title", async 
 });
 
 it("skips column headers, hides the duplicate pager and tolerates a comment without a body", async () => {
-  const page = await readFixture(`<div id="index"><table>
+  const page =
+    await readFixture(`<p align="center"><a href="/browse/1">2</a></p>
+   <div id="index"><table>
    <tr><th>Название</th></tr>
    <tr><td>12 дек 25</td><td><a href="/torrent/1">Кино</a><a href="/download/1">ZIP</a></td><td>1 GB</td><td>1</td></tr>
    </table></div><p align="center"><a href="/browse/1">2</a></p>
@@ -47,6 +49,9 @@ it("skips column headers, hides the duplicate pager and tolerates a comment with
 
   expect(page.groups[0].rows).toHaveLength(1);
   expect(page.pager.hasAttribute("data-rm-hidden")).toBe(true);
+  expect(page.index.nextElementSibling.hasAttribute("data-rm-hidden")).toBe(
+    false
+  );
   expect(page.messages).toEqual([]);
 
   page.detach();

@@ -13,7 +13,7 @@
 .release-heading h1 {
   font-size: clamp(1.125rem, 1.6vw, 1.4rem);
   line-height: 1.4;
-  max-width: 80ch;
+  max-width: min(100%, 80ch);
   word-break: normal;
   overflow-wrap: break-word;
 }
@@ -34,7 +34,7 @@
 .release-body > div {
   flex: 1;
   min-width: 0;
-  max-width: 82ch;
+  max-width: 75ch;
 }
 
 .facts .summary {
@@ -109,4 +109,11 @@
   min-width: 0;
   line-height: 1.5;
   overflow-wrap: break-word;
+}
+
+@media (min-width: 48.01rem) and (min-height: 32rem) {
+  .release-body .poster[data-slot="button"] {
+    position: sticky;
+    inset-block-start: 4.5rem;
+  }
 }

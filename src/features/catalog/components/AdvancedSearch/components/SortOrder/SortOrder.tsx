@@ -14,6 +14,8 @@ import {
 import { Field, FieldLabel } from "@/shared/ui/field";
 
 export function SortOrder({ value, update }: SortOrderProps): JSX.Element {
+  const label = value === "1" ? "По возрастанию" : "По убыванию";
+
   return (
     <Field>
       <FieldLabel>Порядок</FieldLabel>
@@ -26,14 +28,14 @@ export function SortOrder({ value, update }: SortOrderProps): JSX.Element {
               className="justify-start"
             />
           }
-          aria-label="Порядок сортировки"
+          aria-label={"Порядок сортировки, " + label}
         >
           {value === "1" ? (
             <ArrowUp data-icon="inline-start" />
           ) : (
             <ArrowDown data-icon="inline-start" />
           )}
-          {value === "1" ? "По возрастанию" : "По убыванию"}
+          {label}
           <ChevronDown
             data-icon="inline-end"
             className="ms-auto"

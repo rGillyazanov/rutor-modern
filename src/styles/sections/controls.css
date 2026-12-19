@@ -74,7 +74,7 @@
 }
 
 .advanced .form-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
 }
 
 .advanced [data-slot="input-group"] {
@@ -149,6 +149,7 @@
 
 .category [data-slot="card-title"] a {
   display: flex;
+  overflow-wrap: anywhere;
   align-items: center;
   gap: 10px;
   min-height: 28px;
@@ -185,4 +186,8 @@
 
 .category [data-slot="card-header"] {
   padding-bottom: 0;
+}
+
+[data-slot="tabs-trigger"]:not([data-active], :hover, :focus-visible) {
+  color: var(--muted-foreground);
 }

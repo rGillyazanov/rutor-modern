@@ -3,6 +3,9 @@ import { type Page, type BrowserContext, chromium } from "playwright-core";
 import path from "node:path";
 import fs from "node:fs";
 import { categories } from "@/core/contents/categories";
+
+import { deferred } from "./deferred";
+
 const ext = process.env.RM_DIST || path.resolve("dist");
 let ctx: BrowserContext,
   pg: Page,
@@ -218,7 +221,7 @@ it("uses combobox, select and dropdown in advanced search", async () => {
     .filter({ hasText: "Точная фраза" })
     .click();
   await pg.getByRole("option", { name: "Все слова" }).click();
-  await click("Порядок сортировки");
+  await pg.getByRole("button", { name: /^Порядок сортировки, По / }).click();
   await pg.getByRole("menuitemradio", { name: "По возрастанию" }).click();
   await btn("Найти раздачи").click();
   await pg.waitForURL("**/search/0/8/100/1/linux");
@@ -748,7 +751,7 @@ it("supports type, order and reset in local filters and native find", async () =
       .click();
     await pg.getByRole("option", { name: option, exact: true }).click();
   }
-  await click("Порядок сортировки");
+  await pg.getByRole("button", { name: /^Порядок сортировки, По / }).click();
   await pg.getByRole("menuitemradio", { name: "По убыванию" }).click();
   await btn("Сбросить").click();
   await pg.keyboard.press("Control+f");
@@ -841,11 +844,12 @@ it("handles inline images, broken previews, mixed text, and nested spoilers", as
 it("restores text, comments and spoiler markup when switching off the extension", async () => {
   pages["/legacy"] = detail.replace(
     "и архитектура",
-    '<div class="hidewrap"><div class="hidehead">Пример</div><textarea class="hidearea">Пояснение<img src="/images/3.jpg"></textarea></div>'
+    '<br><br><br><div class="hidewrap"><div class="hidehead">Пример</div><textarea class="hidearea">Пояснение<img src="/images/3.jpg"></textarea></div>'
   );
   const popup = await ctx.newPage();
   try {
     await go("/legacy");
+    expect(await pg.locator(".rm-description > br:visible").count()).toBe(0);
     await btn("Пример").click();
     await pg.locator(".spoiler-prose img").waitFor();
     await pg
@@ -858,6 +862,9 @@ it("restores text, comments and spoiler markup when switching off the extension"
     await pg.locator("#rm-root").waitFor({ state: "detached" });
     expect(await pg.locator(".rm-accordion").count()).toBe(0);
     expect(await pg.locator("#details .hidewrap").isVisible()).toBe(true);
+    expect(await pg.locator("#details br:not([data-rm-hidden])").count()).toBe(
+      3
+    );
     await pg.reload();
     await pg.locator("html:not([data-rm-loading])").waitFor();
     expect(await pg.locator("#rm-root").count()).toBe(0);
@@ -932,4 +939,88 @@ it("cancels JavaScript URLs on the original page", async () => {
   });
 
   expect(prevented).toBe(true);
+});
+
+it("keeps the first frame free of thumbnails while a large screenshot is downloading", async () => {
+  const request = "https://rutor.info/images/full-delay.jpg";
+  const gate = deferred<void>();
+  const started = deferred<void>();
+
+  pages["/slow-frame"] = detail.replace(
+    "<b>Кинематограф</b>",
+    '<a id="open-full" href="/images/full-delay.jpg"><img src="/images/preview-delay.jpg"></a>'
+  );
+
+  await pg.route(request, async (route) => {
+    started.resolve();
+    await gate.promise;
+    await route.fulfill({
+      path: path.join(ext, "128.png"),
+      contentType: "image/png",
+    });
+  });
+
+  try {
+    await go("/slow-frame");
+    await pg.locator("#open-full").click();
+    await started.promise;
+
+    const frame = pg.locator(".gallery .picture");
+
+    await frame.locator(".slide-placeholder").waitFor();
+    expect(await frame.locator("img:visible").count()).toBe(0);
+    expect(await frame.locator("img").getAttribute("src")).toBe(request);
+
+    gate.resolve();
+    await frame.locator("img:visible").waitFor();
+    expect(await frame.locator(".slide-placeholder,.low-res").count()).toBe(0);
+    await pg.keyboard.press("Escape");
+  } finally {
+    gate.resolve();
+    await pg.unroute(request);
+  }
+});
+
+it("navigates through the compact catalog pager on a narrow phone", async () => {
+  const pager =
+    '<p align="center"><a href="/browse/0/1/0/0"><b>1 - 100</b></a> | <b>101 - 200</b> | <a href="/browse/2/1/0/0"><b>201 - 217</b></a></p>';
+
+  pages["/browse/1/1/0/0"] = pager + home + pager;
+
+  await go("/browse/1/1/0/0", 320);
+
+  const nav = pg.getByRole("navigation", { name: "Страницы раздач" });
+
+  expect(
+    await nav.getByLabel("Предыдущая страница").getAttribute("href")
+  ).toContain("/browse/0/1/0/0");
+  expect(
+    await nav.getByLabel("Следующая страница").getAttribute("href")
+  ).toContain("/browse/2/1/0/0");
+  expect(await pg.locator("#content p:visible").count()).toBe(0);
+
+  await nav.getByRole("button", { name: /2 из 3/ }).click();
+  await pg.getByRole("menuitem", { name: /Страница 3/ }).click();
+  await pg.waitForURL("**/browse/2/1/0/0");
+});
+
+it("shows one search pager and preserves category and sort in page links", async () => {
+  const pager = '<b>Страницы:  1 <a href="/search/1/4/010/0/test">2</a></b>';
+  pages["/search/test"] =
+    '<div id="index">' +
+    pager +
+    " Результатов поиска 142 (max. 2000)<table>" +
+    row(1) +
+    "</table>" +
+    pager +
+    "</div>";
+
+  await go("/search/test");
+
+  await pg.getByText("Найдено 142").waitFor();
+
+  const next = pg.getByLabel("Следующая страница");
+
+  expect(await next.getAttribute("href")).toContain("/search/1/4/010/0/test");
+  expect(await pg.locator("#index:visible").count()).toBe(0);
 });

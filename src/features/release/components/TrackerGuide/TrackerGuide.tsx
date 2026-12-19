@@ -22,18 +22,19 @@ export function TrackerGuide({ groups }: TrackerGuideProps): JSX.Element {
               <Icon />
               {title}
             </h3>
-            <ItemGroup>
+            <ItemGroup asList>
               {links.map((link) => (
-                <Item
-                  key={link.href}
-                  size="xs"
-                  render={<a href={link.href} />}
-                >
-                  <ItemContent>
-                    <ItemTitle>{link.title}</ItemTitle>
-                  </ItemContent>
-                  <ChevronRight />
-                </Item>
+                <li key={link.href}>
+                  <Item
+                    size="xs"
+                    render={<a href={link.href} />}
+                  >
+                    <ItemContent>
+                      <ItemTitle>{link.title}</ItemTitle>
+                    </ItemContent>
+                    <ChevronRight />
+                  </Item>
+                </li>
               ))}
             </ItemGroup>
           </section>

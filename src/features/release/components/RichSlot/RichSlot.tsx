@@ -7,6 +7,7 @@ import { resolveImage } from "@/core/media/resolve-image";
 import type { RichSlotProps } from "@/features/release/components/RichSlot/types/rich-slot-props.types";
 import { Spoiler } from "@/features/release/components/Spoiler";
 import { useGallery } from "@/features/release/gallery/hooks/use-gallery";
+import { findRedundantSpacing } from "@/features/release/lib/find-redundant-spacing";
 import type { SpoilerPortal } from "@/features/release/types/spoiler-portal.types";
 
 // Separate portals keep each accordion at the exact position of the original spoiler.
@@ -56,6 +57,12 @@ export function RichSlot({ name }: RichSlotProps): JSX.Element {
       });
     }
 
+    const spacing = findRedundantSpacing(source);
+
+    for (const element of spacing) {
+      element.setAttribute("data-rm-hidden", "");
+    }
+
     const images = Array.from(
       (source as Element).querySelectorAll<HTMLImageElement>("a[href] img[src]")
     ).filter(isScreenshot);
@@ -102,6 +109,11 @@ export function RichSlot({ name }: RichSlotProps): JSX.Element {
 
     return () => {
       source.removeEventListener("click", handleImageClick, true);
+
+      for (const element of spacing) {
+        element.removeAttribute("data-rm-hidden");
+      }
+
       found.forEach(({ mount, wrap }) => {
         mount.remove();
         wrap.removeAttribute("data-rm-hidden");

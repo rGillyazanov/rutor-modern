@@ -14,6 +14,10 @@
   cursor: zoom-in;
 }
 
+.poster-ready[data-slot="button"] {
+  background: transparent;
+}
+
 .poster img,
 .poster-placeholder,
 .shot img {
@@ -33,6 +37,11 @@
 
 .slide-placeholder {
   background: var(--border);
+}
+
+.poster-ready img {
+  object-position: center top;
+  border-radius: inherit;
 }
 
 .poster-loading img {
@@ -189,7 +198,7 @@
 .slide-placeholder {
   width: min(70vw, 100%);
   height: 85%;
-  background: #27282b;
+  background: #222226;
 }
 
 .preview-notice {

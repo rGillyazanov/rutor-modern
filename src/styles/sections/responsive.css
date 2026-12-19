@@ -43,10 +43,6 @@
 }
 
 @media (max-width: 36rem) {
-  .advanced .form-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .message [data-slot="item-media"],
   .quick kbd {
     display: none;
@@ -105,5 +101,18 @@
   .site-end nav {
     order: 3;
     flex-basis: 100%;
+  }
+}
+
+@container header (max-width: 35rem) {
+  .page-bar > [data-slot="separator"],
+  .page-bar .quick kbd,
+  .page-bar > div:last-child > a {
+    display: none;
+  }
+
+  .quick {
+    flex: 1;
+    width: auto;
   }
 }

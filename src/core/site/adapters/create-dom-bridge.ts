@@ -1,4 +1,5 @@
 import type { DomBridge } from "@/core/site/types/dom-bridge.types";
+import { imageLabel } from "@/core/site/services/image-label";
 import type { TrackerPage } from "@/core/models/types/tracker-page.types";
 
 export function createDomBridge(
@@ -60,7 +61,17 @@ export function createDomBridge(
       wrapper.className = "typeset rm-prose " + className;
       wrapper.slot = slot;
       wrapper.append(...element.childNodes);
-      wrapper.querySelectorAll("img[src]").forEach(markBrokenImage);
+
+      for (const image of wrapper.querySelectorAll<HTMLImageElement>(
+        "img[src]"
+      )) {
+        markBrokenImage(image);
+
+        if (!image.matches("[alt],[aria-label],[aria-labelledby]")) {
+          setAttribute(image, "aria-label", imageLabel(image));
+        }
+      }
+
       host.append(wrapper);
       undo.push(() => {
         element.append(...wrapper.childNodes);

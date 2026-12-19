@@ -43,7 +43,10 @@ export function Comments({ page }: CommentsProps): JSX.Element {
       ) : (
         <Card className="messages">
           <CardContent>
-            <ItemGroup>
+            <ItemGroup
+              role="group"
+              aria-label="Комментарии"
+            >
               <CommentThread messages={messages} />
             </ItemGroup>
           </CardContent>

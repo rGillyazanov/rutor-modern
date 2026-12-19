@@ -7,6 +7,7 @@ import { defaultSort } from "@/core/listing/contents/default-sort";
 import { filterReleases } from "@/core/listing/services/filter-releases";
 import { AdvancedSearch } from "@/features/catalog/components/AdvancedSearch";
 import { LocalFilters } from "@/features/catalog/components/LocalFilters";
+import { ResultPagination } from "@/features/catalog/components/ResultPagination";
 import { SearchToolbar } from "@/features/catalog/components/SearchResults/components/SearchToolbar";
 import type { SearchResultsProps } from "@/features/catalog/components/SearchResults/types/search-results-props.types";
 import { EmptyState } from "@/shared/components/EmptyState";
@@ -113,6 +114,9 @@ export const SearchResults = memo(function SearchResults({
           ))}
         </div>
       </Fade>
+      {page.pagination?.pages.length > 1 && (
+        <ResultPagination pages={page.pagination.pages} />
+      )}
     </>
   );
 });

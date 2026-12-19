@@ -25,6 +25,9 @@ export function SearchToolbar({
     <div className="toolbar">
       <div className="flex min-w-0 flex-wrap items-center gap-3">
         <h1>{page.title}</h1>
+        {page.pagination?.total && (
+          <Badge variant="secondary">Найдено {page.pagination.total}</Badge>
+        )}
         {(page.home || page.path === "/top") && (
           <Badge variant="secondary">
             <Clock3 data-icon="inline-start" />

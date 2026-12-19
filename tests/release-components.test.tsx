@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, render, fireEvent } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { CommentThread } from "@/features/release/components/Comments/components/CommentThread";
@@ -8,7 +8,10 @@ import { FileList } from "@/features/release/components/FileList";
 import { RichSlot } from "@/features/release/components/RichSlot";
 import { Spoiler } from "@/features/release/components/Spoiler";
 import { SpoilerBody } from "@/features/release/components/SpoilerBody";
+import { GallerySlide } from "@/features/release/gallery/components/GallerySlide";
 import { ReleasePoster } from "@/features/release/gallery/components/ReleasePoster";
+
+import { deferred } from "./deferred";
 
 afterEach(() => {
   cleanup();
@@ -103,4 +106,40 @@ it("loads another batch of comments when the sentinel enters view, even outside 
   expect(container.querySelectorAll("[data-comment]")).toHaveLength(40);
   act(() => notify());
   expect(container.querySelectorAll("[data-comment]")).toHaveLength(80);
+});
+
+it("waits for the host and image before showing the first frame", async () => {
+  const message = deferred<string>();
+  const viewer = "https://postimg.cc/DWXNbJGt";
+  const thumb = "https://i.postimg.cc/ABC/thumb.jpg";
+  const original = "https://i.postimg.cc/XYZ/full.jpg";
+  const onReady = vi.fn();
+
+  vi.stubGlobal("chrome", { runtime: { sendMessage: () => message.promise } });
+
+  const view = render(
+    <QueryClientProvider client={new QueryClient()}>
+      <GallerySlide
+        active
+        index={0}
+        item={{ thumb, full: thumb, original: viewer }}
+        onReady={onReady}
+      />
+    </QueryClientProvider>
+  );
+
+  expect(view.container.querySelector("img")).toBeNull();
+  expect(view.getByRole("status").textContent).toContain("Загружаем оригинал");
+
+  message.resolve(original);
+  const image = await view.findByAltText("Изображение 1");
+
+  expect(image.getAttribute("src")).toBe(original);
+  expect(image.classList.contains("invisible")).toBe(true);
+  expect(view.container.querySelector(".low-res")).toBeNull();
+
+  fireEvent.load(image);
+
+  expect(image.classList.contains("invisible")).toBe(false);
+  expect(onReady).toHaveBeenCalledWith(0, original);
 });
