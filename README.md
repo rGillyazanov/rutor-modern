@@ -2,10 +2,10 @@
 
 <!-- release-badges:start -->
 
-[![Скачать Rutor Modern](https://img.shields.io/badge/Скачать-v1.1.4-2563eb?logo=googlechrome&logoColor=white)](https://github.com/rGillyazanov/rutor-modern/releases/download/v1.1.4/Rutor-Modern.zip)
-[![Тесты Vitest](https://img.shields.io/badge/Vitest-102_тестов-31783e?logo=vitest)](#разработка)
+[![Скачать Rutor Modern](https://img.shields.io/badge/Скачать-v1.1.5-2563eb?logo=googlechrome&logoColor=white)](https://github.com/rGillyazanov/rutor-modern/releases/download/v1.1.5/Rutor-Modern.zip)
+[![Тесты Vitest](https://img.shields.io/badge/Vitest-133_тестов-31783e?logo=vitest)](#разработка)
 [![Покрытие строк](https://img.shields.io/badge/Покрытие_строк-100%25-31783e)](#разработка)
-[![Отчёт VirusTotal для Rutor-Modern.zip v1.1.4 — 0 из 64](https://img.shields.io/badge/VirusTotal-0%2F64-31783e?logo=virustotal&logoColor=white)](https://www.virustotal.com/gui/file/2b8c3c65c4de64c52144421db5ace3fc902acc322636d33a6170c914d0bc58b7/detection)
+[![Отчёт VirusTotal для Rutor-Modern.zip v1.1.5 — 0 из 65](https://img.shields.io/badge/VirusTotal-0%2F65-31783e?logo=virustotal&logoColor=white)](https://www.virustotal.com/gui/file/7ac2c486e2d5c25d1171155adc32e0098b62d530b56f156b337e968d2283f1ae/detection)
 
 <!-- release-badges:end -->
 
@@ -20,7 +20,7 @@
 
 Расширение для Chrome меняет оформление [rutor.info](https://rutor.info/). В компактной таблице видны формат, размер, дата и число участников. Можно переключиться на карточки, раскрыть фильтры или выбрать тёмную тему.
 
-[Релизы](https://github.com/rGillyazanov/rutor-modern/releases) · [Отчёт VirusTotal для v1.1.4](https://www.virustotal.com/gui/file/2b8c3c65c4de64c52144421db5ace3fc902acc322636d33a6170c914d0bc58b7/detection) · [Что изменилось](CHANGELOG.md) · [Сообщить об ошибке](https://github.com/rGillyazanov/rutor-modern/issues)
+[Релизы](https://github.com/rGillyazanov/rutor-modern/releases) · [Отчёт VirusTotal для v1.1.5](https://www.virustotal.com/gui/file/7ac2c486e2d5c25d1171155adc32e0098b62d530b56f156b337e968d2283f1ae/detection) · [Что изменилось](CHANGELOG.md) · [Сообщить об ошибке](https://github.com/rGillyazanov/rutor-modern/issues)
 
 ![Главная страница в светлой теме](screenshots/preview.png)
 
