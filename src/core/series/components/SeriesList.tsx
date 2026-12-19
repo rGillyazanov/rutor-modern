@@ -1,4 +1,8 @@
-import { useSyncExternalStore } from "react";
+import { BellRing } from "lucide-react";
+import { useSyncExternalStore, type JSX } from "react";
+
+import { isPopup } from "@/core/preferences/is-popup";
+import { ProfileListCard } from "@/core/preferences/components/ProfileListCard";
 import { SeriesButton } from "@/core/series/components/SeriesButton";
 import { seriesStore } from "@/core/series/series-store";
 import { readEpisode } from "@/core/series/read-episode";
@@ -14,39 +18,47 @@ import {
   EmptyTitle,
   EmptyDescription,
 } from "@/shared/ui/empty";
-export function SeriesList() {
+
+export function SeriesList(): JSX.Element {
   const items = useSyncExternalStore(
     seriesStore.subscribe,
     seriesStore.getItems
   );
   return (
-    <div className="flex h-64 [scrollbar-width:thin] flex-col divide-y overflow-y-auto overscroll-contain">
+    <ProfileListCard
+      className="series-list"
+      title="Отслеживание серий"
+      icon={BellRing}
+      count={items.length}
+    >
       {!items.length ? (
         <Empty className="p-2">
-          <EmptyHeader>
+          <EmptyHeader className="gap-1">
             <EmptyTitle className="text-sm">Нет подписок</EmptyTitle>
             <EmptyDescription className="text-xs">
-              Нажмите «Следить за сериалом» в раздаче. Проверка новых серий
-              проходит раз в час.
+              Нажмите «Следить за сериалом» в раздаче. Расширение проверяет
+              новые серии раз в час.
             </EmptyDescription>
           </EmptyHeader>
         </Empty>
       ) : (
         items.map(({ id, title, latest }) => {
           const { name, season, episode } = readEpisode(title);
+          const href = "/torrent/" + latest;
+
           return (
             <Item
               size="xs"
-              className="shrink-0 flex-nowrap"
+              className="shrink-0 flex-nowrap gap-2 hover:bg-muted"
               key={id}
             >
               <ItemContent className="min-w-0">
                 <ItemTitle>
                   <a
-                    href={"https://rutor.info/torrent/" + latest}
-                    target="_blank"
+                    href={isPopup ? "https://rutor.info" + href : href}
+                    target={isPopup ? "_blank" : undefined}
                     rel="noopener"
-                    className="line-clamp-2 hover:underline"
+                    className="line-clamp-2 [overflow-wrap:anywhere] hover:underline"
                   >
                     {name}
                   </a>
@@ -65,6 +77,6 @@ export function SeriesList() {
           );
         })
       )}
-    </div>
+    </ProfileListCard>
   );
 }

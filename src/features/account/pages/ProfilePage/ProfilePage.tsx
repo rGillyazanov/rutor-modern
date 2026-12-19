@@ -2,6 +2,7 @@ import { CalendarDays, ChevronRight, LogOut } from "lucide-react";
 import type { JSX } from "react";
 
 import { LaterList } from "@/core/later/components/LaterList";
+import { SeriesList } from "@/core/series/components/SeriesList";
 import { profileSections } from "@/features/account/contents/profile-sections";
 import type { ProfilePageProps } from "@/features/account/pages/ProfilePage/types/profile-page-props.types";
 import { DateStamp } from "@/shared/components/DateStamp";
@@ -93,6 +94,7 @@ export function ProfilePage({ profile }: ProfilePageProps): JSX.Element {
           );
         })}
       </div>
+      <SeriesList />
       <LaterList />
     </section>
   );

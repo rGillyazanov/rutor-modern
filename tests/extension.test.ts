@@ -267,8 +267,9 @@ it("preserves populated profile comments, listing filters and pager links", asyn
     '<p><a href="/profile/42/comments">Предв.</a><a href="/profile/42/comments/2">След.</a></p>' +
     comments;
   await go("/profile/42/comments/1");
-  await pg.locator(".rm-message").waitFor();
-  expect(await pg.locator(".rm-message").innerText()).toBe("Текст комментария");
+  await expect
+    .poll(() => pg.locator(".rm-message").innerText())
+    .toBe("Текст комментария");
   expect(await pg.locator('[aria-label="Страницы профиля"] a').count()).toBe(2);
   const original = pages["/b.php"];
   try {
@@ -587,10 +588,26 @@ it("shows a magnet-only download even without files or a bookmark", async () => 
   expect(await facts.locator("a,button").count()).toBe(1);
 });
 
+it("keeps all release statistics visible without tooltip triggers", async () => {
+  pages["/statistics"] = detail.replace(
+    "<tr><td>Размер",
+    "<tr><td>Раздают</td><td>0</td></tr><tr><td>Качают</td><td>4</td></tr><tr><td>Размер"
+  );
+  await go("/statistics");
+  const stats = pg.locator(".facts .summary");
+  expect(await stats.locator("dt").count()).toBe(4);
+  expect(await stats.innerText()).toContain("70 голосов");
+  expect(
+    await stats.locator('[data-slot="tooltip-trigger"], [title]').count()
+  ).toBe(0);
+});
+
 it("loads related rows, readable prose, files, retry, cache and bookmark states", async () => {
   await go("/torrent/1");
   expect(await pg.locator(".related .entrytitle").count()).toBe(1);
-  expect(await pg.locator(".rm-message").innerText()).toContain("комментария");
+  await expect
+    .poll(() => pg.locator(".rm-message").innerText())
+    .toContain("комментария");
   expect(
     await pg
       .locator(".rm-description")
@@ -826,6 +843,9 @@ it("edits BBCode with Lexical and sends only the validated text and chosen vote 
   const input = pg.locator("#comment-text");
   await input.waitFor();
   expect(await input.getAttribute("data-lexical-editor")).toBe("true");
+  const editor = await input.boundingBox();
+  const thread = await pg.locator(".discussion .messages").boundingBox();
+  expect(editor.y + editor.height).toBeLessThan(thread.y);
   expect(pg.url()).toContain("/torrent/78");
   expect(await btn("Отправить").isDisabled()).toBe(true);
   await input.click();
@@ -1804,6 +1824,40 @@ it("quotes without losing drafts, previews markup and restyles moderation action
   await btn("Изменить").click();
   expect(await input.innerText()).toContain("[b]Черновик[/b]");
   await fits();
+});
+
+it("syncs the latest episode and subscription count between the profile and popup", async () => {
+  const popup = await ctx.newPage();
+  popup.setDefaultTimeout(4000);
+  try {
+    await popup.goto(popupURL);
+    await popup.getByRole("tab", { name: "Сериалы" }).click();
+    await popup.evaluate(() =>
+      chrome.storage.local.set({
+        "series:819": {
+          id: "819",
+          latest: "821",
+          title: "Пример / Example [02x01-07 из 08] (2026)",
+        },
+      })
+    );
+    await go("/profile.php", 320);
+    const list = pg.locator(".series-list");
+    await list.getByRole("heading", { name: "Отслеживание серий" }).waitFor();
+    await list.getByText("Сезон 2 · Серия 7").waitFor();
+    expect(await list.getByRole("link").getAttribute("href")).toBe(
+      "/torrent/821"
+    );
+    expect(await list.locator('[data-slot="badge"]').innerText()).toBe("1");
+    await fits();
+    await btn("Перестать следить").click();
+    await list.getByText("Нет подписок").waitFor();
+    expect(await list.locator('[data-slot="badge"]').innerText()).toBe("0");
+    await popup.getByText("Нет подписок").waitFor();
+  } finally {
+    await popup.evaluate(() => chrome.storage.local.remove("series:819"));
+    await popup.close();
+  }
 });
 
 it("series subscriptions and accent sync across popup and page, trailer loads only on demand", async () => {

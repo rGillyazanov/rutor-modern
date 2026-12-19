@@ -56,6 +56,18 @@ export function Comments({ page }: CommentsProps): JSX.Element {
           </Button>
         )}
       </div>
+      {page.write && (
+        <div
+          ref={form}
+          tabIndex={-1}
+          className="scroll-mt-20 outline-none"
+        >
+          <InlineComment
+            url={page.write}
+            reply={reply}
+          />
+        </div>
+      )}
       {!messages.length && page.write ? (
         <p className="text-sm text-muted-foreground">
           Комментариев пока нет. Начните обсуждение.
@@ -78,18 +90,6 @@ export function Comments({ page }: CommentsProps): JSX.Element {
             </ItemGroup>
           </CardContent>
         </Card>
-      )}
-      {page.write && (
-        <div
-          ref={form}
-          tabIndex={-1}
-          className="scroll-mt-20 outline-none"
-        >
-          <InlineComment
-            url={page.write}
-            reply={reply}
-          />
-        </div>
       )}
     </section>
   );
