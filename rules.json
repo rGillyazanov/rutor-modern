@@ -6,17 +6,10 @@
       "type": "block"
     },
     "condition": {
-      "initiatorDomains": [
-        "rutor.info"
-      ],
+      "initiatorDomains": ["rutor.info"],
       "domainType": "thirdParty",
-      "excludedRequestDomains": [
-        "ajax.googleapis.com",
-        "cdnbunny.org"
-      ],
-      "resourceTypes": [
-        "script"
-      ]
+      "excludedRequestDomains": ["ajax.googleapis.com", "cdnbunny.org"],
+      "resourceTypes": ["script"]
     }
   },
   {
@@ -26,14 +19,8 @@
       "type": "block"
     },
     "condition": {
-      "initiatorDomains": [
-        "rutor.info"
-      ],
-      "requestDomains": [
-        "deltarockme.com",
-        "vak345.com",
-        "liveinternet.ru"
-      ],
+      "initiatorDomains": ["rutor.info"],
+      "requestDomains": ["deltarockme.com", "vak345.com", "liveinternet.ru"],
       "resourceTypes": [
         "image",
         "sub_frame",

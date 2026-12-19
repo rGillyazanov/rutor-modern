@@ -1,39 +1,29 @@
+import type { TrackerPage, Details, CommentEntry } from "./data";
 import { Poster } from "./components/gallery";
 import { RichSlot, Guide } from "./components/spoilers";
 import { Hint, Stamp } from "./components/hints";
 import { ReleaseFacts } from "./components/release-facts";
 import { LoginForm } from "./components/login-form";
 import { SignupForm } from "./components/signup-form";
-import React, { useState, useRef, useMemo, useLayoutEffect } from "react";
+import React, { useState, useRef } from "react";
 import {
-  ArrowUpRight,
-  ArrowDown,
-  ArrowUp,
   ChevronDown,
   ChevronRight,
   Download,
   Magnet,
-  Folder,
   MessageSquare,
   Ellipsis,
-  Hash,
   Star,
-  Search,
-  SlidersHorizontal,
-  ExternalLink,
 } from "lucide-react";
 import {
   Button,
   Badge,
   Card,
-  CardAction,
   CardTitle,
   CardHeader,
   CardDescription,
   CardContent,
-  CardFooter,
   Avatar,
-  AvatarImage,
   AvatarFallback,
   Field,
   FieldLabel,
@@ -46,9 +36,7 @@ import {
   ItemGroup,
   ItemTitle,
   ItemContent,
-  ItemDescription,
   ItemMedia,
-  ItemActions,
   Collapsible,
   CollapsibleTrigger,
   CollapsibleContent,
@@ -66,10 +54,16 @@ import {
   AlertDescription,
 } from "./components/index";
 import { types } from "./data";
-import { Query, Fade, NoRows, Advanced } from "./controls";
+import { Query, Fade, NoRows } from "./controls";
 import { Listing } from "./results";
 import { cn } from "./lib/utils";
-function Category({ row, force }) {
+function Category({
+  row,
+  force,
+}: {
+  row: TrackerPage["catalog"]["rows"][number];
+  force: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const Icon = types[row.kind][0],
     list = row.items,
@@ -91,9 +85,9 @@ function Category({ row, force }) {
         <CardContent>
           <Collapsible open={open} onOpenChange={setOpen}>
             <div className="taglinks">
-              {first.map(({ label, href }, i) => (
+              {first.map(({ label, href }) => (
                 <Button
-                  key={i}
+                  key={href}
                   size="xs"
                   variant="secondary"
                   nativeButton={false}
@@ -115,7 +109,7 @@ function Category({ row, force }) {
               <CollapsibleContent>
                 <div className="taglinks pt-2">
                   {list.slice(4).map(({ group, label, href }, i) => (
-                    <React.Fragment key={i}>
+                    <React.Fragment key={href}>
                       {group && group !== list[i + 3].group && (
                         <h3 className="w-full pt-2">{group}</h3>
                       )}
@@ -138,14 +132,17 @@ function Category({ row, force }) {
     </Card>
   );
 }
-export function Directory({ catalog }) {
+export function Directory({ catalog }: { catalog: TrackerPage["catalog"] }) {
   const [query, change] = useState(""),
     [tab, select] = useState("categories");
   const term = query.trim().toLocaleLowerCase("ru");
-  const matches = (r) => r.label.toLocaleLowerCase("ru").includes(term);
+  const matches = (r: { label: string }) =>
+    r.label.toLocaleLowerCase("ru").includes(term);
   const rows = catalog.rows
     .map((r) =>
-      matches(r) ? r : { ...r, items: r.items.filter(matches), force: true },
+      matches(r)
+        ? { ...r, force: false }
+        : { ...r, items: r.items.filter(matches), force: true },
     )
     .filter((r) => r.items.length || matches(r));
   const extra = catalog.extra
@@ -190,9 +187,9 @@ export function Directory({ catalog }) {
                 <Card>
                   <CardContent>
                     <div className="taglinks">
-                      {extra.map((item, i) => (
+                      {extra.map((item) => (
                         <Button
-                          key={i}
+                          key={item.href}
                           variant="outline"
                           nativeButton={false}
                           render={<a href={item.href} />}
@@ -229,7 +226,7 @@ export function Directory({ catalog }) {
     </>
   );
 }
-export function Account({ forms }) {
+export function Account({ forms }: { forms: TrackerPage["auth"] }) {
   const [step, change] = useState("login");
   const form = forms.find((f) => f.action.endsWith("?" + step));
   return (
@@ -281,7 +278,7 @@ export function Account({ forms }) {
     </div>
   );
 }
-export function Contact({ notes }) {
+export function Contact({ notes }: { notes: string[] }) {
   return (
     <Card className="max-w-2xl">
       <CardHeader>
@@ -306,8 +303,8 @@ export function Contact({ notes }) {
               <FieldLabel htmlFor="offer">Текст предложения</FieldLabel>
               <Textarea name="offer" id="offer" rows={7} />
             </Field>
-            {notes.map((n, i) => (
-              <FieldDescription key={i}>{n}</FieldDescription>
+            {notes.map((n) => (
+              <FieldDescription key={n}>{n}</FieldDescription>
             ))}
             <Button type="submit">Отправить</Button>
           </FieldGroup>
@@ -316,7 +313,7 @@ export function Contact({ notes }) {
     </Card>
   );
 }
-export function Detail({ info, title }) {
+export function Detail({ info, title }: { info: Details; title: string }) {
   const [showSearch, toggleSearch] = useState(false);
   return (
     <article className="release flex flex-col gap-4">
@@ -371,10 +368,10 @@ export function Detail({ info, title }) {
               </Hint>
               <DropdownMenuContent align="start" className="actions-menu">
                 <DropdownMenuGroup>
-                  {info.extras.map((a, i) =>
+                  {info.extras.map((a) =>
                     a.href ? (
                       <DropdownMenuItem
-                        key={i}
+                        key={a.href || a.label}
                         nativeButton={false}
                         render={<a href={a.href} />}
                       >
@@ -382,7 +379,7 @@ export function Detail({ info, title }) {
                       </DropdownMenuItem>
                     ) : (
                       <DropdownMenuItem
-                        key={i}
+                        key={a.href || a.label}
                         onClick={
                           a.search ? () => toggleSearch((v) => !v) : a.invoke
                         }
@@ -445,7 +442,13 @@ export function Detail({ info, title }) {
     </article>
   );
 }
-const Message = React.memo(function Message({ c, i }) {
+const Message = React.memo(function Message({
+  c,
+  i,
+}: {
+  c: import("./data").CommentEntry;
+  i: number;
+}) {
   return (
     <React.Fragment key={c.id || i}>
       {i > 0 && <Separator />}
@@ -484,15 +487,17 @@ const Message = React.memo(function Message({ c, i }) {
     </React.Fragment>
   );
 });
-function Thread({ messages }) {
+function Thread({ messages }: { messages: CommentEntry[] }) {
   const batch = 40;
   const anchor = useRef(null);
-  const hashIndex = () =>
-    messages.findIndex((c) => c.id && "#" + c.id === location.hash);
+  const hashIndex = React.useCallback(
+    () => messages.findIndex((c) => c.id && "#" + c.id === location.hash),
+    [messages],
+  );
   const [count, show] = useState(() => Math.max(batch, hashIndex() + 1));
   const more = React.useCallback(() => show((current) => current + batch), []);
   React.useEffect(() => {
-    if (!anchor.current) return;
+    if (count >= messages.length || !anchor.current) return;
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) more();
@@ -501,9 +506,9 @@ function Thread({ messages }) {
     );
     observer.observe(anchor.current);
     return () => observer.disconnect();
-  }, [count, more]);
+  }, [count, more, messages.length]);
   React.useEffect(() => {
-    const find = (e) => {
+    const find = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f")
         show(messages.length);
     };
@@ -524,7 +529,7 @@ function Thread({ messages }) {
       window.removeEventListener("keydown", find);
       window.removeEventListener("hashchange", jump);
     };
-  }, [messages]);
+  }, [messages, hashIndex]);
   return (
     <>
       {messages.slice(0, count).map((c, i) => (
@@ -538,7 +543,7 @@ function Thread({ messages }) {
     </>
   );
 }
-export function Comments({ page }) {
+export function Comments({ page }: { page: TrackerPage }) {
   const messages = page.messages;
   return (
     <section className="discussion">

@@ -3,3 +3,5 @@ dist/
 tw-out.css
 *.log
 .DS_Store
+
+coverage/

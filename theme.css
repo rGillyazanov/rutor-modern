@@ -4,7 +4,7 @@
 @import "./ui.css";
 @import "./typeset.css";
 @source "./components";
-@source "./*.jsx";
+@source "./*.tsx";
 @custom-variant dark (&:where(:host(.dark) *));
 @theme inline {
   --font-sans: "Rutor Inter", system-ui, sans-serif;

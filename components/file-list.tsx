@@ -77,10 +77,10 @@ export function FileList({ path, open }: { path: string; open: boolean }) {
     <div className="file-browser">
       <Table aria-label="Файлы раздачи">
         <TableBody>
-          {query.data.map((row, i) => (
-            <TableRow key={i}>
+          {query.data.map((row) => (
+            <TableRow key={row.join("\0")}>
               {row.map((cell, j) => (
-                <TableCell key={j}>
+                <TableCell key={j === 0 ? "name" : "size-" + cell}>
                   {j === 0 ? (
                     <div className="file-name">
                       <FileIcon />

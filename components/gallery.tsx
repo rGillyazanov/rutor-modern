@@ -1,3 +1,5 @@
+import { viewerAddress } from "../metadata";
+import { useQuery } from "@tanstack/react-query";
 import {
   createContext,
   useCallback,
@@ -8,6 +10,7 @@ import {
 } from "react";
 import { useReducedMotion } from "motion/react";
 import {
+  Badge,
   Button,
   Dialog,
   DialogContent,
@@ -17,6 +20,7 @@ import {
   Skeleton,
 } from "./index";
 import {
+  type CarouselApi,
   Carousel,
   CarouselContent,
   CarouselItem,
@@ -25,14 +29,30 @@ import {
 } from "./ui/carousel";
 import { ImageOff, ArrowUpRight, X, Maximize2 } from "lucide-react";
 import { Hint } from "./hints";
-import { resolveImage } from "../media";
-const Viewer = createContext(null);
+import { resolveImage, type Picture } from "../media";
+
+type Album = {
+  items: Picture[];
+  index: number;
+  title: string;
+  origin?: HTMLElement;
+};
+type OpenGallery = (
+  items: Picture[],
+  index: number,
+  title: string,
+  origin?: HTMLElement,
+) => void;
+const Viewer = createContext<OpenGallery>(null);
 export const useGallery = () => useContext(Viewer);
-export function GalleryProvider({ children }) {
-  const [album, set] = useState(null);
-  const open = useCallback((items, index = 0, title = "Скриншоты", origin) => {
-    if (items[index]) set({ items, index, title, origin });
-  }, []);
+export function GalleryProvider({ children }: React.PropsWithChildren) {
+  const [album, set] = useState<Album>(null);
+  const open = useCallback<OpenGallery>(
+    (items, index = 0, title = "Скриншоты", origin) => {
+      if (items[index]) set({ items, index, title, origin });
+    },
+    [],
+  );
   return (
     <Viewer.Provider value={open}>
       {children}
@@ -50,7 +70,7 @@ export function GalleryProvider({ children }) {
     </Viewer.Provider>
   );
 }
-export function Poster({ src, href }) {
+export function Poster({ src, href }: { src: string; href?: string }) {
   const [state, set] = useState("loading");
   const open = useGallery();
   const item = resolveImage(src, href);
@@ -82,7 +102,7 @@ export function Poster({ src, href }) {
     </Button>
   );
 }
-export function Preview({ items, index }) {
+export function Preview({ items, index }: Pick<Album, "items" | "index">) {
   const open = useGallery();
   const [failed, set] = useState(false);
   return (
@@ -106,48 +126,97 @@ export function Preview({ items, index }) {
     </Button>
   );
 }
-function Slide({ item, index, onFail }) {
-  const [status, set] = useState("loading");
+
+function Slide({
+  item,
+  index,
+  onReady,
+  active,
+}: {
+  item: Picture;
+  index: number;
+  active: boolean;
+  onReady: (index: number, src: string) => void;
+}) {
+  const [failed, setFailed] = useState<string[]>([]);
+  const [loaded, setLoaded] = useState("");
   const [thumbFailed, failThumb] = useState(false);
-  const fallback = item.full !== item.thumb;
+  const direct =
+    item.full !== item.thumb ||
+    item.thumb === item.original ||
+    (!viewerAddress(item.original) && !/\/thumbs?\//.test(item.thumb));
+  const viewer = viewerAddress(item.original);
+  const lookup = useQuery({
+    queryKey: ["viewer-original", viewer],
+    queryFn: () =>
+      chrome.runtime
+        .sendMessage({ type: "viewer-original", viewer })
+        .then((v) => v || null),
+    enabled: !!viewer && active && (!direct || failed.includes(item.full)),
+    retry: false,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+  });
+  const src =
+    direct && !failed.includes(item.full)
+      ? item.full
+      : lookup.data && !failed.includes(lookup.data)
+        ? lookup.data
+        : null;
+  const pending = (!!src && loaded !== src) || lookup.isFetching;
+  const showThumb =
+    (!src || pending) &&
+    src !== item.thumb &&
+    !failed.includes(item.thumb) &&
+    !thumbFailed;
   return (
     <div className="picture">
-      {status === "loading" && <Skeleton className="slide-placeholder" />}
-      {fallback && status !== "ready" && !thumbFailed && (
+      {pending && !showThumb && <Skeleton className="slide-placeholder" />}
+      {showThumb && (
         <img
           className="low-res"
           src={item.thumb}
           alt=""
+          draggable={false}
           onError={() => failThumb(true)}
         />
       )}
-      {status !== "error" && (
+      {src && (
         <img
+          key={src}
           decoding="async"
           draggable={false}
-          src={item.full}
+          src={src}
           alt={"Изображение " + (index + 1)}
-          onLoad={() => set("ready")}
-          onError={() => {
-            set("error");
-            onFail(index);
+          onLoad={() => {
+            setLoaded(src);
+            onReady(index, src);
           }}
+          onError={() => setFailed((old) => [...old, src])}
         />
       )}
-      {status === "error" && (
+      {!src && active && (
         <div role="status" className="preview-notice">
-          {fallback && !thumbFailed
-            ? "Доступно только превью"
-            : "Изображение недоступно"}
+          {lookup.isFetching
+            ? "Загружаем оригинал…"
+            : showThumb
+              ? "Доступно только превью"
+              : "Изображение недоступно"}
         </div>
       )}
     </div>
   );
 }
-function Gallery({ items, index, title, close }) {
-  const [api, bind] = useState();
+function Gallery({
+  items,
+  index,
+  title,
+  close,
+}: Album & { close: () => void }) {
+  const [shown, show] = useState(true);
+  const [api, bind] = useState<CarouselApi>();
   const [active, select] = useState(index);
-  const [failed, mark] = useState({});
+  const [originals, mark] = useState<Record<number, string>>({});
   const thumbs = useRef(null);
   const reduced = useReducedMotion();
   const multiple = items.length > 1;
@@ -169,7 +238,7 @@ function Gallery({ items, index, title, close }) {
         behavior: reduced ? "instant" : "smooth",
       });
   }, [active, reduced]);
-  function keys(event) {
+  function keys(event: React.KeyboardEvent) {
     if (!api || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key))
       return;
     event.preventDefault();
@@ -181,13 +250,16 @@ function Gallery({ items, index, title, close }) {
   }
   return (
     <Dialog
-      open
-      onOpenChange={(v) => {
-        if (!v) close();
+      open={shown}
+      onOpenChange={show}
+      onOpenChangeComplete={(opened) => {
+        if (!opened) close();
       }}
     >
       <DialogContent
         className="gallery left-0 top-0 translate-x-0 translate-y-0"
+        overlayClassName="gallery-backdrop"
+        data-poster={title === "Постер" || undefined}
         showCloseButton={false}
         onKeyDownCapture={keys}
       >
@@ -197,18 +269,18 @@ function Gallery({ items, index, title, close }) {
             className={multiple ? "" : "sr-only"}
             aria-live="polite"
           >
-            {active + 1} из {items.length}
+            <Badge variant="outline" className="slide-count">
+              {active + 1} из {items.length}
+            </Badge>
           </DialogDescription>
           <Button
             nativeButton={false}
             render={
               <a
-                href={
-                  failed[active] || current.thumb === current.full
-                    ? current.original
-                    : current.full
-                }
-                rel="noreferrer"
+                href={originals[active] || current.original}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-rm-original=""
               />
             }
             variant="ghost"
@@ -238,19 +310,24 @@ function Gallery({ items, index, title, close }) {
           opts={{
             startIndex: index,
             loop: multiple,
-            duration: reduced ? 0 : 20,
+            duration: reduced ? 0 : 36,
           }}
           setApi={bind}
         >
           <CarouselContent>
             {items.map((item, i) => (
-              <CarouselItem key={i}>
+              <CarouselItem key={item.original}>
                 {(Math.abs(i - active) <= 1 ||
                   Math.abs(i - active) === items.length - 1) && (
                   <Slide
                     item={item}
                     index={i}
-                    onFail={(id) => mark((old) => ({ ...old, [id]: true }))}
+                    active={i === active}
+                    onReady={(id, src) =>
+                      mark((old) =>
+                        old[id] === src ? old : { ...old, [id]: src },
+                      )
+                    }
                   />
                 )}
               </CarouselItem>
@@ -267,7 +344,7 @@ function Gallery({ items, index, title, close }) {
           <div className="thumbs" ref={thumbs}>
             {items.map(({ thumb }, i) => (
               <Button
-                key={i}
+                key={thumb}
                 size="sm"
                 variant="ghost"
                 aria-label={"Перейти к изображению " + (i + 1)}

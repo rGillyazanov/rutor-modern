@@ -1,8 +1,22 @@
 # Rutor Modern
 
+[![Скачать Rutor Modern](https://img.shields.io/badge/Скачать-v1.1.3-2563eb?logo=googlechrome&logoColor=white)](https://github.com/rGillyazanov/rutor-modern/releases/latest/download/Rutor-Modern.zip)
+[![Тесты Vitest](https://img.shields.io/badge/Vitest-98_тестов-31783e?logo=vitest)](#разработка)
+[![Покрытие строк](https://img.shields.io/badge/Покрытие_строк-100%25-31783e)](#разработка)
+[![Проверить хеш ZIP в VirusTotal](https://img.shields.io/badge/VirusTotal-SHA--256-394eff?logo=virustotal)](https://www.virustotal.com/gui/file/3a798ecab3247e36b2a01d638bb956514a73fc02962d655527a1d0a35197d265)
+
+![TypeScript](https://img.shields.io/badge/TypeScript-3178c6?logo=typescript&logoColor=white)
+![React](https://img.shields.io/badge/React-20232a?logo=react)
+![shadcn/ui](https://img.shields.io/badge/shadcn%2Fui-18181b?logo=shadcnui)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-0f172a?logo=tailwindcss)
+![TanStack Query и Virtual](https://img.shields.io/badge/TanStack-Query_·_Virtual-c2410c)
+![Motion](https://img.shields.io/badge/Motion-242424?logo=framer)
+![Biome](https://img.shields.io/badge/Biome-164e63?logo=biome)
+![Prettier](https://img.shields.io/badge/Prettier-242424?logo=prettier)
+
 Расширение для Chrome меняет оформление [rutor.info](https://rutor.info/). В компактной таблице видны формат, размер, дата и число участников. Можно переключиться на карточки, раскрыть фильтры или выбрать тёмную тему.
 
-**[Скачать Rutor-Modern.zip](https://github.com/rGillyazanov/rutor-modern/releases/latest/download/Rutor-Modern.zip)** · [Релизы](https://github.com/rGillyazanov/rutor-modern/releases) · [Что изменилось](CHANGELOG.md) · [Сообщить об ошибке](https://github.com/rGillyazanov/rutor-modern/issues)
+[Релизы](https://github.com/rGillyazanov/rutor-modern/releases) · [Что изменилось](CHANGELOG.md) · [Сообщить об ошибке](https://github.com/rGillyazanov/rutor-modern/issues)
 
 ![Главная страница в светлой теме](screenshots/preview.png)
 
@@ -23,23 +37,19 @@
 - В карточке раздачи есть описание, размер, оценка, сиды, личи, связанные публикации и обсуждение. Список файлов загружается при раскрытии.
 - В MediaInfo откройте спойлер, чтобы прочитать параметры по разделам или скопировать отчёт. Для полной даты наведите курсор на время публикации.
 
-## Просмотр изображений
-
-Нажмите постер или раскройте «Скриншоты» и выберите изображение. Листайте стрелками, свайпом или по миниатюрам. Клавиша Esc и крестик возвращают к раздаче. Если хостинг не отдаёт оригинал напрямую, галерея показывает превью. Кнопка «Открыть оригинал» переходит к источнику в той же вкладке.
-
-![Полноэкранный просмотр с миниатюрами](screenshots/gallery.png)
-
 ## Снимки экрана
 
-| Поиск | Категории |
-| --- | --- |
-| ![Расширенный поиск](screenshots/search.png) | ![Каталог](screenshots/categories.png) |
-| **Сведения о раздаче** | **Комментарии** |
-| ![Сводка и связанные раздачи](screenshots/detail.png) | ![Обсуждение](screenshots/comments.png) |
-| **Фильтры** | **Карточки** |
-| ![Фильтрация](screenshots/filters.png) | ![Карточки в тёмной теме](screenshots/cards.png) |
-| **Вход** | **Регистрация** |
-| ![Вход](screenshots/login.png) | ![Регистрация](screenshots/signup.png) |
+| Поиск                                                 | Категории                                        |
+| ----------------------------------------------------- | ------------------------------------------------ |
+| ![Расширенный поиск](screenshots/search.png)          | ![Каталог](screenshots/categories.png)           |
+| **Сведения о раздаче**                                | **Комментарии**                                  |
+| ![Сводка и связанные раздачи](screenshots/detail.png) | ![Обсуждение](screenshots/comments.png)          |
+| **Фильтры**                                           | **Карточки**                                     |
+| ![Фильтрация](screenshots/filters.png)                | ![Карточки в тёмной теме](screenshots/cards.png) |
+| **Вход**                                              | **Регистрация**                                  |
+| ![Вход](screenshots/login.png)                        | ![Регистрация](screenshots/signup.png)           |
+
+![Новости трекера](screenshots/news.png)
 
 ![MediaInfo с разбивкой по разделам](screenshots/mediainfo.png)
 
@@ -49,7 +59,9 @@
 
 Скрипты расширения работают на `rutor.info` и `www.rutor.info`. Настройки сохраняются в `chrome.storage.local`. Формы входа и регистрации отправляются непосредственно на сайт. Расширение не сохраняет пароли. Запросы списка файлов и закладок идут на тот же домен. Собственной аналитики нет.
 
-Правила `declarativeNetRequest` блокируют сторонние скрипты, кроме библиотек сайта на cdnbunny.org и ajax.googleapis.com, и известные запросы рекламных сетей. Они ограничены доменом Rutor и остаются активны при отключении оформления. Обычные переходы выполняются в той же вкладке. На Rutor расширение также блокирует вызовы `window.open`, включая вызовы из собственных скриптов сайта. Для отключения всех функций выключите расширение в Chrome.
+Фоновый обработчик может запросить публичный адрес файла у `postimg.cc` или `fastpic.org`. Он не передаёт cookies или адрес раздачи.
+
+Правила `declarativeNetRequest` блокируют сторонние скрипты, кроме библиотек сайта на cdnbunny.org и ajax.googleapis.com, и известные запросы рекламных сетей. Они ограничены доменом Rutor и остаются активны при отключении оформления. Ссылки открываются в той же вкладке. Исключение действует для кнопки «Открыть оригинал». На Rutor расширение также блокирует вызовы `window.open`, включая вызовы из собственных скриптов сайта. Для отключения всех функций выключите расширение в Chrome.
 
 ## Разработка
 
@@ -59,8 +71,10 @@
 npm ci
 npm run build
 npx playwright-core install chromium
-npm test
+npm run check
 ```
+
+Команда `npm run check` проверяет типы TypeScript, запускает Biome, Prettier и Vitest. Команда `npm run coverage` собирает отдельную тестовую версию и объединяет счётчики Istanbul из Chromium и модульных тестов. Порог покрытия исполняемых строк составляет 100%. В расчёт входят модули расширения в корне, компоненты первого уровня в `components`, хуки и утилиты. Компоненты shadcn в `components/ui`, тесты и сборочные скрипты в метрику не входят. Результат сохраняется в `coverage/lines.json`.
 
 Переменная `CHROME_FOR_TESTING` позволяет указать путь к установленному Chrome for Testing. Vitest проверяет обработку страниц, фильтры, клавиатуру, переходы, адаптивность, формы и состояния запросов в Chromium с установленным расширением. Для браузерных тестов используются локальные ответы. Реальные учётные данные не нужны.
 

@@ -12,3 +12,5 @@ if (document.documentElement) {
       document.documentElement.setAttribute("data-rm-night-start", "");
   });
 }
+
+export {};

@@ -328,3 +328,11 @@ html[data-rm]
 html[data-rm] #rm-root .rm-prose hr {
   margin-block: 12px;
 }
+html[data-rm][data-rm-overlay] {
+  scrollbar-gutter: auto !important;
+  scrollbar-width: none !important;
+  overflow: hidden !important;
+}
+html[data-rm][data-rm-overlay] #rm-root {
+  padding-inline-end: var(--rm-gutter, 0px);
+}

@@ -1,6 +1,14 @@
 import { Tooltip, TooltipTrigger, TooltipContent } from "./ui/tooltip";
 import { parseStamp } from "../dates";
-export function Hint({ label, children, side = "top" }) {
+export function Hint({
+  label,
+  children,
+  side = "top",
+}: {
+  label: string;
+  children: React.ReactElement;
+  side?: "top" | "bottom" | "left" | "right";
+}) {
   return (
     <Tooltip>
       <TooltipTrigger render={children} />
@@ -10,7 +18,7 @@ export function Hint({ label, children, side = "top" }) {
     </Tooltip>
   );
 }
-export function Stamp({ value }) {
+export function Stamp({ value }: { value: string }) {
   const stamp = parseStamp(value);
   if (!stamp) return value;
   return (

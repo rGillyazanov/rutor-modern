@@ -4,7 +4,7 @@ const months =
   "января февраля марта апреля мая июня июля августа сентября октября ноября декабря".split(
     " ",
   );
-export function parseStamp(value) {
+export function parseStamp(value: string) {
   const match = value
     ?.trim()
     .toLowerCase()
@@ -26,7 +26,7 @@ export function parseStamp(value) {
     +sec > 59
   )
     return null;
-  const pad = (n) => String(n).padStart(2, "0");
+  const pad = (n: number | string) => String(n).padStart(2, "0");
   const clock = h ? " " + pad(h) + ":" + min : "";
   const date =
     day +

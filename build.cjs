@@ -3,6 +3,8 @@ const fs = require("node:fs"),
   esbuild = require("esbuild");
 const dir = "./dist/";
 fs.mkdirSync(dir, { recursive: true });
+// Since 1.1.3 the worker includes its parser. Drop older standalone builds.
+fs.rmSync(dir + "metadata.js", { force: true });
 require("child_process").execFileSync(process.execPath, [
   "node_modules/@tailwindcss/cli/dist/index.mjs",
   "-i",
@@ -19,14 +21,14 @@ const tw = fs
     "@layer properties{@media all{",
   );
 fs.writeFileSync("tw-out.css", tw);
-for (const file of [
-  "manifest.json",
-  "rules.json",
-  "popup.html",
-  "start.js",
-  "navigation.js",
-])
+for (const file of ["manifest.json", "rules.json", "popup.html"])
   fs.copyFileSync(file, dir + file);
+esbuild.buildSync({
+  entryPoints: ["start.ts", "navigation.ts", "worker.ts"],
+  target: "chrome116",
+  bundle: true,
+  outdir: dir,
+});
 for (const n of [16, 32, 48, 128])
   sharp("logo.png")
     .resize(n, n)
@@ -57,7 +59,7 @@ fs.writeFileSync(
     fs.readFileSync("legacy.css", "utf8"),
 );
 esbuild.buildSync({
-  entryPoints: ["app.jsx"],
+  entryPoints: ["app.tsx"],
   bundle: true,
   jsx: "automatic",
   outfile: dir + "modern.js",

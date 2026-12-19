@@ -1,6 +1,15 @@
+import type { GuideGroup } from "../data";
+import type { Picture } from "../media";
+type SpoilerProps = { raw: string; label: string };
+type InlineAlbum = { positions: Map<Element, number>; items: Picture[] };
+type Portal = SpoilerProps & {
+  wrap: Element;
+  mount: HTMLDivElement;
+  root: ShadowRoot;
+};
 import { Preview, useGallery } from "./gallery";
 import { resolveImage, inlineScreen } from "../media";
-import { parseBody, readReport } from "../report";
+import { parseBody, readReport, compactProse } from "../report";
 import React, { useState, useLayoutEffect, useRef, useMemo } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -23,17 +32,19 @@ import {
   ArrowDownToLine,
 } from "lucide-react";
 
-function safeLink(value) {
+function safeLink(value: string) {
   if (!value) return;
   try {
     const u = new URL(value, location.href);
     if (u.protocol === "https:" || u.protocol === "http:") return u.href;
   } catch {}
 }
+// Spoilers are immutable source documents. Order is stable, and repeated lines have no IDs.
 // Copy only display elements into React, leaving site scripts, styles and event handlers behind.
-function renderBody(node, album) {
+function renderBody(node: ParentNode, album: InlineAlbum): React.ReactNode {
   return Array.from(node.childNodes, (n, i) => {
     if (n.nodeType === 3) return n.nodeValue;
+    if (!(n instanceof Element)) return null;
     const tag = n.localName;
     if (album?.positions.has(n))
       return (
@@ -48,11 +59,16 @@ function renderBody(node, album) {
     if (tag === "img") {
       const src = safeLink(n.getAttribute("src"));
       return src ? (
-        <img key={i} loading="lazy" src={src} alt={n.alt || ""} />
+        <img
+          key={i}
+          loading="lazy"
+          src={src}
+          alt={n.getAttribute("alt") || ""}
+        />
       ) : null;
     }
     if (n.matches(".hidewrap")) {
-      const sub = n.querySelector(".hidearea");
+      const sub = n.querySelector<HTMLTextAreaElement>(".hidearea");
       if (sub)
         return (
           <Spoiler
@@ -100,7 +116,7 @@ function renderBody(node, album) {
     );
   });
 }
-function Report({ report }) {
+function Report({ report }: { report: ReturnType<typeof readReport> }) {
   const [state, set] = useState("");
   const copy = async () => {
     try {
@@ -134,7 +150,7 @@ function Report({ report }) {
     </div>
   );
 }
-function Body({ raw, label }) {
+function Body({ raw, label }: SpoilerProps) {
   const report = useMemo(() => readReport(raw), [raw]);
   if (
     /media\s*info|медиаинфо|bdinfo/i.test(label) ||
@@ -143,10 +159,11 @@ function Body({ raw, label }) {
     return <Report report={report} />;
 
   const doc = parseBody(raw);
+  compactProse(doc);
   const screenshots =
     /скрин|кадр|screenshot|постер|сравнени|фотограф|обложк/i.test(label);
-  const album = { positions: new Map(), items: [] };
-  for (const img of doc.querySelectorAll("img[src]")) {
+  const album: InlineAlbum = { positions: new Map(), items: [] };
+  for (const img of doc.querySelectorAll<HTMLImageElement>("img[src]")) {
     if (img.closest(".hidewrap") || (!screenshots && !inlineScreen(img)))
       continue;
     const link = img.closest("a");
@@ -162,14 +179,14 @@ function Body({ raw, label }) {
   if (onlyImages)
     return (
       <div className="screen-grid">
-        {album.items.map((item, i) => (
+        {album.items.map((_, i) => (
           <Preview key={i} items={album.items} index={i} />
         ))}
       </div>
     );
   return <div className="spoiler-prose">{renderBody(doc, album)}</div>;
 }
-function Spoiler({ label, raw }) {
+function Spoiler({ label, raw }: SpoilerProps) {
   return (
     <Accordion className="spoiler">
       <AccordionItem value="body">
@@ -182,22 +199,28 @@ function Spoiler({ label, raw }) {
   );
 }
 // Separate portals keep each accordion at the exact position of the original spoiler.
-export function RichSlot({ name }) {
-  const slot = useRef(null);
+export function RichSlot({ name }: { name: string }) {
+  const slot = useRef<HTMLSlotElement>(null);
   const open = useGallery();
-  const [portals, set] = useState([]);
+  const [portals, set] = useState<Portal[]>([]);
   useLayoutEffect(() => {
-    const source = slot.current.assignedElements()[0];
+    const source = slot.current
+      .assignedElements()
+      .find((el) => el.slot === name);
     if (!source) return;
-    const found = [];
+    const found: Portal[] = [];
     for (const wrap of source.querySelectorAll(".hidewrap")) {
-      const area = wrap.querySelector(":scope > textarea.hidearea");
+      const area = wrap.querySelector<HTMLTextAreaElement>(
+        ":scope > textarea.hidearea",
+      );
       const head = wrap.querySelector(":scope > .hidehead");
       if (!area || !head || wrap.closest("[data-rm-hidden]")) continue;
       const mount = document.createElement("div");
       mount.className = "rm-accordion";
       const root = mount.attachShadow({ mode: "open" });
-      root.adoptedStyleSheets = slot.current.getRootNode().adoptedStyleSheets;
+      root.adoptedStyleSheets = (
+        slot.current.getRootNode() as ShadowRoot
+      ).adoptedStyleSheets;
       wrap.before(mount);
       wrap.setAttribute("data-rm-hidden", "");
       found.push({
@@ -210,12 +233,15 @@ export function RichSlot({ name }) {
     }
 
     const images = Array.from(
-      source.querySelectorAll("a[href] img[src]"),
+      (source as Element).querySelectorAll<HTMLImageElement>(
+        "a[href] img[src]",
+      ),
     ).filter(inlineScreen);
     const items = images.map((img) =>
       resolveImage(img.src, img.closest("a").href),
     );
-    const handle = (e) => {
+    const handle = (e: Event) => {
+      if (!(e instanceof MouseEvent) || !(e.target instanceof Element)) return;
       if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
       const link = e.target.closest("a");
       if (!link) return;
@@ -245,7 +271,7 @@ export function RichSlot({ name }) {
     </>
   );
 }
-export function Guide({ groups }) {
+export function Guide({ groups }: { groups: GuideGroup[] }) {
   return (
     <div className="reader-guide">
       {groups.map(({ title, links }, i) => {

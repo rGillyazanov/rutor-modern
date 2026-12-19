@@ -20,7 +20,15 @@
             node instanceof HTMLAnchorElement ||
             node instanceof HTMLAreaElement,
         );
-      if (!link || !link.hasAttribute("href")) return;
+      if (!link?.hasAttribute("href")) return;
+      // Only a deliberate gallery action may open a new tab.
+      if (
+        event.isTrusted &&
+        link.hasAttribute("data-rm-original") &&
+        link.getRootNode() === document.getElementById("rm-root")?.shadowRoot &&
+        /^https?:$/.test(link.protocol)
+      )
+        return;
       if (link.target || document.querySelector("base[target]"))
         link.target = "_self";
       if (

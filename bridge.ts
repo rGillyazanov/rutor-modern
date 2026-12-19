@@ -1,14 +1,18 @@
+import type { Details, TrackerPage, GuideGroup, CommentEntry } from "./data";
 import { readRow } from "./data";
 import { catalog } from "./model";
-const text = (n) => n?.textContent?.trim().replace(/\s+/g, " ") || "";
-const ref = (a) => (a && /^(https?:|magnet:)/.test(a.protocol) ? a.href : null);
+const text = (n: Node) => n?.textContent?.trim().replace(/\s+/g, " ") || "";
+const ref = (a: Element) =>
+  a instanceof HTMLAnchorElement && /^(https?:|magnet:)/.test(a.protocol)
+    ? a.href
+    : null;
 // Keep site-owned rich text and event handlers in the light DOM. Each change has an inverse.
-export function attachContent(page, host) {
+export function attachContent(page: TrackerPage, host: HTMLElement) {
   const { content, index, path } = page;
-  const undo = [],
+  const undo: Array<() => void> = [],
     controller = new AbortController();
   const signal = controller.signal;
-  const attr = (el, name, value = "") => {
+  const attr = (el: Element, name: string, value = "") => {
     if (!el) return;
     const old = el.getAttribute(name);
     el.setAttribute(name, value);
@@ -16,9 +20,14 @@ export function attachContent(page, host) {
       old === null ? el.removeAttribute(name) : el.setAttribute(name, old),
     );
   };
-  const hide = (el) => attr(el, "data-rm-hidden");
-  const broken = (el) => {
-    if (el?.tagName === "IMG" && el.complete && !el.naturalWidth && !el.alt) {
+  const hide = (el: Element) => attr(el, "data-rm-hidden");
+  const broken = (el: EventTarget) => {
+    if (
+      el instanceof HTMLImageElement &&
+      el.complete &&
+      !el.naturalWidth &&
+      !el.alt
+    ) {
       el.setAttribute("data-broken", "");
       undo.push(() => el.removeAttribute("data-broken"));
     }
@@ -27,7 +36,7 @@ export function attachContent(page, host) {
     capture: true,
     signal,
   });
-  const move = (el, slot, contents = false, kind = "") => {
+  const move = (el: Element, slot: string, contents = false, kind = "") => {
     if (!el) return;
     if (contents) {
       const wrap = document.createElement("div");
@@ -51,9 +60,11 @@ export function attachContent(page, host) {
   };
   page.detach = () => {
     controller.abort();
-    undo.reverse().forEach((fn) => fn());
+    undo.reverse().forEach((fn) => {
+      fn();
+    });
   };
-  for (const s of content.querySelectorAll(
+  for (const s of content.querySelectorAll<HTMLElement>(
     ".hidehead[onclick],.fake_link[onclick],span.button[onclick]",
   )) {
     attr(s, "tabindex", "0");
@@ -62,7 +73,9 @@ export function attachContent(page, host) {
       attr(
         s,
         "aria-expanded",
-        s.nextElementSibling?.style.display === "block" ? "true" : "false",
+        (s.nextElementSibling as HTMLElement)?.style.display === "block"
+          ? "true"
+          : "false",
       );
       s.addEventListener(
         "click",
@@ -71,7 +84,10 @@ export function attachContent(page, host) {
             if (!signal.aborted)
               s.setAttribute(
                 "aria-expanded",
-                s.nextElementSibling?.style.display === "block",
+                String(
+                  (s.nextElementSibling as HTMLElement)?.style.display ===
+                    "block",
+                ),
               );
           }),
         { signal },
@@ -144,7 +160,7 @@ export function attachContent(page, host) {
     if (contact.previousElementSibling?.matches("b"))
       hide(contact.previousElementSibling);
   }
-  const details = content.querySelector("#details");
+  const details = content.querySelector<HTMLTableElement>("#details");
   const download = content.querySelector("#download");
   const canAdapt = details?.rows[0]?.cells.length === 2 && download;
   if (canAdapt) {
@@ -152,7 +168,7 @@ export function attachContent(page, host) {
     const main = links.find((a) => a.href.includes("/download/"));
     const magnet = links.find((a) => a.protocol === "magnet:");
     if (main || magnet) {
-      const info = {
+      const info: Details = {
         download: ref(main),
         file: text(main),
         magnet: ref(magnet),
@@ -174,14 +190,18 @@ export function attachContent(page, host) {
       }
       const desc = first.cells[1];
       if (/^\/torrent\/145012(?:\/|$)/.test(path)) {
-        const guide = [];
+        const guide: GuideGroup[] = [];
         for (const el of desc.querySelectorAll(
           'img[src*="information.gif"],a[href]',
         )) {
           if (el.localName === "img") {
             const label = text(el.nextElementSibling).replace(/:$/, "");
             guide.push({ title: label.split(" и всё что")[0], links: [] });
-          } else if (guide.length && ref(el)) {
+          } else if (
+            el instanceof HTMLAnchorElement &&
+            guide.length &&
+            ref(el)
+          ) {
             guide.at(-1).links.push({
               title: text(el),
               href:
@@ -212,7 +232,7 @@ export function attachContent(page, host) {
           ? leadingImage
           : null);
       if (
-        poster &&
+        poster instanceof HTMLImageElement &&
         !poster.closest(".hidebody,.hidewrap") &&
         /^https?:/.test(poster.src)
       ) {
@@ -226,7 +246,9 @@ export function attachContent(page, host) {
       for (const row of rows) {
         const label = text(row.cells[0]);
         const value = row.cells[1];
-        const table = row.querySelector("#index fieldset table");
+        const table = row.querySelector<HTMLTableElement>(
+          "#index fieldset table",
+        );
         if (table) {
           const src = Array.from(table.rows).filter((r) =>
             r.querySelector('a[href*="/torrent/"]'),
@@ -241,7 +263,7 @@ export function attachContent(page, host) {
         }
         const files = row.querySelector("#displayfiles");
         if (files) {
-          const trigger = row.querySelector(".button[onclick]");
+          const trigger = row.querySelector<HTMLElement>(".button[onclick]");
           if (trigger) {
             const path = trigger
               .getAttribute("onclick")
@@ -299,10 +321,10 @@ export function attachContent(page, host) {
   }
   const cem = content.querySelector("#cem");
   const commentTable =
-    content.querySelector("#bolder>table") ||
-    content.querySelector(":scope>table:has(tr.c_h)");
+    content.querySelector<HTMLTableElement>("#bolder>table") ||
+    content.querySelector<HTMLTableElement>(":scope>table:has(tr.c_h)");
   if (commentTable || cem) {
-    const messages = [];
+    const messages: CommentEntry[] = [];
     for (const row of Array.from(commentTable?.rows || []).filter((r) =>
       r.classList.contains("c_h"),
     )) {

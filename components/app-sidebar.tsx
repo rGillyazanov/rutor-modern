@@ -1,3 +1,5 @@
+import type { Category, TrackerPage } from "../data";
+type NavLink = [string, string, typeof House];
 import React from "react";
 import {
   Sidebar,
@@ -10,20 +12,11 @@ import {
   SidebarSeparator,
   SidebarGroup,
   SidebarGroupLabel,
-  SidebarGroupAction,
-  SidebarMenuAction,
-  SidebarMenuSub,
-  SidebarMenuSubButton,
-  SidebarMenuSubItem,
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuTrigger,
-  DropdownMenuSeparator,
   Avatar,
   AvatarFallback,
   useSidebar,
@@ -36,36 +29,39 @@ import {
   Search,
   MessageCircle,
   CircleHelp,
-  ChevronRight,
-  Ellipsis,
   ChevronsUpDown,
   UserRound,
   LogIn,
   LogOut,
   Plus,
-  LayoutGrid,
 } from "lucide-react";
 import { categories, types } from "../data";
 import { NavMain } from "./nav-main";
 import logo from "../logo.png";
 export const logoURL = logo;
-export function AppSidebar({ page, account }) {
+export function AppSidebar({
+  page,
+  account,
+}: {
+  page: TrackerPage;
+  account: boolean;
+}) {
   const { path, category } = page;
   const { isMobile } = useSidebar();
-  const active = (href) =>
+  const active = (href: string) =>
     href === "/"
       ? page.home
       : href === "/browse/"
         ? path.startsWith("/browse") && !category
         : path === href;
-  const items = [
+  const items: NavLink[] = [
     ["/", "Главная", House],
     ["/top", "Топ раздач", Flame],
     ["/browse/", "Все раздачи", Layers],
     ["/search/", "Поиск", Search],
     ["/latest_comments", "Комментарии", MessagesSquare],
   ];
-  const section = (k, rows) => ({
+  const section = (k: keyof typeof types, rows: Category[]) => ({
     title: types[k][1],
     icon: React.createElement(types[k][0]),
     url: "/" + rows[0][1],
@@ -76,7 +72,7 @@ export function AppSidebar({ page, account }) {
       isActive: category === r,
     })),
   });
-  const navLink = ([href, label, I]) => (
+  const navLink = ([href, label, I]: NavLink) => (
     <SidebarMenuItem key={href}>
       <SidebarMenuButton
         isActive={active(href) || (href === "/search/" && page.search != null)}
@@ -89,7 +85,7 @@ export function AppSidebar({ page, account }) {
       </SidebarMenuButton>
     </SidebarMenuItem>
   );
-  const single = ([id, slug, label, kind]) =>
+  const single = ([, slug, label, kind]: Category) =>
     navLink(["/" + slug, label, types[kind][0]]);
 
   return (
@@ -99,7 +95,7 @@ export function AppSidebar({ page, account }) {
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" render={<a href="/" />}>
               <img src={logoURL} alt="" width="30" height="30" />
-              <div className="grid flex-1 text-left leading-tight">
+              <div className="brand-label flex flex-col text-left">
                 <span className="font-semibold">Rutor</span>
                 <span className="caption">rutor.info</span>
               </div>
@@ -117,23 +113,11 @@ export function AppSidebar({ page, account }) {
             section("film", categories.slice(0, 3)),
             section("series", categories.slice(3, 5)),
           ]}
-          current={category}
+
           path={path}
         >
           {[8, 9, 10, 11, 6, 7, 5].map((i) => single(categories[i]))}
-          <Collapsible
-            defaultOpen={categories.slice(12).includes(category)}
-            render={<SidebarMenuItem />}
-          >
-            <CollapsibleTrigger render={<SidebarMenuButton />}>
-              <Ellipsis />
-              <span>Ещё</span>
-              <ChevronRight className="ms-auto" />
-            </CollapsibleTrigger>
-            <CollapsibleContent>
-              <SidebarMenu>{categories.slice(12).map(single)}</SidebarMenu>
-            </CollapsibleContent>
-          </Collapsible>
+          {categories.slice(12).map(single)}
         </NavMain>
         <SidebarGroup className="mt-auto">
           <SidebarMenu>

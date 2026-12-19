@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { it, expect, afterEach } from "vitest";
+import { vi, it, expect, afterEach } from "vitest";
 import { readRow, categories, collect } from "../data";
 import { attachContent } from "../bridge";
 import {
@@ -176,4 +176,149 @@ it("recognizes original files, viewer pages and matching FastPic or ImageBan thu
     resolveImage("https://i1.imageban.ru/thumbs/2024.07.15/a.png").full,
   ).toBe("https://i1.imageban.ru/out/2024/07/15/a.png");
   expect(resolveImage("javascript:alert(0)")).toBeUndefined();
+});
+import { viewerAddress, findOriginal } from "../metadata";
+import { compactProse, parseBody } from "../report";
+it("trims empty lines around a list without losing intentional paragraphs", () => {
+  const fragment = parseBody(
+    "<br>  <br><br><li>A<br><li>B<br><br>Заключение<br><br>",
+  );
+  compactProse(fragment);
+  expect(fragment.firstElementChild.nodeName).toBe("UL");
+  expect(fragment.querySelectorAll("li")).toHaveLength(2);
+  expect(fragment.querySelectorAll("br")).toHaveLength(2);
+  expect(fragment.textContent).toContain("Заключение");
+});
+it("extracts direct public Postimages links instead of the thumbnail", () => {
+  const source = "https://postimg.cc/DWXNbJGt";
+  expect(
+    findOriginal(
+      source,
+      '<meta property="og:image" content="https://i.postimg.cc/pdGM4KLX/Bezymannyj.png">',
+    ),
+  ).toBe("https://i.postimg.cc/pdGM4KLX/Bezymannyj.png");
+  expect(
+    findOriginal(
+      source,
+      '<meta property="og:image" content="https://i.postimg.cc/DWXNbJGt/small.png">',
+    ),
+  ).toBeUndefined();
+  expect(
+    findOriginal(
+      source,
+      '<meta property="og:image" content="https://invalid.example/photo.png">',
+    ),
+  ).toBeUndefined();
+});
+it("limits background lookups to known viewer URLs and validates the image identifier", () => {
+  const id = "2bb2d30d4c3b65f4d646395b4c878e22";
+  const source =
+    "https://fastpic.org/fullview/129/2026/1107/_" + id + ".png.html";
+  const target = "https://i129.fastpic.org/big/2026/1107/22/_" + id + ".png";
+  expect(viewerAddress(source)).toBe(source);
+  expect(findOriginal(source, '<img id="pic" src="' + target + '">')).toBe(
+    target,
+  );
+  expect(findOriginal(source, "-")).toBeUndefined();
+  expect(
+    findOriginal(
+      source,
+      '<img id="pic" src="' + target.replace(id, "other") + '">',
+    ),
+  ).toBeUndefined();
+  for (const path of [
+    "https://postimg.cc.evil.tld/12345678",
+    "https://postimg.cc:444/12345678",
+    "https://fastpic.org/admin",
+    "data:text/plain,abc",
+  ])
+    expect(viewerAddress(path)).toBeUndefined();
+});
+
+it("checks malformed metadata and rejects insecure image addresses", () => {
+  expect(viewerAddress("not a URL")).toBeUndefined();
+  expect(
+    findOriginal(
+      "https://postimg.cc/abcdef",
+      '<input id="direct" value="https://["><img id="image" src="file:///img.png">',
+    ),
+  ).toBeUndefined();
+  expect(
+    catalog(
+      Object.assign(document.createElement("div"), {
+        innerHTML: '<h2>Все</h2><h3><a href="/%ff"></a></h3>',
+      }),
+    ).extra[0].items[0].label,
+  ).toBe("/%ff");
+  expect(readReport("Video : HEVC").groups[0].fields[0]).toEqual([
+    "Video",
+    "HEVC",
+  ]);
+  for (const [name, type] of [
+    ["Теннис. ATP", "sport"],
+    ["Movie WEB-DL", "film"],
+  ]) {
+    document.body.innerHTML =
+      '<table><tr><td>12 дек 25</td><td><a href="/torrent/3">' +
+      name +
+      '</a><a href="/download/3"></a></td><td>2 MB</td><td>2</td></tr></table>';
+    expect(readRow(document.querySelector("tr")).type).toBe(type);
+  }
+});
+it("reverses legacy interactions, preserves fallback actions and accessible spoilers", async () => {
+  document.body.innerHTML =
+    '<div id="menu"><a href="/top">Топ</a></div><div id="ws"><div id="content"><a class="hidehead" onclick="">Test</a><div></div><fieldset><input id="category_id"></fieldset><h1>Минимальная длина</h1><div id="download"><a href="/download/1">File</a><a onclick="">Print</a></div><table id="details"><tr><td>Title</td><td><img src="broken"></td></tr><tr><td>Категория</td><td><a href="/kino">Кино</a></td></tr><tr><td>Дополнительно</td></tr><tr><td><span class="button" onclick="show()">Files</span></td><td id="displayfiles"></td></tr></table><table></table><div id="cem"><a href="/comment/1">Написать</a></div></div></div>';
+  const p = collect(),
+    host = document.createElement("div"),
+    img = document.querySelector("img");
+  Object.defineProperty(img, "complete", { value: true });
+  attachContent(p, host);
+  expect(img.hasAttribute("data-broken")).toBe(true);
+  const head = host.querySelector(".hidehead");
+  head.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+  await Promise.resolve();
+  expect(head.getAttribute("aria-expanded")).toBe("false");
+  p.info.extras[0].invoke();
+  const trigger = host.querySelector(".button");
+  const clicked = vi.fn();
+  trigger.addEventListener("click", clicked);
+  trigger.removeAttribute("onclick");
+  p.info.files.toggle();
+  expect(clicked).toHaveBeenCalledOnce();
+  expect(p.write).toContain("/comment/1");
+  p.detach();
+  expect(img.hasAttribute("data-broken")).toBe(false);
+});
+
+it.each([
+  [
+    "lostpix.com/thumbs/2026-11/14/abc.png",
+    "lostpix.com/img/2026-11/14/abc.png",
+  ],
+  [
+    "e.radikal.host/2026/12/16/SKRIN.th.jpg",
+    "e.radikal.host/2026/12/16/SKRIN.jpg",
+  ],
+  ["i.ibb.co/example/art.md.webp", "i.ibb.co/example/art.webp"],
+  [
+    "other.example/thumbs/2026-11/14/abc.png",
+    "other.example/thumbs/2026-11/14/abc.png",
+  ],
+])(
+  "resolves poster or screenshot %s without rewriting other hosts",
+  (src, result) => {
+    expect(resolveImage("https://" + src).full).toBe("https://" + result);
+  },
+);
+it("handles broken thumbnail addresses and unknown types", () => {
+  expect(resolveImage("https://[")).toBeUndefined();
+  expect(
+    resolveImage(
+      "https://i121.fastpic.org/thumb/2026/1001/ab/_01ab.jpeg",
+      "https://fastpic.org/not-a-viewer",
+    ).full,
+  ).toContain("/thumb/");
+  document.body.innerHTML =
+    '<table><tr><td>12 дек 25</td><td><a href="/torrent/3">Другое</a><a href="/download/3"></a></td><td>2 MB</td><td>2</td></tr></table>';
+  expect(readRow(document.querySelector("tr")).type).toBe("other");
 });

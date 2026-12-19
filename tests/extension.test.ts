@@ -1,16 +1,16 @@
 import { it, beforeAll, afterAll, expect, afterEach } from "vitest";
-import { chromium } from "playwright-core";
+import { type Page, type BrowserContext, chromium } from "playwright-core";
 import path from "node:path";
 import fs from "node:fs";
 import { categories } from "../data";
-const ext = path.resolve("dist");
-let ctx,
-  pg,
+const ext = process.env.RM_DIST || path.resolve("dist");
+let ctx: BrowserContext,
+  pg: Page,
   files = 0,
   mode = "ok",
-  popupURL;
-const errors = [];
-const row = (i) =>
+  popupURL: string;
+const errors: string[] = [];
+const row = (i: number) =>
   '<tr><td>12 дек 25</td><td><a href="/torrent/' +
   i +
   '">Пример ' +
@@ -65,7 +65,10 @@ const thread =
       "</td></tr>",
   ).join("") +
   "</table></div>";
-const pages = {
+const pages: Record<string, string> = {
+  "/news":
+    '<table id="news_table"><tr><td>22-Апр</td><td class="news_title"><a target="_blank" href="/torrent/1">Путеводитель по RUTOR.is: Правила, Руководства, Секреты</a></td></tr></table>' +
+    home,
   "/thread": thread,
   "/search/": search,
   "/categories": catalog,
@@ -81,11 +84,21 @@ beforeAll(async () => {
   );
   ctx = await chromium.launchPersistentContext("", {
     headless: true,
+    ignoreDefaultArgs: ["--hide-scrollbars"],
     executablePath:
       process.env.CHROME_FOR_TESTING ||
       (fs.existsSync(win) ? win : chromium.executablePath()),
     args: ["--disable-extensions-except=" + ext, "--load-extension=" + ext],
   });
+  if (process.env.RM_HITS)
+    ctx.on("console", (message) => {
+      const text = message.text();
+      if (text.startsWith("rm:coverage:"))
+        fs.writeFileSync(
+          path.join(process.env.RM_HITS, crypto.randomUUID() + ".json"),
+          text.slice("rm:coverage:".length),
+        );
+    });
   pg = ctx.pages()[0];
   pg.setDefaultTimeout(2800);
   pg.on("pageerror", (e) => errors.push(e.message));
@@ -133,14 +146,18 @@ beforeAll(async () => {
   });
 }, 20000);
 afterAll(async () => ctx?.close());
-afterEach(() => expect(errors.splice(0)).toEqual([]));
+afterEach(async () => {
+  if (process.env.RM_HITS)
+    await pg.evaluate(() => window.dispatchEvent(new Event("rm:collect")));
+  expect(errors.splice(0)).toEqual([]);
+});
 async function go(url = "/", width = 1366) {
   await pg.setViewportSize({ width, height: 820 });
   await pg.goto("https://rutor.info" + url, { waitUntil: "domcontentloaded" });
   await pg.locator("#rm-main").waitFor();
 }
-const btn = (name) => pg.getByRole("button", { name, exact: true });
-const click = (label) =>
+const btn = (name: string) => pg.getByRole("button", { name, exact: true });
+const click = (label: string) =>
   pg
     .locator('[aria-label="' + label + '"]')
     .first()
@@ -151,7 +168,10 @@ const fits = async () =>
   ).toBe(true);
 it("opens an actual subcategory, follows category titles and tags in the same tab", async () => {
   await go();
-  await btn("Подкатегории раздела Фильмы").click();
+  const films = btn("Подкатегории раздела Фильмы");
+  expect(await films.getAttribute("aria-expanded")).toBe("true");
+  await films.click();
+  await films.click();
   await pg.getByRole("link", { name: "Наши фильмы", exact: true }).click();
   await pg.waitForURL("**/nashe_kino");
   await pg.locator('a[href="/categories"]').first().click();
@@ -159,7 +179,9 @@ it("opens an actual subcategory, follows category titles and tags in the same ta
   expect(
     await pg
       .locator(".category [data-slot=card-title] a")
-      .evaluateAll((nodes) => nodes.map((a) => a.pathname)),
+      .evaluateAll((nodes) =>
+        nodes.map((a) => (a as HTMLAnchorElement).pathname),
+      ),
   ).toEqual(categories.map((c) => "/" + c[1]));
   await btn("Ещё 2").click();
   await pg.locator('.category a[href="/tag/1/5"]').click();
@@ -205,7 +227,10 @@ it("opens and clears the calendar", async () => {
   await go("/browse/");
   await click("С даты Любая дата");
   await pg.getByRole("grid").first().waitFor();
+  await pg.getByRole("grid").first().getByRole("button").first().click();
+  await pg.locator('[aria-label^="С даты"]').first().click();
   await btn("Очистить дату").click();
+  await btn("Сбросить").click();
   await btn("Показать раздачи").click();
   await pg.waitForURL("**/browse/0/0/0/0");
 });
@@ -271,10 +296,13 @@ it("keeps form actions, method and names without sending credentials", async () 
     ["register", ["nick", "mail", "password"], "Войти"],
     ["login", ["nick", "password"], "Забыли пароль?"],
     ["recover1", ["mail"], "Вернуться ко входу"],
-  ]) {
+  ] as const) {
     const form = pg.locator('.account form[action$="?' + key + '"]');
     expect(
-      await form.evaluate((f) => [f.method, ...new FormData(f).keys()]),
+      await form.evaluate((f) => {
+        if (!(f instanceof HTMLFormElement)) throw Error("Missing form");
+        return [f.method, ...new FormData(f).keys()];
+      }),
     ).toEqual(["post", ...names]);
     await form.getByRole("button", { name: action, exact: true }).click();
   }
@@ -288,6 +316,7 @@ it("supports theme, popup settings and popup disable/restore", async () => {
   popup.setDefaultTimeout(2400);
   try {
     await popup.goto(popupURL);
+    await popup.getByText("Тёмная тема").click();
     await popup.getByText("Компактные строки").click();
     const toggle = popup.getByRole("switch").first();
     await toggle.click();
@@ -332,7 +361,7 @@ it("keeps the footer below short content and navigates to help", async () => {
   await pg.waitForURL("**/torrent/145012");
 });
 it("scopes network rules to Rutor and excludes site libraries", () => {
-  const rules = JSON.parse(
+  const rules: chrome.declarativeNetRequest.Rule[] = JSON.parse(
     fs.readFileSync(path.join(ext, "rules.json"), "utf8"),
   );
   expect(
@@ -352,8 +381,8 @@ it("opens legacy target links in this tab and suppresses window.open", async () 
   pages["/popup-test"] =
     '<a href="/kino" target="_blank" id="new" onmousedown="window.open(&quot;/other&quot;)" onclick="window.open(&quot;/other&quot;);return false">Переход</a>';
   await go("/popup-test");
-  const popups = [];
-  const onPage = (p) => popups.push(p);
+  const popups: Page[] = [];
+  const onPage = (p: Page) => popups.push(p);
   ctx.on("page", onPage);
   try {
     await pg.locator("#new").click();
@@ -380,12 +409,16 @@ it("opens an accessible accordion, renders readable fields and preserves safe li
       "1234567890".repeat(12) +
       '</textarea></div><div class="hidewrap"><div class="hidehead">Ссылки</div><div class="hidebody"></div><textarea class="hidearea"><a href="/kino" target="_blank">Кино</a><script>window.open("/other")</script></textarea></div>',
   );
+  await ctx.grantPermissions([], { origin: "https://rutor.info" });
   await go("/accordion", 375);
   await btn("MediaInfo").focus();
   await pg.keyboard.press("Enter");
   await pg.locator(".media-report").getByText("MP4").waitFor();
   expect(await btn("MediaInfo").getAttribute("aria-expanded")).toBe("true");
   await fits();
+  await btn("Копировать отчёт").click();
+  await pg.getByText("Выделите текст вручную").waitFor();
+  await ctx.clearPermissions();
   await btn("MediaInfo").click();
   await btn("Ссылки").click();
   await pg.locator(".spoiler-prose a").click();
@@ -411,6 +444,7 @@ it("keeps the release menu labels on a single line", async () => {
   ).toEqual([1, 1]);
   await pg.getByRole("menuitem", { name: "Поиск из адресной строки" }).click();
   await pg.getByText("https://rutor.info/search/%s").waitFor();
+  await btn("Закрыть").click();
 });
 const screens = Array.from(
   { length: 5 },
@@ -429,7 +463,7 @@ pages["/gallery"] = detail.replace(
 );
 it("aligns the header separator with search", async () => {
   await go();
-  const center = async (sel) =>
+  const center = async (sel: string) =>
     pg.locator(sel).evaluate((el) => {
       const box = el.getBoundingClientRect();
       return box.top + box.height / 2;
@@ -478,6 +512,14 @@ it.each([375, 1366])(
     });
     expect(await pg.locator(".thumbs button").count()).toBe(5);
     await pg.locator(".gallery-bar").getByText("2 из 5").waitFor();
+    await pg.keyboard.press("Home");
+    await pg.locator(".gallery-bar").getByText("1 из 5").waitFor();
+    await pg.keyboard.press("End");
+    await pg.locator(".gallery-bar").getByText("5 из 5").waitFor();
+    await pg.keyboard.press("ArrowLeft");
+    await pg.locator(".gallery-bar").getByText("4 из 5").waitFor();
+    await click("Перейти к изображению 2");
+    await pg.locator(".gallery-bar").getByText("2 из 5").waitFor();
     await pg.keyboard.press("ArrowRight");
     await pg.locator(".gallery-bar").getByText("3 из 5").waitFor();
     await pg.getByText("Доступно только превью").waitFor();
@@ -491,3 +533,333 @@ it.each([375, 1366])(
     await fits();
   },
 );
+it("shows all 17 category links and vertically centers the sidebar logo", async () => {
+  await go();
+  const sidebar = pg.locator('[data-slot="sidebar-content"]');
+  expect(await sidebar.getByText("Ещё", { exact: true }).count()).toBe(0);
+  for (const [, slug] of categories)
+    expect(
+      await sidebar
+        .locator('a[href="/' + slug + '"]')
+        .first()
+        .isVisible(),
+    ).toBe(true);
+  const centers = await pg
+    .locator('[data-slot="sidebar-header"] img,.brand-label,.page-bar')
+    .evaluateAll((nodes) =>
+      nodes.map((el) => {
+        const box = el.getBoundingClientRect();
+        return box.top + box.height / 2;
+      }),
+    );
+  expect(Math.max(...centers) - Math.min(...centers)).toBeLessThan(1);
+});
+it("keeps the edges of cards inside their bounds when the virtual grid scrolls", async () => {
+  await go();
+  await click("Карточки");
+  try {
+    for (const width of [1366, 920, 375]) {
+      await pg.setViewportSize({ width, height: 820 });
+      await pg.evaluate(() => window.scrollTo(0, innerHeight * 2));
+      await pg.locator(".entry-card").first().waitFor();
+      const borders = await pg.locator(".entry-card").evaluateAll((nodes) =>
+        nodes.every((el) => {
+          const css = getComputedStyle(el),
+            b = el.getBoundingClientRect(),
+            p = el.parentElement.getBoundingClientRect();
+          return (
+            css.borderWidth === "1px" &&
+            css.boxSizing === "border-box" &&
+            b.x >= p.x - 0.1 &&
+            b.right <= p.right + 0.1
+          );
+        }),
+      );
+      expect(borders).toBe(true);
+      await fits();
+    }
+  } finally {
+    await pg.evaluate(() => window.scrollTo(0, 0));
+    await click("Список");
+  }
+});
+it("dims 80%, removes the gutter, animates in and down, and limits poster height", async () => {
+  await pg.emulateMedia({ reducedMotion: "no-preference" });
+  await go("/gallery");
+  const header = pg.locator(".page-bar");
+  const before = await header.boundingBox();
+  await click("Открыть постер");
+  const gallery = pg.locator(".gallery");
+  await gallery.waitFor();
+  const backdrop = pg.locator(".gallery-backdrop");
+  expect(
+    await backdrop.evaluate((el) => getComputedStyle(el).backgroundColor),
+  ).toBe("rgba(0, 0, 0, 0.8)");
+  expect(
+    await backdrop.evaluate(
+      (el) => el.getBoundingClientRect().right === innerWidth,
+    ),
+  ).toBe(true);
+  expect(
+    await gallery.evaluate((el) => getComputedStyle(el).animationName),
+  ).toBe("gallery-fade-in");
+  expect(
+    await pg
+      .locator(".picture img")
+      .first()
+      .evaluate((img) => img.getBoundingClientRect().height / innerHeight),
+  ).toBeCloseTo(0.8);
+  await pg.keyboard.press("Escape");
+  expect(
+    await gallery.evaluate((el) => getComputedStyle(el).animationName),
+  ).toBe("gallery-fade-down");
+  await gallery.waitFor({ state: "detached" });
+  expect(await header.boundingBox()).toEqual(before);
+  expect(await pg.locator("html[data-rm-overlay]").count()).toBe(0);
+});
+it("uses smooth scroll for both top buttons and honors reduced motion", async () => {
+  for (const reduced of [false, true]) {
+    await pg.emulateMedia({
+      reducedMotion: reduced ? "reduce" : "no-preference",
+    });
+    await go("/");
+    for (const footer of [false, true]) {
+      await pg.evaluate(
+        (end) => window.scrollTo(0, end ? document.body.scrollHeight : 1000),
+        footer,
+      );
+      const top = footer
+        ? pg.locator(".site-end").getByRole("button", { name: "Наверх" })
+        : pg.locator(".back-top");
+      await top.waitFor();
+      await top.click();
+      const pos = await pg.evaluate(() => scrollY);
+      expect(reduced ? pos === 0 : pos > 0).toBe(true);
+      await pg.waitForFunction(() => scrollY === 0);
+    }
+  }
+}, 12000);
+it("displays compact tracker news, returns focus on close and follows links in place", async () => {
+  for (const width of [1366, 375]) {
+    await go("/news", width);
+    const toggle = btn("Новости трекера");
+    await toggle.click();
+    const news = pg.locator("#tracker-news");
+    await news.waitFor();
+    expect(await news.locator("time").innerText()).toBe("22 апр");
+    expect((await news.boundingBox()).height).toBeLessThan(
+      width === 375 ? 150 : 98,
+    );
+    await fits();
+    await click("Закрыть новости");
+    await news.waitFor({ state: "detached" });
+    expect(await toggle.evaluate((el) => el.matches(":focus"))).toBe(true);
+    await toggle.click();
+    await news.getByRole("link").click();
+    await pg.waitForURL("**/torrent/1");
+    expect(ctx.pages()).toHaveLength(1);
+  }
+});
+
+it("opens only gallery originals in a separate tab and preserves the active slide", async () => {
+  await go("/gallery");
+  await btn("Скриншоты").click();
+  await click("Открыть скриншот 2");
+  const [original] = await Promise.all([
+    ctx.waitForEvent("page", { timeout: 3000 }),
+    click("Открыть оригинал"),
+  ]);
+  try {
+    await original.waitForURL("**/images/1.jpg");
+    expect(await original.evaluate(() => window.opener === null)).toBe(true);
+    expect(pg.url()).toBe("https://rutor.info/gallery");
+    await pg.locator(".gallery-bar").getByText("2 из 5").waitFor();
+  } finally {
+    await original.close();
+  }
+});
+it("supports type, order and reset in local filters and native find", async () => {
+  await go();
+  await click("Переключить меню");
+  await click("Переключить меню");
+  await pg.locator(".skip").focus();
+  await pg.keyboard.press("Enter");
+  await btn("Фильтры").click();
+  for (const [label, option] of [
+    ["Все типы", "Музыка"],
+    ["Как на сайте", "Название"],
+  ]) {
+    await pg
+      .locator(".form-grid button")
+      .filter({ hasText: label })
+      .first()
+      .click();
+    await pg.getByRole("option", { name: option, exact: true }).click();
+  }
+  await click("Порядок сортировки");
+  await pg.getByRole("menuitemradio", { name: "По убыванию" }).click();
+  await btn("Сбросить").click();
+  await pg.keyboard.press("Control+f");
+  await pg.locator('.entrytitle[href$="/124"]').waitFor();
+  expect(await pg.locator(".entrytitle").count()).toBe(125);
+});
+it("filters authors and resets empty catalog search", async () => {
+  pages["/categories"] =
+    catalog + '<h2>Авторы</h2><h3><a href="/browse/0/0/123">Лектор</a></h3>';
+  await go("/categories");
+  await pg.getByRole("tab", { name: "Авторы" }).click();
+  await pg.locator(".taglinks").getByText("Лектор").waitFor();
+  const search = pg.locator('input[aria-label="Поиск по каталогу"]');
+  await search.fill("xyz");
+  await click("Очистить Поиск по каталогу");
+  await search.fill("abc");
+  await btn("Сбросить фильтры").click();
+  expect(await search.inputValue()).toBe("");
+});
+it("shows the guide, chat help and contact page", async () => {
+  pages["/torrent/145012"] = detail.replace(
+    "и архитектура",
+    [1, 2, 3]
+      .map(
+        (i) =>
+          '<img src="/images/information.gif"><b>Раздел ' +
+          i +
+          ':</b><a href="/help/' +
+          i +
+          '">Ссылка ' +
+          i +
+          "</a>",
+      )
+      .join(""),
+  );
+  await go("/torrent/145012");
+  expect(await pg.locator(".reader-guide a").count()).toBe(3);
+  pages["/advertise.php"] =
+    '<b>Контакты</b><form action="/advertise.php"><p>Только по делу</p><input><input><input><textarea></textarea></form>';
+  await go("/advertise.php");
+  await pg.locator("#rm-main").getByText("Только по делу").waitFor();
+  pages["/jabber.php"] = '<iframe src="http://rutor.info/chat"></iframe>';
+  await go("/jabber.php");
+  await pg
+    .locator("#rm-main")
+    .getByText("Чат работает на отдельном сайте")
+    .waitFor();
+});
+it("handles bookmark errors and login prompts without reloading", async () => {
+  pages["/guest"] = detail.replace("$(this), 1", "$(this), 2");
+  await go("/guest");
+  await pg.route(
+    "**/bookmarks.php",
+    (r) => r.fulfill({ status: 503, body: "offline" }),
+    { times: 1 },
+  );
+  await btn("В закладки").click();
+  await btn("Ошибка. Повторить").click();
+  await pg.getByText("Войдите для закладок").waitFor();
+});
+it("handles inline images, broken previews, mixed text, and nested spoilers", async () => {
+  const wrap = (label: string, body: string) =>
+    '<div class="hidewrap"><div class="hidehead">' +
+    label +
+    '</div><textarea class="hidearea">' +
+    body +
+    "</textarea></div>";
+  pages["/mixed"] = detail.replace(
+    "и архитектура",
+    '<img style="float:left" src="/images/missing.jpg"><a id="inline" href="/images/1.jpg"><img src="/images/thumb-1.jpg"></a>' +
+      wrap(
+        "Кадры",
+        '<b>Текст</b><br><a href="https://postimg.cc/DWXNbJGt"><img src="/images/missing.jpg"></a><img src="/images/3.jpg"><div class="hidewrap"><b class="hidehead">Далее</b><textarea class="hidearea">Ещё&lt;/textarea&gt;</div>',
+      ),
+  );
+  await ctx.route("https://postimg.cc/**", (r) => r.abort());
+  await go("/mixed");
+  await pg.getByText("Постер недоступен").waitFor();
+  await pg.locator("#inline").click();
+  await click("Закрыть галерею");
+  await pg.locator(".gallery").waitFor({ state: "detached" });
+  await btn("Кадры").click();
+  await pg.getByText("Текст", { exact: true }).waitFor();
+  await click("Открыть скриншот 1");
+  await pg.locator(".gallery").waitFor();
+  await pg.locator(".low-res").first().waitFor({ state: "detached" });
+  await pg.keyboard.press("Escape");
+});
+
+it("restores text, comments and spoiler markup when switching off the extension", async () => {
+  pages["/legacy"] = detail.replace(
+    "и архитектура",
+    '<div class="hidewrap"><div class="hidehead">Пример</div><textarea class="hidearea">Пояснение<img src="/images/3.jpg"></textarea></div>',
+  );
+  const popup = await ctx.newPage();
+  try {
+    await go("/legacy");
+    await btn("Пример").click();
+    await pg.locator(".spoiler-prose img").waitFor();
+    await pg
+      .locator(".rm-message")
+      .first()
+      .dispatchEvent("click", { ctrlKey: true });
+    await popup.goto(popupURL);
+    const toggle = popup.getByRole("switch").first();
+    await toggle.click();
+    await pg.locator("#rm-root").waitFor({ state: "detached" });
+    expect(await pg.locator(".rm-accordion").count()).toBe(0);
+    expect(await pg.locator("#details .hidewrap").isVisible()).toBe(true);
+    await pg.reload();
+    await pg.locator("html:not([data-rm-loading])").waitFor();
+    expect(await pg.locator("#rm-root").count()).toBe(0);
+    await toggle.click();
+    await pg.locator("#rm-main").waitFor();
+  } finally {
+    await popup.close();
+  }
+});
+it("renders full LostPix screenshots and poster from thumbnail URLs", async () => {
+  const base = "https://lostpix.com/";
+  const file = "2026-11/14/s6ftwz75zlum9ld6bvg1k2c7f.png";
+  const thumb = base + "thumbs/" + file,
+    original = base + "img/" + file;
+  pages["/lostpix"] = detail.replace(
+    "и архитектура",
+    '<img style="float:right" src="' +
+      thumb +
+      '"><a href="' +
+      base +
+      '?v=2026-11-14_s6ftwz75zlum9ld6bvg1k2c7f.png"><img src="' +
+      thumb +
+      '"></a>',
+  );
+  await ctx.route(base + "**", (r) =>
+    r.fulfill({ path: path.join(ext, "128.png"), contentType: "image/png" }),
+  );
+  await go("/lostpix");
+  for (const action of [".poster-ready", ".rm-description a img"]) {
+    await pg.locator(action).click();
+    const image = pg.locator(".picture img:not(.low-res)").first();
+    await image.waitFor();
+    expect(await image.getAttribute("src")).toBe(original);
+    expect(
+      await image.evaluate((node) => getComputedStyle(node).objectFit),
+    ).toBe("scale-down");
+    await pg.locator('.original[href="' + original + '"]').waitFor();
+    await pg.keyboard.press("Escape");
+    await pg.locator(".gallery").waitFor({ state: "detached" });
+  }
+});
+it("preserves forms with unknown actions and supports manual report copying", async () => {
+  pages["/invalid-login"] = login.replace("recover1", "unknown");
+  await go("/invalid-login");
+  expect(await pg.locator("#content form").count()).toBe(3);
+  await ctx.grantPermissions(["clipboard-write"], {
+    origin: "https://rutor.info",
+  });
+  try {
+    await go("/accordion");
+    await btn("MediaInfo").click();
+    await btn("Копировать отчёт").click();
+    await pg.getByText("Скопировано").waitFor();
+  } finally {
+    await ctx.clearPermissions();
+  }
+});

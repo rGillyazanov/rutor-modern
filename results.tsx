@@ -1,5 +1,18 @@
+import type { ReleaseRow, TrackerPage } from "./data";
+type RowProps = { r: ReleaseRow };
+type ListProps = {
+  rows: ReleaseRow[];
+  label: string;
+  card?: boolean;
+  compact?: boolean;
+};
+type GroupProps = ListProps & {
+  sort: typeof original;
+  setSort: React.Dispatch<React.SetStateAction<typeof original>>;
+};
 import { Hint, Stamp } from "./components/hints";
-import React, {
+import type React from "react";
+import {
   useState,
   useCallback,
   useMemo,
@@ -21,7 +34,6 @@ import {
   List,
   SlidersHorizontal,
   ChevronDown,
-  ChevronRight,
 } from "lucide-react";
 import {
   Button,
@@ -35,7 +47,6 @@ import {
   Card,
   CardHeader,
   CardTitle,
-  CardDescription,
   CardFooter,
   ToggleGroup,
   ToggleGroupItem,
@@ -43,14 +54,13 @@ import {
   TabsList,
   TabsTrigger,
   TabsContent,
-  Separator,
   ItemMedia,
 } from "./components/index";
 import { types } from "./data";
 import { filterGroups, defaults, original } from "./model";
 import { LocalFilters, Advanced, Fade, NoRows } from "./controls";
 import { cn } from "./lib/utils";
-export function Actions({ r }) {
+export function Actions({ r }: RowProps) {
   return (
     <div className="flex items-center justify-end gap-1">
       {r.magnet && (
@@ -84,7 +94,7 @@ export function Actions({ r }) {
     </div>
   );
 }
-function Identity({ r }) {
+function Identity({ r }: RowProps) {
   const [Icon, label] = types[r.type];
   return (
     <div className="identity">
@@ -110,34 +120,40 @@ function Identity({ r }) {
           ))}
           {r.detail && <span className="suffix">{r.detail}</span>}
           {r.comments && (
-            <span
+            <Badge
+              variant="outline"
               aria-label={"Комментариев " + r.comments}
               className="comment-count"
             >
               <MessageSquare />
               {r.comments}
-            </span>
+            </Badge>
           )}
         </div>
       </div>
     </div>
   );
 }
-function Peers({ r, up }) {
+function Peers({ r, up = false }: RowProps & { up?: boolean }) {
   return (
-    <span
+    <Badge
+      variant="secondary"
       className={up ? "seeds" : "leeches"}
       aria-label={(up ? "Сиды " : "Личи ") + (up ? r.seeds : r.leeches)}
     >
       {up ? <ArrowUp /> : <ArrowDown />}
       {up ? r.seeds : r.leeches}
-    </span>
+    </Badge>
   );
 }
-const Entry = memo(function Entry({ r, card, index }) {
+const Entry = memo(function Entry({
+  r,
+  card,
+  index,
+}: RowProps & { card: boolean; index: number }) {
   if (card)
     return (
-      <Card size="sm" className="entry-card">
+      <Card size="sm" className="entry-card ring-0">
         <CardHeader>
           <CardTitle>
             <Identity r={r} />
@@ -184,7 +200,7 @@ const headings = [
   ["leeches", "Личи"],
   ["time", "Дата"],
 ];
-function Columns({ sort, setSort }) {
+function Columns({ sort, setSort }: Pick<GroupProps, "sort" | "setSort">) {
   return (
     <TableHeader>
       <TableRow>
@@ -226,7 +242,7 @@ function Columns({ sort, setSort }) {
     </TableHeader>
   );
 }
-function Windowed({ rows, card, compact }) {
+function Windowed({ rows, card, compact }: Omit<ListProps, "label">) {
   const anchor = useRef(null);
   const [box, setBox] = useState({ width: 0, top: 0 });
   const [full, setFull] = useState(false);
@@ -251,7 +267,7 @@ function Windowed({ rows, card, compact }) {
   }, []);
   // Let Chrome's Find command search offscreen titles too.
   useEffect(() => {
-    const find = (e) => {
+    const find = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f")
         setFull(true);
     };
@@ -260,7 +276,10 @@ function Windowed({ rows, card, compact }) {
   }, []);
   const cols = card ? Math.max(1, Math.floor((box.width + 12) / 346)) : 1;
   const count = Math.ceil(rows.length / cols);
-  const getKey = useCallback((i) => rows[i * cols].url + "|" + i, [cols, rows]);
+  const getKey = useCallback(
+    (i: number) => rows[i * cols].url + "|" + i,
+    [cols, rows],
+  );
   const virtual = useWindowVirtualizer({
     count,
     estimateSize: () =>
@@ -271,10 +290,16 @@ function Windowed({ rows, card, compact }) {
     scrollMargin: box.top,
     useFlushSync: false,
   });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the virtualizer caches heights across data and breakpoint changes.
   useLayoutEffect(() => {
     virtual.measure();
   }, [rows, cols, card, compact, box.width, virtual]);
-  const items = full
+  const items: {
+    index: number;
+    key: React.Key;
+    start?: number;
+    end?: number;
+  }[] = full
     ? Array.from({ length: count }, (_, index) => ({
         index,
         key: getKey(index),
@@ -292,7 +317,7 @@ function Windowed({ rows, card, compact }) {
         <Body
           key={item.key}
           className={card ? "card-band" : undefined}
-          style={card ? { "--cols": cols } : undefined}
+          style={card ? ({ "--cols": cols } as React.CSSProperties) : undefined}
           data-index={item.index}
           ref={full ? undefined : virtual.measureElement}
         >
@@ -317,7 +342,7 @@ export const Listing = memo(function Listing({
   label,
   card = false,
   compact = false,
-}) {
+}: ListProps) {
   const [sort, setSort] = useState(original);
   const ordered = useMemo(
     () => (sort.key ? filterGroups([{ rows }], defaults, sort)[0].rows : rows),
@@ -341,12 +366,12 @@ const ResultGroup = memo(function ResultGroup({
   setSort,
   card,
   compact,
-}) {
+}: GroupProps) {
   const large = rows.length > 40;
   const entries = large ? (
     <Windowed key={String(card)} rows={rows} card={card} compact={compact} />
   ) : (
-    rows.map((r, i) => <Entry r={r} card={card} index={i} key={r.url + i} />)
+    rows.map((r, i) => <Entry r={r} card={card} index={i} key={r.url} />)
   );
   if (card)
     return (
@@ -363,7 +388,17 @@ const ResultGroup = memo(function ResultGroup({
     </div>
   );
 });
-export const Results = memo(function Results({ page, view, compact, save }) {
+export const Results = memo(function Results({
+  page,
+  view,
+  compact,
+  save,
+}: {
+  page: TrackerPage;
+  view: string;
+  compact: boolean;
+  save: (patch: { view: string }) => void;
+}) {
   const [filter, setFilter] = useState(defaults),
     [sort, setSort] = useState(original),
     [show, toggle] = useState(false);

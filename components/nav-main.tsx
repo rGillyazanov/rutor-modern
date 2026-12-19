@@ -19,11 +19,11 @@ import { ChevronRightIcon } from "lucide-react";
 export function NavMain({
   items,
   children,
-  current,
+
   path,
 }: {
   children: React.ReactNode;
-  current?: unknown;
+
   path: string;
   items: {
     title: string;
@@ -53,7 +53,7 @@ export function NavMain({
         {items.map((item) => (
           <Collapsible
             key={item.title}
-            defaultOpen={item.isActive}
+            defaultOpen
             render={<SidebarMenuItem />}
           >
             <SidebarMenuButton

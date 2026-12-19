@@ -1,3 +1,6 @@
+import type { TrackerPage } from "./data";
+type ChoiceProps = { value: string; update: (v: string) => void };
+type SearchOptions = ReturnType<typeof readOptions>;
 import { Hint } from "./components/hints";
 import { parseStamp } from "./dates";
 import React, { useState, useRef, useId } from "react";
@@ -6,7 +9,6 @@ import { ru } from "react-day-picker/locale";
 import {
   Search,
   X,
-  Check,
   ArrowUp,
   ArrowDown,
   CalendarDays,
@@ -19,7 +21,6 @@ import {
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
-  InputGroupText,
   FieldGroup,
   Field,
   FieldLabel,
@@ -52,12 +53,8 @@ import {
   PopoverContent,
   Switch,
   Card,
-  CardHeader,
-  CardTitle,
   CardContent,
   CardFooter,
-  ToggleGroup,
-  ToggleGroupItem,
   Kbd,
   Empty,
   EmptyTitle,
@@ -77,8 +74,12 @@ import {
   defaults,
   original,
 } from "./model";
-export const navigate = (href) => window.location.assign(href);
-export function Fade({ children, change = "open", className }) {
+export const navigate = (href: string) => window.location.assign(href);
+export function Fade({
+  children,
+  change = "open",
+  className,
+}: React.PropsWithChildren<{ change?: React.Key; className?: string }>) {
   const reduced = useReducedMotion();
   return (
     <AnimatePresence mode="wait" initial={false}>
@@ -97,7 +98,15 @@ export function Fade({ children, change = "open", className }) {
     </AnimatePresence>
   );
 }
-export function NoRows({ title = "Ничего не найдено", note, reset }) {
+export function NoRows({
+  title = "Ничего не найдено",
+  note,
+  reset,
+}: {
+  title?: string;
+  note?: string;
+  reset?: () => void;
+}) {
   return (
     <Empty>
       <EmptyHeader>
@@ -114,7 +123,15 @@ export function NoRows({ title = "Ничего не найдено", note, reset
     </Empty>
   );
 }
-export function Setting({ label, value, update }) {
+export function Setting({
+  label,
+  value,
+  update,
+}: {
+  label: string;
+  value: boolean;
+  update: (v: boolean) => void;
+}) {
   const id = useId();
   return (
     <Field orientation="horizontal">
@@ -132,8 +149,16 @@ export function Query({
   quick = false,
   error,
   children,
-}) {
-  const ref = useRef(),
+}: React.PropsWithChildren<{
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+  inputRef?: React.RefObject<HTMLInputElement>;
+  quick?: boolean;
+  error?: string;
+}>) {
+  const ref = useRef<HTMLInputElement>(null),
     field = inputRef || ref;
   return (
     <InputGroup className={quick ? "quick-search" : undefined}>
@@ -175,13 +200,13 @@ export function Query({
     </InputGroup>
   );
 }
-export function QuickSearch({ page }) {
-  const ref = useRef(),
+export function QuickSearch({ page }: { page: TrackerPage }) {
+  const ref = useRef<HTMLInputElement>(null),
     [q, set] = useState(page.search || ""),
     [error, invalid] = useState("");
   React.useEffect(() => {
-    const key = (e) => {
-      const el = e.composedPath()[0];
+    const key = (e: KeyboardEvent) => {
+      const el = e.composedPath()[0] as HTMLElement;
       if (
         e.key === "/" &&
         !e.ctrlKey &&
@@ -190,9 +215,9 @@ export function QuickSearch({ page }) {
         !e.defaultPrevented &&
         !el.isContentEditable &&
         !el.matches?.("input,textarea,select") &&
-        !ref.current
-          .getRootNode()
-          .querySelector("[role=dialog],[role=listbox],[role=menu]")
+        !(ref.current.getRootNode() as ShadowRoot).querySelector(
+          "[role=dialog],[role=listbox],[role=menu]",
+        )
       ) {
         e.preventDefault();
         ref.current.focus();
@@ -203,50 +228,50 @@ export function QuickSearch({ page }) {
     return () => document.removeEventListener("keydown", key);
   }, []);
   return (
-    <form
-      className="quick"
-      role="search"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (q.trim().length < 3) invalid("Введите хотя бы 3 символа");
-        else navigate("/search/" + encodeURIComponent(q.trim()));
-      }}
-    >
-      <Field data-invalid={!!error}>
-        <Query
-          quick
-          label="Поиск раздач"
-          value={q}
-          inputRef={ref}
-          onChange={(s) => {
-            set(s);
-            invalid("");
-          }}
-          placeholder="Поиск раздач…"
-          error={error}
-        >
-          <Hint label="Расширенный поиск" side="bottom">
-            <InputGroupButton
-              size="icon-xs"
-              nativeButton={false}
-              render={<a href="/search/" />}
+    <search className="quick">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (q.trim().length < 3) invalid("Введите хотя бы 3 символа");
+          else navigate("/search/" + encodeURIComponent(q.trim()));
+        }}
+      >
+        <Field data-invalid={!!error}>
+          <Query
+            quick
+            label="Поиск раздач"
+            value={q}
+            inputRef={ref}
+            onChange={(s) => {
+              set(s);
+              invalid("");
+            }}
+            placeholder="Поиск раздач…"
+            error={error}
+          >
+            <Hint label="Расширенный поиск" side="bottom">
+              <InputGroupButton
+                size="icon-xs"
+                nativeButton={false}
+                render={<a href="/search/" />}
 
-              aria-label="Расширенный поиск"
-            >
-              <SlidersHorizontal />
-            </InputGroupButton>
-          </Hint>
-        </Query>
-        {error && <FieldError role="alert">{error}</FieldError>}
-      </Field>
-    </form>
+                aria-label="Расширенный поиск"
+              >
+                <SlidersHorizontal />
+              </InputGroupButton>
+            </Hint>
+          </Query>
+          {error && <FieldError role="alert">{error}</FieldError>}
+        </Field>
+      </form>
+    </search>
   );
 }
 const choices = [
   { value: "0", label: "Все категории" },
   ...categories.map(([id, , label]) => ({ value: String(id), label })),
 ];
-export function CategoryBox({ value, update }) {
+export function CategoryBox({ value, update }: ChoiceProps) {
   const id = useId();
   return (
     <Field>
@@ -289,7 +314,12 @@ export function CategoryBox({ value, update }) {
     </Field>
   );
 }
-export function Choice({ label, options, value, update }) {
+export function Choice({
+  label,
+  options,
+  value,
+  update,
+}: ChoiceProps & { label: string; options: Record<string, string> }) {
   const id = useId();
   return (
     <Field>
@@ -305,7 +335,7 @@ export function Choice({ label, options, value, update }) {
         </SelectTrigger>
         <SelectContent alignItemWithTrigger={false} align="start">
           <SelectGroup>
-            {Object.entries(options).map(([v, name]) => (
+            {Object.entries<string>(options).map(([v, name]) => (
               <SelectItem key={v} value={v}>
                 {name}
               </SelectItem>
@@ -316,7 +346,7 @@ export function Choice({ label, options, value, update }) {
     </Field>
   );
 }
-export function Order({ value, update }) {
+export function Order({ value, update }: ChoiceProps) {
   return (
     <Field>
       <FieldLabel>Порядок</FieldLabel>
@@ -353,7 +383,15 @@ export function Order({ value, update }) {
     </Field>
   );
 }
-function DatePicker({ label, value, update }) {
+function DatePicker({
+  label,
+  value,
+  update,
+}: {
+  label: string;
+  value: Date;
+  update: (d: Date) => void;
+}) {
   const [open, set] = useState(false);
   return (
     <Field>
@@ -396,13 +434,15 @@ function DatePicker({ label, value, update }) {
     </Field>
   );
 }
-export function Advanced({ page }) {
+export function Advanced({ page }: { page: TrackerPage }) {
   const [v, set] = useState(() => readOptions(page)),
     [error, invalid] = useState("");
-  const change = (k) => (x) => {
-    set((prev) => ({ ...prev, [k]: x }));
-    invalid("");
-  };
+  const change =
+    <K extends keyof SearchOptions>(k: K) =>
+    (x: SearchOptions[K]) => {
+      set((prev) => ({ ...prev, [k]: x }));
+      invalid("");
+    };
   const opts = { ...sortLabels };
   if (!v.search) delete opts[10];
   return (
@@ -532,14 +572,24 @@ export function LocalFilters({
   setSort,
   count,
   mode,
+}: {
+  groups: TrackerPage["groups"];
+  filter: typeof defaults;
+  setFilter: (value: typeof defaults) => void;
+  sort: typeof original;
+  setSort: (value: typeof original) => void;
+  count: number;
+  mode?: string;
 }) {
   const kinds = React.useMemo(
     () =>
       Object.fromEntries([
         ["all", "Все типы"],
-        ...[...new Set(groups.flatMap((g) => g.rows.map((r) => r.type)))].map(
-          (k) => [k, types[k][1]],
-        ),
+        ...[
+          ...new Set<keyof typeof types>(
+            groups.flatMap((g) => g.rows.map((r) => r.type)),
+          ),
+        ].map((k) => [k, types[k][1]]),
       ]),
     [groups],
   );

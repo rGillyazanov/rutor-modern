@@ -1,16 +1,11 @@
+import { animate } from "motion";
 import { GalleryProvider } from "./components/gallery";
 import { Hint, Stamp } from "./components/hints";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 const queryClient = new QueryClient();
-import React, { useEffect, useRef, useState, memo } from "react";
+import { useEffect, useState, memo } from "react";
 import { createRoot } from "react-dom/client";
-import {
-  LazyMotion,
-  domAnimation,
-  MotionConfig,
-  m,
-  AnimatePresence,
-} from "motion/react";
+import { LazyMotion, domAnimation, MotionConfig } from "motion/react";
 import {
   Moon,
   Sun,
@@ -19,24 +14,19 @@ import {
   Plus,
   ArrowUp,
   ExternalLink,
-  ArrowRight,
+  Newspaper,
+  ChevronRight,
+  X,
   UserRound,
 } from "lucide-react";
 import {
   SidebarProvider,
   SidebarInset,
   SidebarTrigger,
-  SidebarMenuButton,
   TooltipProvider,
   Button,
   Separator,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
   FieldGroup,
-  FieldDescription,
   Card,
   CardHeader,
   CardTitle,
@@ -46,7 +36,7 @@ import {
   Item,
   ItemContent,
   ItemTitle,
-  ItemDescription,
+  Badge,
   Alert,
   AlertTitle,
   AlertDescription,
@@ -72,14 +62,10 @@ const initial = {
   readNews: "",
   sidebar: true,
 };
-const save = (patch) => chrome.storage.local.set(patch);
-let host,
-  root,
-  page,
-  oldLang,
-  viewport,
-  prefs = { ...initial };
-function Options({ p }) {
+const save = (patch: Partial<typeof initial>) =>
+  chrome.storage.local.set(patch);
+type Preferences = typeof initial;
+function Options({ p }: { p: Preferences }) {
   return (
     <FieldGroup>
       {popup && (
@@ -102,7 +88,7 @@ function Options({ p }) {
     </FieldGroup>
   );
 }
-function Popup({ p }) {
+function Popup({ p }: { p: Preferences }) {
   return (
     <Card className="popup">
       <CardHeader>
@@ -133,7 +119,18 @@ function Popup({ p }) {
     </Card>
   );
 }
-function Header({ p, account, open }) {
+function Header({
+  p,
+  account,
+  open,
+  newsOpen,
+}: {
+  p: Preferences;
+  account: boolean;
+  open: React.Dispatch<React.SetStateAction<string>>;
+  newsOpen: boolean;
+}) {
+  const { page } = extension;
   const dark = p.theme === "dark";
   return (
     <header className="page-bar">
@@ -168,6 +165,8 @@ function Header({ p, account, open }) {
               variant="ghost"
               size="icon"
               aria-label="Новости трекера"
+              aria-expanded={newsOpen}
+              aria-controls={newsOpen ? "tracker-news" : undefined}
               className="relative"
               onClick={() => {
                 window.scrollTo(0, 0);
@@ -198,6 +197,30 @@ function Header({ p, account, open }) {
       </div>
     </header>
   );
+}
+let scrolling: ReturnType<typeof animate> | undefined;
+function scrollToTop() {
+  scrolling?.stop();
+  const from = window.scrollY;
+  const move = (top: number) => window.scrollTo({ top, behavior: "instant" });
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches || !from) {
+    move(0);
+    return;
+  }
+  // The virtualizer can interrupt browser smooth scrolling as it measures new rows.
+  const controller = new AbortController();
+  scrolling = animate(from, 0, {
+    duration: Math.min(0.85, 0.32 + from / 12500),
+    ease: [0.22, 0.65, 0.3, 1],
+    onUpdate: move,
+    onComplete: () => controller.abort(),
+    onStop: () => controller.abort(),
+  });
+  for (const type of ["wheel", "touchstart", "keydown", "pointerdown"])
+    window.addEventListener(type, () => scrolling?.stop(), {
+      signal: controller.signal,
+      passive: true,
+    });
 }
 function Footer() {
   return (
@@ -240,7 +263,7 @@ function Footer() {
           variant="ghost"
           size="sm"
           className="ms-auto"
-          onClick={() => window.scrollTo(0, 0)}
+          onClick={scrollToTop}
         >
           Наверх
           <ArrowUp data-icon="inline-end" />
@@ -254,6 +277,7 @@ function Footer() {
   );
 }
 function BackTop() {
+  const { host } = extension;
   const [show, set] = useState(false),
     [bottom, atEnd] = useState(false);
   useEffect(() => {
@@ -282,7 +306,7 @@ function BackTop() {
           className="back-top"
           variant="outline"
           size="icon"
-          onClick={() => window.scrollTo(0, 0)}
+          onClick={scrollToTop}
         >
           <ArrowUp />
         </Button>
@@ -290,7 +314,11 @@ function BackTop() {
     </Fade>
   );
 }
-const Content = memo(function Content({ view, compact }) {
+const Content = memo(function Content({
+  view,
+  compact,
+}: Pick<typeof initial, "view" | "compact">) {
+  const { page } = extension;
   if (page.groups.length)
     return <Results page={page} view={view} compact={compact} save={save} />;
   if (page.catalog) return <Directory catalog={page.catalog} />;
@@ -334,7 +362,8 @@ const Content = memo(function Content({ view, compact }) {
     </>
   );
 });
-function App({ p }) {
+function App({ p }: { p: Preferences }) {
+  const { host, page } = extension;
   const [modal, open] = useState(""),
     [account, setAccount] = useState(
       !!document.querySelector('#menu_right_side a[href*="profile"]'),
@@ -372,33 +401,58 @@ function App({ p }) {
       </Button>
       <AppSidebar page={page} account={account} />
       <SidebarInset className="min-w-0">
-        <Header p={p} account={account} open={open} />
+        <Header
+          p={p}
+          account={account}
+          open={open}
+          newsOpen={modal === "news"}
+        />
         <div id="rm-main" tabIndex={-1} className="frame">
           <div id="page-start" aria-hidden="true" />
           <Fade change={modal}>
             {modal && (
-              <Card size="sm">
-                <CardHeader className="flex items-center justify-between">
-                  <CardTitle>Новости трекера</CardTitle>
-                  <Button size="sm" variant="ghost" onClick={() => open("")}>
-                    Закрыть
-                  </Button>
+              <Card
+                size="sm"
+                id="tracker-news"
+                role="region"
+                aria-labelledby="news-heading"
+              >
+                <CardHeader>
+                  <Newspaper size={16} aria-hidden="true" />
+                  <CardTitle id="news-heading">Новости трекера</CardTitle>
+                  <Badge variant="secondary">{page.news.length}</Badge>
+                  <Hint label="Закрыть новости">
+                    <Button
+                      size="icon-sm"
+                      className="ms-auto"
+                      variant="ghost"
+                      aria-label="Закрыть новости"
+                      onClick={() => {
+                        open("");
+                        host.shadowRoot
+                          .querySelector<HTMLElement>(
+                            '[aria-controls="tracker-news"]',
+                          )
+                          ?.focus({ preventScroll: true });
+                      }}
+                    >
+                      <X />
+                    </Button>
+                  </Hint>
                 </CardHeader>
-                <CardContent>
-                  <ItemGroup>
-                    {page.news.map((n) => (
-                      <Item key={n.url} render={<a href={n.url} />}>
+                <ItemGroup asList>
+                  {page.news.map((n) => (
+                    <li key={n.url}>
+                      <Item size="xs" render={<a href={n.url} />}>
                         <ItemContent>
-                          <ItemTitle>{n.title}</ItemTitle>
-                          <ItemDescription>
-                            <Stamp value={n.date} />
-                          </ItemDescription>
+                          <Stamp value={n.date} />
                         </ItemContent>
-                        <ArrowRight />
+                        <ItemTitle>{n.title}</ItemTitle>
+                        <ChevronRight size={15} aria-hidden="true" />
                       </Item>
-                    ))}
-                  </ItemGroup>
-                </CardContent>
+                    </li>
+                  ))}
+                </ItemGroup>
               </Card>
             )}
           </Fade>
@@ -411,98 +465,112 @@ function App({ p }) {
     </SidebarProvider>
   );
 }
-function stop() {
-  if (!host) return;
-  root?.unmount();
-  page?.detach?.();
-  host.remove();
-  host = null;
-  root = null;
-  page = null;
-  viewport?.remove();
-  viewport = null;
-  doc.removeAttribute("data-rm");
-  if (!oldLang) doc.removeAttribute("lang");
-}
-function render() {
-  if (!prefs.enabled && !popup) {
-    stop();
-    return;
+class RutorExtension {
+  host: HTMLDivElement;
+  page: import("./data").TrackerPage;
+  private root: ReturnType<typeof createRoot>;
+  private oldLang: string;
+  private viewport: HTMLMetaElement;
+  private prefs: Preferences = { ...initial };
+  private fail = (error: unknown) => {
+    console.error("Rutor Modern", error);
+    queueMicrotask(() => this.stop());
+  };
+  private stop() {
+    if (!this.host) return;
+    this.root?.unmount();
+    this.page?.detach?.();
+    this.host.remove();
+    this.host = null;
+    this.root = null;
+    this.page = null;
+    this.viewport?.remove();
+    this.viewport = null;
+    doc.removeAttribute("data-rm");
+    if (!this.oldLang) doc.removeAttribute("lang");
   }
-  if (!host) {
-    if (!popup) {
-      page = collect();
-      if (!page) return;
-      if (!document.querySelector("meta[name=viewport]")) {
-        viewport = document.createElement("meta");
-        viewport.name = "viewport";
-        viewport.content = "width=device-width, initial-scale=1";
-        document.head.append(viewport);
-      }
+  private render() {
+    if (!this.prefs.enabled && !popup) {
+      this.stop();
+      return;
     }
-    oldLang = doc.lang;
-    doc.lang = oldLang || "ru";
-    host = document.createElement("div");
-    host.id = "rm-root";
-    const shadow = host.attachShadow({ mode: "open" }),
-      sheet = new CSSStyleSheet();
-    sheet.replaceSync(styles);
-    shadow.adoptedStyleSheets = [sheet];
-    const container = document.createElement("div");
-    shadow.append(container);
-    root = createRoot(container, {
-      onUncaughtError(e) {
-        console.error("Rutor Modern", e);
-        queueMicrotask(stop);
-      },
-    });
-    document.body.prepend(host);
-    if (!popup) attachContent(page, host);
+    if (!this.host) {
+      if (!popup) {
+        this.page = collect();
+        if (!this.page) return;
+        if (!document.querySelector("meta[name=viewport]")) {
+          this.viewport = document.createElement("meta");
+          this.viewport.name = "viewport";
+          this.viewport.content = "width=device-width, initial-scale=1";
+          document.head.append(this.viewport);
+        }
+      }
+      this.oldLang = doc.lang;
+      doc.lang = this.oldLang || "ru";
+      this.host = document.createElement("div");
+      this.host.id = "rm-root";
+      const shadow = this.host.attachShadow({ mode: "open" }),
+        sheet = new CSSStyleSheet();
+      sheet.replaceSync(styles);
+      shadow.adoptedStyleSheets = [sheet];
+      const container = document.createElement("div");
+      shadow.append(container);
+      this.root = createRoot(container, {
+        onUncaughtError: this.fail,
+      });
+      document.body.prepend(this.host);
+      if (!popup) attachContent(this.page, this.host);
+    }
+    if (doc.dataset.rm && doc.dataset.rm !== this.prefs.theme) {
+      const el = this.host;
+      el.toggleAttribute("data-theme-swap", true);
+      requestAnimationFrame(() => {
+        void el.offsetWidth;
+        requestAnimationFrame(() => el.removeAttribute("data-theme-swap"));
+      });
+    }
+    doc.dataset.rm = this.prefs.theme;
+    this.host.classList.toggle("dark", this.prefs.theme === "dark");
+    this.root.render(
+      <QueryClientProvider client={queryClient}>
+        <LazyMotion features={domAnimation}>
+          <MotionConfig reducedMotion="user">
+            <TooltipProvider delay={350}>
+              {popup ? (
+                <Popup p={this.prefs} />
+              ) : (
+                <GalleryProvider>
+                  <App p={this.prefs} />
+                </GalleryProvider>
+              )}
+            </TooltipProvider>
+          </MotionConfig>
+        </LazyMotion>
+      </QueryClientProvider>,
+    );
   }
-  if (doc.dataset.rm && doc.dataset.rm !== prefs.theme) {
-    const el = host;
-    el.toggleAttribute("data-theme-swap", true);
-    requestAnimationFrame(() => {
-      void el.offsetWidth;
-      requestAnimationFrame(() => el.removeAttribute("data-theme-swap"));
-    });
+  async start() {
+    try {
+      this.prefs = await chrome.storage.local.get(initial);
+      this.render();
+      chrome.storage.onChanged.addListener((changes, area) => {
+        if (area !== "local") return;
+        for (const [k, { newValue }] of Object.entries(changes))
+          if (Object.hasOwn(initial, k)) {
+            const key = k as keyof Preferences;
+            const value = newValue ?? initial[key];
+            if (typeof value === typeof initial[key])
+              Object.assign(this.prefs, { [key]: value });
+          }
+        this.render();
+      });
+    } catch (e) {
+      this.fail(e);
+    } finally {
+      doc.removeAttribute("data-rm-loading");
+      doc.removeAttribute("data-rm-night-start");
+    }
   }
-  doc.dataset.rm = prefs.theme;
-  host.classList.toggle("dark", prefs.theme === "dark");
-  root.render(
-    <QueryClientProvider client={queryClient}>
-      <LazyMotion features={domAnimation}>
-        <MotionConfig reducedMotion="user">
-          <TooltipProvider delay={350}>
-            {popup ? (
-              <Popup p={prefs} />
-            ) : (
-              <GalleryProvider>
-                <App p={prefs} />
-              </GalleryProvider>
-            )}
-          </TooltipProvider>
-        </MotionConfig>
-      </LazyMotion>
-    </QueryClientProvider>,
-  );
 }
-async function start() {
-  try {
-    prefs = await chrome.storage.local.get(initial);
-    render();
-    chrome.storage.onChanged.addListener((changes, area) => {
-      if (area !== "local") return;
-      for (const [k, { newValue }] of Object.entries(changes))
-        if (Object.hasOwn(initial, k)) prefs[k] = newValue ?? initial[k];
-      render();
-    });
-  } catch (e) {
-    console.error("Rutor Modern", e);
-    stop();
-  } finally {
-    doc.removeAttribute("data-rm-loading");
-    doc.removeAttribute("data-rm-night-start");
-  }
-}
-start();
+const extension = new RutorExtension();
+void extension.start();

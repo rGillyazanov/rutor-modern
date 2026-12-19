@@ -13,6 +13,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import {
+  Badge,
   Card,
   CardContent,
   CardFooter,
@@ -24,7 +25,7 @@ import {
 import { FileList } from "./file-list";
 import { Fade } from "../controls";
 
-function BookmarkAction({ id }) {
+function BookmarkAction({ id }: { id: string }) {
   const save = useMutation({
     retry: false,
     mutationFn: async () => {
@@ -90,7 +91,7 @@ const fields = {
   Оценка: Star,
 };
 
-export function ReleaseFacts({ info }) {
+export function ReleaseFacts({ info }: { info: import("../data").Details }) {
   const [open, toggle] = useState(false);
   const stats = Object.keys(fields)
     .map((label) =>
@@ -112,7 +113,7 @@ export function ReleaseFacts({ info }) {
         {!!stats.length && (
           <dl className="summary">
             {stats.map(({ label, display }) => {
-              const Icon = fields[label],
+              const Icon = fields[label as keyof typeof fields],
                 val = display.split(" (")[0],
                 rating = display.match(/^([\d.,]+) из 10\s*\((\d+)/);
               return (
@@ -133,9 +134,10 @@ export function ReleaseFacts({ info }) {
                     <dd>
                       {rating ? (
                         <>
-                          {rating[1]}{" "}
+                          <Badge variant="secondary" className="score">
+                            {rating[1]} из 10
+                          </Badge>{" "}
                           <span>
-                            из 10 ·{" "}
                             {new Intl.NumberFormat("ru").format(+rating[2])}{" "}
                             {plural(+rating[2])}
                           </span>
@@ -206,10 +208,15 @@ export function ReleaseFacts({ info }) {
     </Card>
   );
 }
-function plural(count) {
+function plural(count: number) {
   return (
-    { one: "голос", few: "голоса", many: "голосов" }[
-      new Intl.PluralRules("ru").select(count)
-    ] || "голосов"
+    {
+      one: "голос",
+      few: "голоса",
+      many: "голосов",
+      zero: "голосов",
+      two: "голоса",
+      other: "голосов",
+    }[new Intl.PluralRules("ru").select(Number(count))] || "голосов"
   );
 }
