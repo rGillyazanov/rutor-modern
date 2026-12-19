@@ -78,18 +78,37 @@ npx playwright-core install chromium
 npm run check
 ```
 
-Команда `npm run check` проверяет типы TypeScript, запускает Biome, Prettier и Vitest. Команда `npm run coverage` собирает отдельную тестовую версию и объединяет счётчики Istanbul из Chromium и модульных тестов. Порог покрытия исполняемых строк составляет 100%. В расчёт входят модули расширения в корне, компоненты первого уровня в `components`, хуки и утилиты. Компоненты shadcn в `components/ui`, тесты и сборочные скрипты в метрику не входят. Результат сохраняется в `coverage/lines.json`.
+Команда `npm run check` проверяет структуру модулей, типы TypeScript, код через Biome, форматирование через Prettier и запускает тесты. Команда `npm run coverage` собирает отдельную тестовую версию и объединяет счётчики Istanbul из Chromium и модульных тестов. Порог покрытия исполняемых строк составляет 100%. В расчёт входят все файлы TypeScript в `src` на любой глубине, кроме деклараций `*.d.ts` и компонентов shadcn в `src/shared/ui`. Результат сохраняется в `coverage/lines.json`.
 
 Переменная `CHROME_FOR_TESTING` позволяет указать путь к установленному Chrome for Testing. Vitest проверяет обработку страниц, фильтры, клавиатуру, переходы, адаптивность, формы и состояния запросов в Chromium с установленным расширением. Для браузерных тестов используются локальные ответы. Реальные учётные данные не нужны.
 
 Интерфейс собран на React, [shadcn/ui](https://ui.shadcn.com/docs/components) (Base Nova, блоки sidebar-08, login-01 и signup-01), [Typeset](https://ui.shadcn.com/typeset), Motion, TanStack Query и Virtual. Стили изолированы в Shadow DOM. Описания и сообщения сохраняют исходную разметку и обработчики сайта. Неизвестные форматы страниц могут сохранять старое оформление.
+
+### Где искать код
+
+Начните с [main.ts](src/entries/main.ts). Класс [RutorExtension](src/app/rutor-extension.tsx) читает настройки, собирает данные страницы и монтирует React в Shadow DOM. Компонент [PageContent](src/app/components/PageContent/PageContent.tsx) выбирает экран по данным страницы.
+
+| Задача                                                   | Папка                                              |
+| -------------------------------------------------------- | -------------------------------------------------- |
+| Запуск расширения, навигация и фоновый обработчик        | [src/entries](src/entries)                         |
+| Каркас страницы, шапка и боковое меню                    | [src/app](src/app)                                 |
+| Чтение разметки Rutor и восстановление исходной страницы | [src/core/site](src/core/site)                     |
+| Получение оригиналов изображений                         | [src/core/media](src/core/media)                   |
+| Поиск, фильтры и категории                               | [src/features/catalog](src/features/catalog)       |
+| Карточка раздачи, галерея, спойлеры и комментарии        | [src/features/release](src/features/release)       |
+| Общие компоненты, хуки и функции                         | [src/shared](src/shared)                           |
+| Стили и файлы расширения Chrome                          | [src/styles](src/styles), [src/static](src/static) |
+
+В каждом прикладном модуле один именованный экспорт. Для компонента используйте папку с его именем, например [ReleaseFacts](src/features/release/components/ReleaseFacts). В ней лежат `ReleaseFacts.tsx`, `types/release-facts-props.types.ts` и `index.ts` с именованным реэкспортом. Компоненты shadcn сохраняют исходную структуру для обновления через CLI.
+
+Путь `@/` ведёт в `src/`. Импортируйте типы через `import type`. Приложение обращается к фичам через их `index.ts`. Фичи не импортируют друг друга. Для проверки границ модулей и циклов в импортах запустите `npm run check:source`.
 
 ## Автоматический выпуск
 
 [GitHub Actions](https://github.com/rGillyazanov/rutor-modern/actions/workflows/release.yml) проверяет изменения в `main`, pull request и теги версий. Кнопка **Run workflow** запускает проверку без публикации. После `npm run check` команда `node scripts/package.mts` собирает ZIP и повторяет тесты Vitest на распакованном архиве.
 
 1. Один раз добавьте ключ VirusTotal в [секреты Actions](https://github.com/rGillyazanov/rutor-modern/settings/secrets/actions/new) под именем `VT_API_KEY`.
-2. Обновите версию в `package.json`, `package-lock.json` и `manifest.json`. Добавьте в `CHANGELOG.md` раздел `## X.Y.Z` с изменениями на русском. Отправьте коммит в `main`.
+2. Обновите версию в `package.json`, `package-lock.json` и `src/static/manifest.json`. Добавьте в `CHANGELOG.md` раздел `## X.Y.Z` с изменениями на русском. Отправьте коммит в `main`.
 3. Создайте и отправьте тег этой версии командами `git tag vX.Y.Z` и `git push origin vX.Y.Z`.
 
 Только отправка тега запускает публичную проверку ZIP в VirusTotal. Без ключа, при ошибке, неполном отчёте или срабатывании антивируса публикация останавливается. После устранения причины выберите **Re-run failed jobs** в GitHub Actions.

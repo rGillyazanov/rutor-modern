@@ -1,0 +1,98 @@
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--input) transparent;
+}
+
+[data-slot="sidebar-content"] {
+  gap: 4px;
+}
+
+[data-slot="sidebar-header"],
+[data-slot="sidebar-footer"] {
+  padding: 6px 8px;
+  gap: 5px;
+}
+
+[data-slot="sidebar-group-label"] {
+  height: 25px;
+  padding-inline: 7px;
+}
+
+[data-slot="sidebar-menu"] {
+  gap: 1px;
+}
+
+[data-slot="sidebar-menu-button"][data-size="default"] {
+  height: 27px;
+  min-height: 27px;
+  padding: 3px 7px;
+}
+
+[data-slot="sidebar-menu-button"][data-size="lg"] {
+  height: 42px;
+  padding: 4px 7px;
+}
+
+[data-slot="sidebar-menu-action"] {
+  top: 3px;
+  right: 5px;
+}
+
+[data-slot="sidebar-menu-sub"] {
+  margin-block: 2px;
+  gap: 0;
+  padding-block: 0;
+  padding-inline-start: 5px;
+}
+
+[data-slot="sidebar-header"] img,
+.site-end img {
+  border-radius: 0;
+}
+
+[data-slot="sidebar-content"]
+  [data-slot="sidebar-menu-button"]
+  > svg:first-child {
+  color: var(--nav-tone, #697788);
+  stroke-width: 1.9;
+}
+
+[data-slot="sidebar-content"]
+  a:is([href="/"], [href="/kino"], [href="/knigi"]) {
+  --nav-tone: #377ada;
+}
+
+[data-slot="sidebar-content"]
+  a:is([href="/top"], [href="/multiki"], [href="/jumor"]) {
+  --nav-tone: #dd642d;
+}
+
+[data-slot="sidebar-content"]
+  a:is([href="/browse/"], [href="/seriali"], [href="/inostrannoe"]) {
+  --nav-tone: #8761ce;
+}
+
+[data-slot="sidebar-content"]
+  a:is([href="/latest_comments"], [href="/games"], [href="/sport"]) {
+  --nav-tone: #13996a;
+}
+
+[data-slot="sidebar-content"] a:is([href="/audio"], [href="/anime"]) {
+  --nav-tone: #d34a81;
+}
+
+[data-slot="sidebar-content"]
+  a:is([href="/soft"], [href="/jabber.php"], [href="/byt"]) {
+  --nav-tone: #168ba2;
+}
+
+[data-slot="sidebar-content"] a:is([href="/tv"], [href="/torrent/145012"]) {
+  --nav-tone: #b87b1b;
+}
+
+:host(.dark)
+  [data-slot="sidebar-content"]
+  [data-slot="sidebar-menu-button"]
+  > svg:first-child {
+  color: color-mix(in srgb, var(--nav-tone, #697788) 72%, white);
+}

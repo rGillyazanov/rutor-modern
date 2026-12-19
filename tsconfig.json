@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
     "paths": {
-      "@/*": ["./*"]
+      "@/*": ["./src/*"]
     },
     "jsx": "react-jsx",
     "target": "ES2023",
@@ -9,6 +9,8 @@
     "moduleResolution": "Bundler",
     "types": ["node", "chrome", "react", "react-dom"],
     "noEmit": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
     "allowImportingTsExtensions": true,
     "skipLibCheck": true,
     "strict": true,
@@ -17,14 +19,5 @@
     "noImplicitReturns": false,
     "forceConsistentCasingInFileNames": true
   },
-  "include": [
-    "*.ts",
-    "*.tsx",
-    "*.mts",
-    "components",
-    "lib",
-    "hooks",
-    "tests",
-    "scripts"
-  ]
+  "include": ["src", "vitest.config.mts", "tests", "scripts"]
 }

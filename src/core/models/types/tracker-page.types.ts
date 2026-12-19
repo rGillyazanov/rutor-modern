@@ -1,0 +1,40 @@
+import type { CategoryDefinition } from "@/core/models/types/category-definition.types";
+import type { CommentEntry } from "@/core/models/types/comment-entry.types";
+import type { ReleaseDetails } from "@/core/models/types/release-details.types";
+import type { ReleaseRow } from "@/core/models/types/release-row.types";
+import type { Catalog } from "@/core/models/types/catalog.types";
+
+export type TrackerPage = {
+  content: Element;
+  path: string;
+  groups: {
+    label: string;
+    href: string;
+    rows: ReleaseRow[];
+  }[];
+  index: Element;
+  filter: HTMLFieldSetElement;
+  mode: string;
+  title: string;
+  home: boolean;
+  news: {
+    url: string;
+    title: string;
+    date: string;
+  }[];
+  search: string;
+  category: CategoryDefinition;
+  pager: Element;
+  detach?: () => void;
+  empty?: boolean;
+  catalog?: Catalog;
+  auth?: {
+    action: string;
+    method: string;
+  }[];
+  contact?: string[];
+  info?: ReleaseDetails;
+  messages?: CommentEntry[];
+  write?: string;
+  chat?: string;
+};

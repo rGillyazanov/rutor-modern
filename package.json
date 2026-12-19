@@ -25,15 +25,16 @@
     "tw-animate-css": "^1.5.0"
   },
   "scripts": {
-    "build": "node build.cjs",
-    "test": "node build.cjs && vitest run",
+    "build": "node scripts/build.mts",
+    "test": "node scripts/build.mts && vitest run",
     "typecheck": "tsc --noEmit",
     "lint": "biome lint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "coverage": "node tests/coverage.cjs",
     "test:release": "node --test scripts/release.test.mts",
-    "check": "npm run test:release && npm run typecheck && npm run lint && npm run format:check && npm run coverage"
+    "check:source": "node scripts/check-source.mts",
+    "check": "npm run check:source && npm run test:release && npm run typecheck && npm run lint && npm run format:check && npm run coverage"
   },
   "name": "rutor-modern",
   "version": "1.1.5",
@@ -50,6 +51,8 @@
     "istanbul-lib-instrument": "^6.0.3",
     "jsdom": "^31.3.0",
     "playwright-core": "^1.66.1",
+    "prettier-plugin-tailwindcss": "0.8.1",
+    "ts-morph": "28.0.0",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   }

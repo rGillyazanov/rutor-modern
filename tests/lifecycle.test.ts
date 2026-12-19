@@ -6,9 +6,9 @@ afterEach(() => {
   vi.useRealTimers();
 });
 it("rejects foreign file list paths before making requests", async () => {
-  const { fetchFiles } = await import("../components/file-list");
+  const { fetchFiles } = await import("@/features/release/api/fetch-files");
   await expect(
-    fetchFiles("//example.org/list", new AbortController().signal),
+    fetchFiles("//example.org/list", new AbortController().signal)
   ).rejects.toThrow("Invalid list path");
 });
 it("unmasks the document if Chrome storage becomes unavailable", async () => {
@@ -18,9 +18,9 @@ it("unmasks the document if Chrome storage becomes unavailable", async () => {
     storage: { local: { get: vi.fn().mockRejectedValue(problem) } },
   });
   document.documentElement.setAttribute("data-rm-loading", "");
-  await import("../app");
+  await import("@/entries/main");
   await vi.waitFor(() =>
-    expect(error).toHaveBeenCalledWith("Rutor Modern", problem),
+    expect(error).toHaveBeenCalledWith("Rutor Modern", problem)
   );
   expect(document.documentElement.hasAttribute("data-rm-loading")).toBe(false);
 });
@@ -29,10 +29,10 @@ it("applies the initial theme and times out the loading mask", async () => {
   vi.stubGlobal("chrome", {
     storage: { local: { get: vi.fn().mockResolvedValue({ theme: "dark" }) } },
   });
-  await import("../start");
+  await import("@/entries/start");
   await Promise.resolve();
   expect(document.documentElement.hasAttribute("data-rm-night-start")).toBe(
-    true,
+    true
   );
   await vi.advanceTimersByTimeAsync(1500);
   expect(document.documentElement.hasAttribute("data-rm-loading")).toBe(false);
@@ -45,15 +45,16 @@ it("restores the original page immediately when early storage access fails", asy
       local: { get: vi.fn().mockRejectedValue(Error("Unavailable")) },
     },
   });
-  await import("../start");
+  await import("@/entries/start");
   await Promise.resolve();
   expect(document.documentElement.hasAttribute("data-rm-loading")).toBe(false);
   expect(document.documentElement.hasAttribute("data-rm-night-start")).toBe(
-    false,
+    false
   );
 });
 it("filters settings, skips redundant updates and reports failed writes", async () => {
-  const { PreferenceStore } = await import("../preferences");
+  const { PreferenceStore } =
+    await import("@/core/preferences/preference-store");
   const store = new PreferenceStore();
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
   const subscribe = vi.fn(),
@@ -93,7 +94,9 @@ it("filters settings, skips redundant updates and reports failed writes", async 
   expect(warn).toHaveBeenCalledOnce();
 });
 it("yields while parsing long tables, also on Chrome without scheduler.yield", async () => {
-  const { collect, yieldToBrowser } = await import("../data");
+  const { collectPage: collect } =
+    await import("@/core/site/services/collect-page");
+  const { yieldToBrowser } = await import("@/shared/lib/yield-to-browser");
   const pause = vi.fn().mockResolvedValue(undefined);
   vi.stubGlobal("scheduler", { yield: pause });
   const clock = vi
@@ -127,9 +130,9 @@ it("restores the site when the extension cannot mount its shadow root", async ()
   document.body.innerHTML =
     '<div id="menu"><a href="/top">Топ</a></div><div id="ws"><div id="content">Страница</div></div>';
   document.documentElement.setAttribute("data-rm-loading", "");
-  await import("../app");
+  await import("@/entries/main");
   await vi.waitFor(() =>
-    expect(error).toHaveBeenCalledWith("Rutor Modern", problem),
+    expect(error).toHaveBeenCalledWith("Rutor Modern", problem)
   );
   expect(document.documentElement.hasAttribute("data-rm-loading")).toBe(false);
   expect(document.querySelector("#rm-root")).toBeNull();

@@ -1,0 +1,49 @@
+[data-slot="sidebar-content"] [data-slot="sidebar-menu-button"],
+[data-slot="sidebar-footer"] [data-slot="sidebar-menu-button"] {
+  font-size: 13px;
+  line-height: 18px;
+}
+
+[data-slot="sidebar-menu-sub-button"] span {
+  font-size: 12px;
+}
+
+[data-slot="sidebar-menu-sub-button"] {
+  min-height: 23px;
+}
+
+[data-slot="sidebar-group-label"] {
+  font-size: 11.5px;
+}
+
+[data-slot="sidebar-header"] {
+  padding: 6px 8px 4px;
+}
+
+[data-slot="sidebar-header"] [data-slot="sidebar-menu-button"] {
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  line-height: 16px;
+}
+
+[data-slot="sidebar-header"] img {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  align-self: center;
+  display: block;
+  object-fit: contain;
+  object-position: center;
+}
+
+.brand-label {
+  height: 32px;
+  justify-content: center;
+  line-height: 16px;
+}
+
+.brand-label .caption {
+  font-size: 11.5px;
+  line-height: 16px;
+}

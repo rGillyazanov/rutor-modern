@@ -1,0 +1,17 @@
+@import "./sections/layout.css";
+@import "./sections/controls.css";
+@import "./sections/results.css";
+@import "./sections/release.css";
+@import "./sections/comments.css";
+@import "./sections/responsive.css";
+@import "./sections/sidebar.css";
+@import "./sections/menus.css";
+@import "./sections/files-and-guide.css";
+@import "./sections/spoilers.css";
+@import "./sections/gallery.css";
+@import "./sections/sidebar-brand.css";
+@import "./sections/prose.css";
+@import "./sections/badges.css";
+@import "./sections/gallery-motion.css";
+@import "./sections/overlays.css";
+@import "./sections/news.css";

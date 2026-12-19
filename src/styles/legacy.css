@@ -1,0 +1,384 @@
+html[data-rm-loading] body {
+  visibility: hidden !important;
+}
+
+html[data-rm-loading][data-rm-night-start] {
+  background: #141416;
+}
+
+html[data-rm] {
+  --background: #fff;
+  --card: #fff;
+  --foreground: #1a1b1e;
+  --muted: #f6f6f7;
+  --muted-foreground: #62656d;
+  --border: #e6e6e8;
+  --input: #d5d6da;
+  --accent: #f1f1f3;
+  --primary: #1d1e21;
+  --primary-foreground: #fff;
+  --sidebar: #f8f8f9;
+  --sidebar-accent: #e9e9eb;
+  --ring: #75767d;
+  --positive: #087653;
+  --negative: #b34142;
+  --destructive: #bb3535;
+  --brand: #f55b22;
+  --radius: 0.53rem;
+  --face: "Rutor Inter", system-ui, sans-serif;
+  --font-sans: var(--face);
+  --font-heading: var(--face);
+  --font-mono: ui-monospace, monospace;
+  font: 100%/1.5 var(--face) !important;
+  scroll-padding-block-start: 5rem;
+  color-scheme: light;
+}
+
+html[data-rm="dark"] {
+  color-scheme: dark;
+  --background: #171719;
+  --card: #171719;
+  --foreground: #f2f2f4;
+  --muted: #252528;
+  --muted-foreground: #adaeb5;
+  --border: #333338;
+  --input: #44454c;
+  --accent: #2d2e31;
+  --primary: #f1f1f3;
+  --primary-foreground: #18181b;
+  --sidebar: #101012;
+  --sidebar-accent: #2a2a2e;
+  --ring: #b2b4be;
+  --positive: #65ddae;
+  --negative: #ff9797;
+  --destructive: #ff9898;
+}
+
+html[data-rm],
+html[data-rm] body {
+  margin: 0 !important;
+  padding: 0 !important;
+  background: var(--sidebar) !important;
+  color: var(--foreground) !important;
+  min-width: 0 !important;
+}
+
+html[data-rm] body {
+  font: 0.875rem/1.6 var(--face) !important;
+}
+
+html[data-rm] #all,
+html[data-rm] #sidebar,
+html[data-rm] #content > center:has(a[href="#up"]),
+html[data-rm] [data-rm-hidden],
+html[data-rm] #content > center:has(#movie_video:empty) {
+  display: none !important;
+}
+
+html[data-rm] #rm-root {
+  display: block;
+  min-width: 0;
+  isolation: isolate;
+}
+
+html[data-rm] div#ws,
+html[data-rm] div#ws div#content {
+  position: static;
+  width: auto;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  overflow-wrap: break-word;
+  word-break: normal;
+  line-height: 1.55;
+}
+
+html[data-rm] #content {
+  font: 400 0.875rem/1.6 var(--face);
+  color: var(--muted-foreground);
+  text-align: start;
+}
+
+html[data-rm] #content #down {
+  background: none;
+  font: 0.75rem/1.6 var(--face);
+  padding: 16px 0 0;
+  margin: 16px 0 4px;
+  border: 0;
+  border-top: 1px solid var(--border);
+  text-align: start;
+  color: var(--muted-foreground);
+}
+
+html[data-rm] #content :is(#index, p[align="center"]) {
+  max-width: 100%;
+  font-size: 0.875rem;
+  text-align: center;
+  line-height: 2.5;
+}
+
+html[data-rm] #content :is(#index, p[align="center"]) a {
+  display: inline-block;
+  margin: 2px 3px;
+  padding: 0 6px;
+  border-radius: 6px;
+  color: var(--foreground);
+  text-decoration: none;
+  background: var(--muted);
+}
+
+html[data-rm] #content > b {
+  font-weight: 550;
+}
+
+html[data-rm] #content iframe {
+  max-width: 100%;
+  border-radius: var(--radius);
+}
+
+html[data-rm] #rm-root .typeset.rm-prose {
+  --typeset-size: 0.875rem;
+  --typeset-font-body: var(--face);
+  --typeset-font-heading: var(--face);
+  --typeset-leading: 1.57;
+  --typeset-flow: 1em;
+  display: block;
+  font: 400 var(--typeset-size)/var(--typeset-leading) var(--face);
+  color: var(--foreground);
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: break-word;
+  word-break: normal;
+  white-space: normal;
+  text-align: start;
+}
+
+html[data-rm] #rm-root .typeset:is(.rm-message, .rm-value, .rm-actions) {
+  --typeset-size: 0.875rem;
+  --typeset-leading: 1.65;
+}
+
+html[data-rm] #rm-root .typeset.rm-message {
+  max-width: 86ch;
+}
+
+html[data-rm]
+  #rm-root
+  .rm-prose
+  :is(font, span, b, strong, i, em, u, small, a, div, p, td, li) {
+  font-family: inherit !important;
+  font-size: inherit !important;
+  color: inherit !important;
+  line-height: inherit !important;
+  word-break: normal !important;
+  overflow-wrap: break-word !important;
+  max-inline-size: 100%;
+  white-space: normal !important;
+  letter-spacing: normal;
+}
+
+html[data-rm] #rm-root .rm-prose :is(b, strong) {
+  font-weight: 600;
+}
+
+html[data-rm] #rm-root .rm-prose :is(span, font, b, strong, div, p) {
+  background-color: transparent !important;
+}
+
+html[data-rm] #rm-root .rm-prose :is(u, legend) {
+  font-weight: 600;
+  text-decoration: none;
+}
+
+html[data-rm] #rm-root .rm-prose :is(img, iframe, video) {
+  max-width: 100% !important;
+  max-height: 70vh;
+  object-fit: contain;
+  float: none !important;
+  height: auto;
+  vertical-align: middle;
+  border-radius: 5px;
+}
+
+html[data-rm] #rm-root .rm-prose img:not([src]),
+html[data-rm] #rm-root .rm-prose img[data-broken] {
+  display: none;
+}
+
+html[data-rm]
+  #rm-root
+  .rm-prose
+  :is(
+    br:first-child,
+    br:last-child,
+    br:has(+ br + br),
+    img[data-rm-hidden] + br,
+    img[data-rm-hidden] + br + br
+  ) {
+  display: none;
+}
+
+html[data-rm] #rm-root .rm-prose :is(fieldset, blockquote, .quote, .hidewrap) {
+  min-width: 0;
+  margin: 12px 0;
+  border: 1px solid var(--border) !important;
+  background: var(--muted) !important;
+  color: var(--foreground);
+  border-radius: var(--radius);
+  padding: 12px;
+  box-sizing: border-box;
+  overflow-wrap: break-word;
+}
+
+html[data-rm] #rm-root .rm-prose .hidewrap {
+  padding: 0;
+  overflow: clip;
+}
+
+html[data-rm] #rm-root .rm-prose .hidehead {
+  background: none !important;
+  color: var(--foreground);
+  font-weight: 550;
+  font-size: 0.875rem !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 13px;
+  cursor: pointer;
+}
+
+html[data-rm] #rm-root .hidehead::after {
+  content: "＋";
+  color: var(--muted-foreground);
+}
+
+html[data-rm] #rm-root .hidehead[aria-expanded="true"]::after {
+  content: "−";
+}
+
+html[data-rm] #rm-root .rm-prose .hidebody {
+  padding: 14px;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: var(--card) !important;
+  overflow: auto;
+  max-height: 65vh;
+  overscroll-behavior: contain;
+}
+
+html[data-rm] #rm-root .hidearea {
+  display: none !important;
+}
+
+html[data-rm] #rm-root :is(.fake_link, .button[onclick], a[href]) {
+  color: inherit;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--muted-foreground);
+}
+
+html[data-rm]
+  #rm-root
+  :is(a, [role="button"], input, textarea, select):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+html[data-rm] #rm-root .hidehead:focus-visible {
+  outline-offset: -2px;
+}
+
+html[data-rm] #rm-root :is(#files, .rm-prose table) {
+  width: 100%;
+  max-width: 100%;
+  border-spacing: 0;
+  border-collapse: collapse;
+  table-layout: auto;
+  font: inherit;
+  color: inherit;
+}
+
+html[data-rm] #rm-root :is(#files, .rm-prose) td {
+  padding: 6px 9px;
+  border-bottom: 1px solid var(--border);
+}
+
+html[data-rm] #rm-root #displayfiles {
+  font: 400 0.875rem/1.55 var(--face);
+  margin-top: 12px;
+  max-width: 100%;
+  overscroll-behavior: contain;
+}
+
+html[data-rm] #rm-root #files td:first-child {
+  overflow-wrap: anywhere;
+}
+
+html[data-rm] #rm-root .rm-prose pre {
+  white-space: pre-wrap;
+  overflow: auto;
+}
+
+html[data-rm] #rm-root .rm-prose :is(hr) {
+  border-color: var(--border);
+}
+
+@media (hover: hover) {
+  html[data-rm] #rm-root a:hover {
+    text-decoration: underline;
+    text-decoration-color: currentColor;
+  }
+}
+
+html[data-rm] body > :is(iframe, ins, [id^="ad_"], [class^="ad-"]),
+html[data-rm]
+  #rm-root
+  :is(
+    iframe[src*="vak345"],
+    [href*="liveinternet.ru/click"],
+    [href*="deltarockme.com"]
+  ) {
+  display: none !important;
+}
+
+html[data-rm] #ws #down {
+  display: none !important;
+}
+
+html[data-rm],
+html[data-rm] #rm-root * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--input) transparent;
+}
+
+html[data-rm] #rm-root .rm-prose .rm-accordion {
+  display: block;
+  margin: 6px 0;
+  min-width: 0;
+  max-width: 100%;
+  text-indent: 0;
+}
+
+html[data-rm]
+  #rm-root
+  .rm-prose
+  :is(br:has(+ .rm-accordion), .hidewrap[data-rm-hidden] + br) {
+  display: none;
+}
+
+html[data-rm] #rm-root .rm-prose hr {
+  margin-block: 12px;
+}
+
+html[data-rm][data-rm-overlay] {
+  scrollbar-gutter: auto !important;
+  scrollbar-width: none !important;
+  overflow: hidden !important;
+}
+
+html[data-rm][data-rm-overlay] #rm-root {
+  padding-inline-end: var(--rm-gutter, 0px);
+}

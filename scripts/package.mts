@@ -9,13 +9,17 @@ import {
 import { resolve } from "node:path";
 import { execFileSync } from "node:child_process";
 import { zipSync, unzipSync } from "fflate";
-import { archive, directory, read, releaseTag, sha256 } from "./release.mts";
+
+import { archive, directory } from "./release/config.mts";
+import { read } from "./release/read.mts";
+import { releaseTag } from "./release/release-tag.mts";
+import { sha256 } from "./release/sha256.mts";
 
 const tag = releaseTag();
 const lines = JSON.parse(read("coverage/lines.json"));
 assert(
   lines.total > 0 && lines.covered === lines.total,
-  "Требуется полное покрытие строк",
+  "Требуется полное покрытие строк"
 );
 
 const names = readdirSync("dist", { withFileTypes: true })
@@ -38,9 +42,12 @@ assert.deepEqual(names, [
   "worker.js",
 ]);
 const files = Object.fromEntries(
-  names.map((name) => [name, readFileSync(`dist/${name}`)]),
+  names.map((name) => [name, readFileSync(`dist/${name}`)])
 );
-assert.equal(files["manifest.json"].toString(), read("manifest.json"));
+assert.equal(
+  files["manifest.json"].toString(),
+  read("src/static/manifest.json")
+);
 const zip = zipSync(files, { level: 9, mtime: new Date(2000, 0, 1) });
 mkdirSync(directory, { recursive: true });
 writeFileSync(`${directory}/${archive}`, zip);
@@ -64,13 +71,13 @@ execFileSync(
   {
     stdio: "inherit",
     env: { ...process.env, RM_DIST: unpacked },
-  },
+  }
 );
 const results = JSON.parse(read("coverage/vitest.json"));
 assert(
   results.success &&
     results.numPassedTests > 0 &&
-    results.numPassedTests === results.numTotalTests,
+    results.numPassedTests === results.numTotalTests
 );
 const summary = `${tag} · ${results.numPassedTests} тестов · ${lines.covered}/${lines.total} строк · SHA-256 ${sha256(zip)}`;
 console.log(summary);
@@ -79,5 +86,5 @@ if (process.env.GITHUB_STEP_SUMMARY)
 if (process.env.GITHUB_OUTPUT)
   appendFileSync(
     process.env.GITHUB_OUTPUT,
-    `tests=${results.numPassedTests}\nsha256=${sha256(zip)}\n`,
+    `tests=${results.numPassedTests}\nsha256=${sha256(zip)}\n`
   );

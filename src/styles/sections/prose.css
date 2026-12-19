@@ -1,0 +1,34 @@
+.spoiler-prose :is(ul, ol) {
+  padding-inline-start: 1.2em;
+  list-style-position: outside;
+}
+
+.spoiler-prose li + li {
+  margin-block-start: 2px;
+}
+
+.spoiler-prose li::marker {
+  color: var(--muted-foreground);
+}
+
+.spoiler-prose li {
+  padding-left: 2px;
+}
+
+.spoiler-prose :is(p, ul, ol, blockquote):not(:first-child) {
+  margin-top: 7px;
+}
+
+.spoiler-prose :is(p, ul, ol, blockquote):last-child {
+  margin-bottom: 0;
+}
+
+[data-slot="badge"]:is(.seeds, .leeches) {
+  min-height: 21px;
+  padding-inline: 6px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1;
+  font-weight: 550;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}

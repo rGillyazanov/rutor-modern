@@ -1,0 +1,124 @@
+.spoiler {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  overflow: clip;
+  min-width: 0;
+}
+
+.spoiler [data-slot="accordion-trigger"] {
+  padding: 9px 12px;
+  align-items: center;
+  line-height: 1.45;
+  background: var(--muted);
+  gap: 10px;
+  font-weight: 530;
+  letter-spacing: normal;
+}
+
+.spoiler [data-slot="accordion-trigger"]:focus-visible {
+  outline-offset: -3px;
+}
+
+.spoiler [data-slot="accordion-content"] > div {
+  height: auto;
+  padding: 0;
+}
+
+.spoiler-prose {
+  padding: 9px 12px;
+  line-height: 1.5;
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+.spoiler-prose img {
+  display: inline-block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  border-radius: 4px;
+  margin: 2px;
+  vertical-align: top;
+}
+
+.spoiler-prose pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.spoiler-prose :is(ul, ol) {
+  padding-left: 1.5em;
+  list-style: revert;
+}
+
+.media-report {
+  position: relative;
+  padding: 0 12px 10px;
+  text-align: left;
+  letter-spacing: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.report-actions {
+  float: right;
+  margin-top: 6px;
+}
+
+.media-report h3 {
+  padding-block: 12px 8px;
+  min-height: 42px;
+}
+
+.media-report dl {
+  clear: both;
+}
+
+.media-report dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 32%) minmax(0, 1fr);
+  gap: 14px;
+  border-top: 1px solid var(--border);
+  padding-block: 5px;
+  line-height: 1.5;
+}
+
+.media-report dt {
+  color: var(--muted-foreground);
+  overflow-wrap: break-word;
+}
+
+.media-report dd {
+  white-space: pre-wrap;
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+
+.media-report dd:only-child {
+  grid-column: 1/-1;
+}
+
+@media (max-width: 40rem) {
+  .media-report dl > div {
+    grid-template-columns: 1fr;
+    gap: 1px;
+  }
+
+  .media-report dt {
+    font-size: 0.75rem;
+  }
+
+  .report-actions {
+    float: none;
+    margin-bottom: 4px;
+  }
+
+  .file-name svg {
+    display: none;
+  }
+
+  .file-browser td {
+    padding: 8px;
+  }
+}

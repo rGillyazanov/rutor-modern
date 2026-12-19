@@ -1,0 +1,75 @@
+.messages [data-slot="item-group"] {
+  gap: 0;
+}
+
+.message[data-slot="item"] {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: nowrap;
+  padding: 13px 0;
+  min-width: 0;
+  border: none;
+  scroll-margin-block-start: 5rem;
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 140px;
+}
+
+.message[data-slot="item"]:first-child {
+  padding-top: 2px;
+}
+
+.message[data-slot="item"]:last-child {
+  padding-bottom: 2px;
+}
+
+.message [data-slot="item-content"] {
+  min-width: 0;
+  flex: 1;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.message [data-slot="item-title"] {
+  white-space: normal;
+  display: block;
+  max-width: 100%;
+  overflow-wrap: break-word;
+  font-weight: 600;
+}
+
+.message [data-slot="item-media"] {
+  align-self: flex-start;
+}
+
+.byline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 12px;
+  font-size: 0.875rem;
+}
+
+.byline strong {
+  font-weight: 600;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+.byline slot {
+  margin-inline-start: auto;
+}
+
+@media (hover: hover) {
+  .entrytitle:hover,
+  .message a:hover,
+  .category [data-slot="card-title"] a:hover {
+    text-decoration: underline;
+  }
+}
+
+@media (max-width: 64rem) {
+  .advanced .form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

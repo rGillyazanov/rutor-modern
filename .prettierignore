@@ -1,6 +1,6 @@
 node_modules
 dist
 coverage
-tw-out.css
+src/styles/tw-out.css
 package-lock.json
-components/ui/
+src/shared/ui/

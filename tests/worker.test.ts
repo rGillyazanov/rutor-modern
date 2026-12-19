@@ -5,7 +5,9 @@ it("only accepts viewer requests from top-level Rutor tabs, and bounds response 
     runtime: { id: "test", onMessage: { addListener: register } },
   });
   try {
-    const { OriginalImageLoader } = await import("../worker");
+    await import("@/entries/worker");
+    const { OriginalImageLoader } =
+      await import("@/core/media/original-image-loader");
     const viewer = "https://postimg.cc/DWXNbJGt";
     const link = "https://i.postimg.cc/abcdefgh/pic.png";
     const fetcher = vi.fn<typeof fetch>();
@@ -20,32 +22,32 @@ it("only accepts viewer requests from top-level Rutor tabs, and bounds response 
     const reply = vi.fn();
     expect(register).toHaveBeenCalledOnce();
     expect(
-      loader.handle(message, { ...sender, frameId: 1 }, reply),
+      loader.handle(message, { ...sender, frameId: 1 }, reply)
     ).toBeUndefined();
     expect(
       loader.handle(
         { ...message, viewer: "https://example.com" },
         sender,
-        reply,
-      ),
+        reply
+      )
     ).toBeUndefined();
     expect(
       loader.handle(
         message,
         { ...sender, url: "https://another-site.example/" },
-        reply,
-      ),
+        reply
+      )
     ).toBeUndefined();
     expect(fetcher).not.toHaveBeenCalled();
     function request() {
       return new Promise((resolve) =>
-        expect(loader.handle(message, sender, resolve)).toBe(true),
+        expect(loader.handle(message, sender, resolve)).toBe(true)
       );
     }
     const html = (body: string) =>
       new Response(body, { headers: { "content-type": "text/html" } });
     fetcher.mockResolvedValueOnce(
-      html('<meta property="og:image" content="' + link + '">'),
+      html('<meta property="og:image" content="' + link + '">')
     );
     expect(await request()).toBe(link);
     expect(fetcher).toHaveBeenCalledWith(
@@ -54,7 +56,7 @@ it("only accepts viewer requests from top-level Rutor tabs, and bounds response 
         credentials: "omit",
         redirect: "error",
         referrerPolicy: "no-referrer",
-      }),
+      })
     );
     fetcher
       .mockResolvedValueOnce(new Response("wrong"))
@@ -66,15 +68,15 @@ it("only accepts viewer requests from top-level Rutor tabs, and bounds response 
       start(controller) {
         controller.enqueue(
           new TextEncoder().encode(
-            '<meta property="og:image" content="' + link + '">',
-          ),
+            '<meta property="og:image" content="' + link + '">'
+          )
         );
         controller.enqueue(new Uint8Array(300));
         controller.close();
       },
     });
     fetcher.mockResolvedValueOnce(
-      new Response(stream, { headers: { "content-type": "text/html" } }),
+      new Response(stream, { headers: { "content-type": "text/html" } })
     );
     expect(await request()).toBeNull();
   } finally {
@@ -96,12 +98,14 @@ it("calls the native worker fetch with its global receiver and returns the signe
     if (this !== globalThis) throw new TypeError("Illegal invocation");
     return new Response(
       '<a id="imga" href="' + signed.replace("&", "&amp;") + '"></a>',
-      { headers: { "content-type": "text/html; charset=UTF-8" } },
+      { headers: { "content-type": "text/html; charset=UTF-8" } }
     );
   });
   vi.stubGlobal("fetch", request);
   try {
-    const { OriginalImageLoader } = await import("../worker");
+    await import("@/entries/worker");
+    const { OriginalImageLoader } =
+      await import("@/core/media/original-image-loader");
     const loader = new OriginalImageLoader();
     const result = await new Promise((resolve) => {
       expect(
@@ -113,14 +117,14 @@ it("calls the native worker fetch with its global receiver and returns the signe
             frameId: 0,
             url: "https://rutor.info/torrent/581356",
           },
-          resolve,
-        ),
+          resolve
+        )
       ).toBe(true);
     });
     expect(result).toBe(signed);
     expect(request).toHaveBeenCalledWith(
       viewer.replace("/view/", "/fullview/"),
-      expect.objectContaining({ credentials: "omit" }),
+      expect.objectContaining({ credentials: "omit" })
     );
   } finally {
     vi.unstubAllGlobals();

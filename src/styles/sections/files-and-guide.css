@@ -1,0 +1,82 @@
+.stamp,
+.file-size {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.file-browser {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+  max-height: 24rem;
+  overflow: auto;
+  margin-top: 3px;
+}
+
+.file-browser td {
+  padding: 9px 12px;
+  vertical-align: middle;
+}
+
+.file-browser td:not(:first-child) {
+  width: 1%;
+  text-align: right;
+  color: var(--muted-foreground);
+}
+
+.file-name {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+
+.file-name svg {
+  margin-top: 2px;
+  color: var(--muted-foreground);
+}
+
+.reader-guide {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 16px 24px;
+}
+
+.reader-guide h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 6px 6px;
+}
+
+.reader-guide [data-slot="item-group"] {
+  gap: 0;
+}
+
+.reader-guide [data-slot="item"] {
+  padding: 6px;
+  gap: 6px;
+  align-items: center;
+}
+
+.reader-guide [data-slot="item-title"] {
+  white-space: normal;
+  line-height: 1.42;
+  font-weight: 450;
+}
+
+.reader-guide [data-slot="item"]:hover {
+  background: var(--accent);
+}
+
+.reader-guide svg {
+  color: var(--muted-foreground);
+}
+
+.reader-guide a svg {
+  width: 14px;
+  height: 14px;
+}

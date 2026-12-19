@@ -1,38 +1,25 @@
 import { strict as assert } from "node:assert";
 import { readFileSync, appendFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
-import { archive, directory, sha256 } from "./release.mts";
 
-export function checkVerdicts(stats: Record<string, number>) {
-  const { malicious, suspicious, harmless, undetected } = stats;
-  for (const count of [malicious, suspicious, harmless, undetected]) {
-    assert(
-      Number.isSafeInteger(count) && count >= 0,
-      "Неполная статистика VirusTotal",
-    );
-  }
-  const total = malicious + suspicious + harmless + undetected;
-  assert(total > 0, "Нет результатов проверки");
-  assert(
-    malicious + suspicious === 0,
-    `VirusTotal обнаружил угрозы или подозрительные файлы (${malicious + suspicious} из ${total})`,
-  );
-  return total;
-}
+import { archive, directory } from "./release/config.mts";
+import { sha256 } from "./release/sha256.mts";
+
+import { checkVerdicts } from "./release/check-verdicts.mts";
 
 export async function scan(
   zip: Buffer<ArrayBuffer>,
   key: string,
   request = fetch,
-  wait: (ms: number) => Promise<void> = sleep,
+  wait: (ms: number) => Promise<void> = sleep
 ) {
   if (!key?.trim())
     throw new Error(
-      "Добавьте VT_API_KEY в Settings → Secrets and variables → Actions",
+      "Добавьте VT_API_KEY в Settings → Secrets and variables → Actions"
     );
   assert(
     zip.length > 0 && zip.length < 32_000_000,
-    "Неверный размер ZIP для VirusTotal",
+    "Неверный размер ZIP для VirusTotal"
   );
   const hash = sha256(zip);
   const api = async (path: string, body?: FormData) => {
@@ -45,14 +32,14 @@ export async function scan(
           headers: { "x-apikey": key },
           signal: AbortSignal.timeout(60000),
           redirect: "error",
-        },
+        }
       );
       if (response.ok) return response.json();
       if (response.status !== 429 && response.status < 500)
         throw new Error(`VirusTotal HTTP ${response.status}`);
       if (attempt < 3)
         await wait(
-          Math.max(60, Number(response.headers.get("retry-after")) || 0) * 1000,
+          Math.max(60, Number(response.headers.get("retry-after")) || 0) * 1000
         );
     }
     throw new Error("VirusTotal недоступен или исчерпана квота");
@@ -63,7 +50,7 @@ export async function scan(
   assert(
     upload.data.type === "analysis" &&
       typeof upload.data.id === "string" &&
-      upload.data.id.length > 0,
+      upload.data.id.length > 0
   );
   for (let poll = 0; poll < 40; poll++) {
     await wait(16000);
@@ -78,7 +65,7 @@ export async function scan(
     }
     assert(
       ["queued", "in-progress"].includes(status),
-      "Неизвестный статус VirusTotal",
+      "Неизвестный статус VirusTotal"
     );
   }
   throw new Error("VirusTotal не завершил проверку за отведённое время");

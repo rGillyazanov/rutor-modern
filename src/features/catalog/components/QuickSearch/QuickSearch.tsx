@@ -1,0 +1,92 @@
+import { SlidersHorizontal } from "lucide-react";
+import React from "react";
+import { useRef, useState } from "react";
+import type { FormEvent, JSX } from "react";
+
+import { navigate } from "@/core/navigation/navigate";
+import type { QuickSearchProps } from "@/features/catalog/components/QuickSearch/types/quick-search-props.types";
+import { Hint } from "@/shared/components/Hint";
+import { SearchInput } from "@/shared/components/SearchInput";
+import { Field, FieldError } from "@/shared/ui/field";
+import { InputGroupButton } from "@/shared/ui/input-group";
+
+export function QuickSearch({ page }: QuickSearchProps): JSX.Element {
+  const ref = useRef<HTMLInputElement>(null);
+  const [query, setQuery] = useState(page.search || "");
+  const [error, setError] = useState("");
+
+  React.useEffect(() => {
+    const handleShortcut = (event: KeyboardEvent): void => {
+      const element = event.composedPath()[0] as HTMLElement;
+
+      if (
+        event.key === "/" &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey &&
+        !event.defaultPrevented &&
+        !element.isContentEditable &&
+        !element.matches?.("input,textarea,select") &&
+        !(ref.current.getRootNode() as ShadowRoot).querySelector(
+          "[role=dialog],[role=listbox],[role=menu]"
+        )
+      ) {
+        event.preventDefault();
+        ref.current.focus();
+        ref.current.select();
+      }
+    };
+
+    document.addEventListener("keydown", handleShortcut);
+
+    return () => document.removeEventListener("keydown", handleShortcut);
+  }, []);
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>): void => {
+    event.preventDefault();
+
+    if (query.trim().length < 3) {
+      setError("Введите хотя бы 3 символа");
+    } else {
+      navigate("/search/" + encodeURIComponent(query.trim()));
+    }
+  };
+
+  const handleQueryChange = (text: string): void => {
+    setQuery(text);
+    setError("");
+  };
+
+  return (
+    <search className="quick">
+      <form onSubmit={handleSubmit}>
+        <Field data-invalid={!!error}>
+          <SearchInput
+            quick
+            label="Поиск раздач"
+            value={query}
+            inputRef={ref}
+            onChange={handleQueryChange}
+            placeholder="Поиск раздач…"
+            error={error}
+          >
+            <Hint
+              label="Расширенный поиск"
+              side="bottom"
+            >
+              <InputGroupButton
+                size="icon-xs"
+                nativeButton={false}
+                render={<a href="/search/" />}
+                aria-label="Расширенный поиск"
+              >
+                <SlidersHorizontal />
+              </InputGroupButton>
+            </Hint>
+          </SearchInput>
+          {error && <FieldError role="alert">{error}</FieldError>}
+        </Field>
+      </form>
+    </search>
+  );
+}

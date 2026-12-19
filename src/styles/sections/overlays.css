@@ -1,0 +1,9 @@
+[data-slot="dialog-overlay"],
+[data-slot="sheet-overlay"] {
+  background: rgb(0 0 0 / 95%);
+}
+
+[data-slot="sidebar-menu-button"][data-size="default"] {
+  gap: 7px;
+  padding-inline: 6px;
+}

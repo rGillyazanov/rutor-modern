@@ -1,16 +1,13 @@
 import { strict as assert } from "node:assert";
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
-import {
-  archive,
-  changelog,
-  directory,
-  read,
-  releaseTag,
-  report,
-  sha256,
-  versionPattern,
-} from "./release.mts";
+
+import { changelog } from "./release/changelog.mts";
+import { archive, directory, versionPattern } from "./release/config.mts";
+import { read } from "./release/read.mts";
+import { releaseTag } from "./release/release-tag.mts";
+import { report } from "./release/report.mts";
+import { sha256 } from "./release/sha256.mts";
 
 const gh = (...args: string[]) =>
   execFileSync("gh", args, { encoding: "utf8" });
@@ -34,7 +31,7 @@ if (import.meta.main) {
     tag,
     hash,
     Number(process.env.TESTS),
-    Number(process.env.ENGINES),
+    Number(process.env.ENGINES)
   );
   const releases: { tagName: string; isLatest: boolean; isDraft: boolean }[] =
     JSON.parse(
@@ -44,8 +41,8 @@ if (import.meta.main) {
         "--limit",
         "1000",
         "--json",
-        "tagName,isLatest,isDraft",
-      ),
+        "tagName,isLatest,isDraft"
+      )
     );
   const latest = releases.find((item) => item.isLatest);
   const existing = releases.find((item) => item.tagName === tag);
@@ -54,7 +51,7 @@ if (import.meta.main) {
   if (existing) {
     assert(
       !existing.isDraft,
-      "Для этого тега уже есть черновик. Проверьте вложения в GitHub Releases.",
+      "Для этого тега уже есть черновик. Проверьте вложения в GitHub Releases."
     );
   } else {
     const file = `${directory}/notes.md`;
@@ -70,25 +67,25 @@ if (import.meta.main) {
         "--title",
         `Rutor Modern ${tag.slice(1)}`,
         "--notes-file",
-        file,
-      ),
+        file
+      )
     );
   }
   // Never replace a published ZIP, including when a failed README update is retried.
   const assets: { name: string; digest: string }[] = JSON.parse(
-    gh("api", "repos/{owner}/{repo}/releases/tags/" + tag),
+    gh("api", "repos/{owner}/{repo}/releases/tags/" + tag)
   ).assets;
   assert.equal(
     assets.find((asset) => asset.name === archive)?.digest,
     `sha256:${hash}`,
-    "В релизе другой архив",
+    "В релизе другой архив"
   );
   if (
     gh(
       "api",
       "repos/{owner}/{repo}/releases/latest",
       "--jq",
-      ".tag_name",
+      ".tag_name"
     ).trim() === tag
   ) {
     const file = getReadme();
@@ -106,7 +103,7 @@ if (import.meta.main) {
             message: `Обновлены бейджи релиза ${tag}`,
             content: Buffer.from(next).toString("base64"),
           }),
-        },
+        }
       );
     }
   }

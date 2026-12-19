@@ -1,8 +1,14 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { changelog, read, report, sha256, releaseTag } from "./release.mts";
+
+import { changelog } from "./release/changelog.mts";
+import { read } from "./release/read.mts";
+import { releaseTag } from "./release/release-tag.mts";
+import { report } from "./release/report.mts";
+import { sha256 } from "./release/sha256.mts";
 import { newer } from "./publish.mts";
-import { checkVerdicts, scan } from "./virustotal.mts";
+import { checkVerdicts } from "./release/check-verdicts.mts";
+import { scan } from "./virustotal.mts";
 
 const zip = Buffer.from("test zip");
 const hash = sha256(zip);
@@ -44,7 +50,7 @@ test("README и релиз содержат один и тот же отчёт, 
   assert.equal(update(next), next);
   assert.equal(
     old.slice(old.indexOf("## Установка")),
-    next.slice(next.indexOf("## Установка")),
+    next.slice(next.indexOf("## Установка"))
   );
   assert.throws(() => update("нет разметки"));
   assert.throws(() => report("v2.3.4", hash, 0, 65));
@@ -74,7 +80,7 @@ test("VirusTotal проверяет сам ZIP, учитывает лимит з
     },
     async (ms) => {
       pauses.push(ms);
-    },
+    }
   );
   assert.equal(total, 64);
   assert.deepEqual(pauses, [16000, 60000, 16000]);
@@ -94,7 +100,7 @@ test("нет ключа, ошибка доступа, тайм-аут и под�
   await assert.rejects(scan(zip, ""), /VT_API_KEY/);
   await assert.rejects(
     scan(zip, "test", async () => new Response(null, { status: 403 }), wait),
-    /403/,
+    /403/
   );
   await assert.rejects(
     scan(
@@ -104,19 +110,19 @@ test("нет ключа, ошибка доступа, тайм-аут и под�
         Response.json(
           options.body
             ? upload
-            : { data: { id: "id", attributes: { status: "in-progress" } } },
+            : { data: { id: "id", attributes: { status: "in-progress" } } }
         ),
-      wait,
+      wait
     ),
-    /не завершил/,
+    /не завершил/
   );
   await assert.rejects(
     scan(
       Buffer.from("other"),
       "test",
       async (_, options) => Response.json(options.body ? upload : done),
-      wait,
+      wait
     ),
-    /SHA-256/,
+    /SHA-256/
   );
 });
