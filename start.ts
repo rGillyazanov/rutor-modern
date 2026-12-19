@@ -1,16 +1,22 @@
-// Briefly mask the old layout during parsing. Slow or incompatible pages remain accessible.
-if (document.documentElement) {
-  document.documentElement.setAttribute("data-rm-loading", "");
-  setTimeout(
-    () => document.documentElement.removeAttribute("data-rm-loading"),
-    1400,
-  );
-  chrome.storage.local.get(["enabled", "theme"]).then(({ enabled, theme }) => {
-    if (enabled === false)
-      document.documentElement.removeAttribute("data-rm-loading");
-    else if (theme === "dark")
-      document.documentElement.setAttribute("data-rm-night-start", "");
-  });
+// Never leave the original page hidden if the extension is reloaded during startup.
+async function preparePage(root: HTMLElement) {
+  root.setAttribute("data-rm-loading", "");
+  const reveal = () => {
+    root.removeAttribute("data-rm-loading");
+    root.removeAttribute("data-rm-night-start");
+  };
+  setTimeout(reveal, 1400);
+  try {
+    const { enabled, theme } = await chrome.storage.local.get([
+      "enabled",
+      "theme",
+    ]);
+    if (enabled === false) reveal();
+    else if (theme === "dark" && root.hasAttribute("data-rm-loading"))
+      root.setAttribute("data-rm-night-start", "");
+  } catch {
+    reveal();
+  }
 }
-
+if (document.documentElement) void preparePage(document.documentElement);
 export {};

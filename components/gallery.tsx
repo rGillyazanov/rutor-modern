@@ -93,6 +93,7 @@ export function Poster({ src, href }: { src: string; href?: string }) {
         <img
           src={src}
           alt="Постер"
+          fetchPriority="high"
           decoding="async"
           onLoad={() => set("ready")}
           onError={() => set("error")}
@@ -141,17 +142,20 @@ function Slide({
   const [failed, setFailed] = useState<string[]>([]);
   const [loaded, setLoaded] = useState("");
   const [thumbFailed, failThumb] = useState(false);
+  const viewer = viewerAddress(item.original);
   const direct =
     item.full !== item.thumb ||
     item.thumb === item.original ||
-    (!viewerAddress(item.original) && !/\/thumbs?\//.test(item.thumb));
-  const viewer = viewerAddress(item.original);
+    (!viewer && !/\/thumbs?\//.test(item.thumb));
   const lookup = useQuery({
     queryKey: ["viewer-original", viewer],
-    queryFn: () =>
-      chrome.runtime
-        .sendMessage({ type: "viewer-original", viewer })
-        .then((v) => v || null),
+    queryFn: async () => {
+      const result = await chrome.runtime.sendMessage({
+        type: "viewer-original",
+        viewer,
+      });
+      return result || null;
+    },
     enabled: !!viewer && active && (!direct || failed.includes(item.full)),
     retry: false,
     staleTime: Infinity,
@@ -175,6 +179,7 @@ function Slide({
       {showThumb && (
         <img
           className="low-res"
+          fetchPriority={active ? undefined : "low"}
           src={item.thumb}
           alt=""
           draggable={false}
@@ -184,6 +189,7 @@ function Slide({
       {src && (
         <img
           key={src}
+          fetchPriority={active ? "high" : "low"}
           decoding="async"
           draggable={false}
           src={src}

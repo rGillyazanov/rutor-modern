@@ -35,7 +35,7 @@
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run coverage"
   },
   "name": "rutor-modern",
-  "version": "1.1.3",
+  "version": "1.1.4",
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
     "@testing-library/react": "^16.3.3",

@@ -29,6 +29,13 @@ it("only accepts viewer requests from top-level Rutor tabs, and bounds response 
         reply,
       ),
     ).toBeUndefined();
+    expect(
+      loader.handle(
+        message,
+        { ...sender, url: "https://another-site.example/" },
+        reply,
+      ),
+    ).toBeUndefined();
     expect(fetcher).not.toHaveBeenCalled();
     function request() {
       return new Promise((resolve) =>
@@ -54,6 +61,22 @@ it("only accepts viewer requests from top-level Rutor tabs, and bounds response 
       .mockResolvedValueOnce(html("x".repeat(257)))
       .mockRejectedValueOnce(Error("offline"));
     for (let i = 0; i < 3; i++) expect(await request()).toBeNull();
+    // Reject partial metadata even when an early chunk contains a plausible URL.
+    const stream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(
+          new TextEncoder().encode(
+            '<meta property="og:image" content="' + link + '">',
+          ),
+        );
+        controller.enqueue(new Uint8Array(300));
+        controller.close();
+      },
+    });
+    fetcher.mockResolvedValueOnce(
+      new Response(stream, { headers: { "content-type": "text/html" } }),
+    );
+    expect(await request()).toBeNull();
   } finally {
     vi.unstubAllGlobals();
   }

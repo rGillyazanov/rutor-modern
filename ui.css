@@ -1407,7 +1407,6 @@ a[data-slot="sidebar-group-label"] {
   bottom: 54px;
 }
 [data-slot="dialog-overlay"].gallery-backdrop {
-  background: rgb(0 0 0 / 80%);
   backdrop-filter: blur(10px);
   width: 100vw;
   height: 100dvh;
@@ -1451,8 +1450,9 @@ a[data-slot="sidebar-group-label"] {
   }
 }
 
+[data-slot="dialog-overlay"],
 [data-slot="sheet-overlay"] {
-  background: rgb(0 0 0 / 80%);
+  background: rgb(0 0 0 / 95%);
 }
 [data-slot="sidebar-menu-button"][data-size="default"] {
   gap: 7px;

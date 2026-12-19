@@ -98,13 +98,13 @@ it("keeps tag URLs, rejects cross-site links and derives missing names", () => {
     { label: "Drama", group: "Жанр", href: "/tag/1/Drama" },
   ]);
 });
-it("skips foreign markup and reverses the bridge without cloning rich content", () => {
-  expect(collect()).toBeUndefined();
+it("skips foreign markup and reverses the bridge without cloning rich content", async () => {
+  expect(await collect()).toBeUndefined();
   document.body.innerHTML =
     '<div id="menu"><a href="/top">Топ</a></div><div id="ws"><div id="content"><div id="index"><table><tr><td><a href="/torrent/2">Unknown</a></td></tr></table></div><div id="bolder"><table><tr class="c_h"><td>Автор</td></tr><tr><td class="c_t"><b>Комментарий</b></td></tr></table></div></div></div>';
   const before = document.body.innerHTML,
     b = document.querySelector("b"),
-    p = collect();
+    p = await collect();
   expect(p.groups).toHaveLength(0);
   const host = document.createElement("div");
   attachContent(p, host);
@@ -114,10 +114,10 @@ it("skips foreign markup and reverses the bridge without cloning rich content", 
   expect(document.querySelector("b")).toBe(b);
 });
 
-it("recognizes a leading poster without float and restores it on disable", () => {
+it("recognizes a leading poster without float and restores it on disable", async () => {
   document.body.innerHTML =
     '<div id="menu"><a href="/top">Топ</a></div><div id="ws"><div id="content"><div id="download"><a href="/download/1">Скачать</a></div><table id="details"><tr><td></td><td><br><img src="https://example.org/poster.jpg"><br><b>Год выпуска</b> 2026</td></tr></table></div></div>';
-  const p = collect();
+  const p = await collect();
   attachContent(p, document.createElement("div"));
   expect(p.info.poster).toBe("https://example.org/poster.jpg");
   p.detach();
@@ -268,7 +268,7 @@ it("checks malformed metadata and rejects insecure image addresses", () => {
 it("reverses legacy interactions, preserves fallback actions and accessible spoilers", async () => {
   document.body.innerHTML =
     '<div id="menu"><a href="/top">Топ</a></div><div id="ws"><div id="content"><a class="hidehead" onclick="">Test</a><div></div><fieldset><input id="category_id"></fieldset><h1>Минимальная длина</h1><div id="download"><a href="/download/1">File</a><a onclick="">Print</a></div><table id="details"><tr><td>Title</td><td><img src="broken"></td></tr><tr><td>Категория</td><td><a href="/kino">Кино</a></td></tr><tr><td>Дополнительно</td></tr><tr><td><span class="button" onclick="show()">Files</span></td><td id="displayfiles"></td></tr></table><table></table><div id="cem"><a href="/comment/1">Написать</a></div></div></div>';
-  const p = collect(),
+  const p = await collect(),
     host = document.createElement("div"),
     img = document.querySelector("img");
   Object.defineProperty(img, "complete", { value: true });

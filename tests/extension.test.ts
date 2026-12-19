@@ -65,10 +65,10 @@ const thread =
       "</td></tr>",
   ).join("") +
   "</table></div>";
+const newsTable =
+  '<table id="news_table"><tr><td>22-Апр</td><td class="news_title"><a target="_blank" href="/torrent/1">Путеводитель по RUTOR.is: Правила, Руководства, Секреты</a></td></tr></table>';
 const pages: Record<string, string> = {
-  "/news":
-    '<table id="news_table"><tr><td>22-Апр</td><td class="news_title"><a target="_blank" href="/torrent/1">Путеводитель по RUTOR.is: Правила, Руководства, Секреты</a></td></tr></table>' +
-    home,
+  "/news": newsTable + home,
   "/thread": thread,
   "/search/": search,
   "/categories": catalog,
@@ -331,6 +331,11 @@ it("supports theme, popup settings and popup disable/restore", async () => {
 it("opens mobile sidebar and navigates to films", async () => {
   await go("/", 375);
   await click("Переключить меню");
+  expect(
+    await pg
+      .locator('[data-slot="sheet-overlay"]')
+      .evaluate((el) => getComputedStyle(el).backgroundColor),
+  ).toBe("rgba(0, 0, 0, 0.95)");
   await pg.getByRole("link", { name: "Фильмы", exact: true }).click();
   await pg.waitForURL("**/kino");
 });
@@ -481,6 +486,9 @@ it("reserves the poster size during loading and opens full screen", async () => 
   await placeholder.waitFor();
   const start = await pg.locator(".poster").boundingBox();
   await pg.locator(".poster-ready").waitFor();
+  expect(
+    await pg.locator(".poster-ready img").getAttribute("fetchpriority"),
+  ).toBe("high");
   expect(await pg.locator(".poster").boundingBox()).toEqual(start);
   await click("Открыть постер");
   const gallery = pg.locator(".gallery");
@@ -511,6 +519,12 @@ it.each([375, 1366])(
       height: 820,
     });
     expect(await pg.locator(".thumbs button").count()).toBe(5);
+    expect(await pg.locator('.picture img[fetchpriority="high"]').count()).toBe(
+      1,
+    );
+    expect(
+      await pg.locator('.picture img[fetchpriority="low"]').count(),
+    ).toBeGreaterThan(0);
     await pg.locator(".gallery-bar").getByText("2 из 5").waitFor();
     await pg.keyboard.press("Home");
     await pg.locator(".gallery-bar").getByText("1 из 5").waitFor();
@@ -583,7 +597,7 @@ it("keeps the edges of cards inside their bounds when the virtual grid scrolls",
     await click("Список");
   }
 });
-it("dims 80%, removes the gutter, animates in and down, and limits poster height", async () => {
+it("dims 95%, removes the gutter, animates in and down, and limits poster height", async () => {
   await pg.emulateMedia({ reducedMotion: "no-preference" });
   await go("/gallery");
   const header = pg.locator(".page-bar");
@@ -594,7 +608,7 @@ it("dims 80%, removes the gutter, animates in and down, and limits poster height
   const backdrop = pg.locator(".gallery-backdrop");
   expect(
     await backdrop.evaluate((el) => getComputedStyle(el).backgroundColor),
-  ).toBe("rgba(0, 0, 0, 0.8)");
+  ).toBe("rgba(0, 0, 0, 0.95)");
   expect(
     await backdrop.evaluate(
       (el) => el.getBoundingClientRect().right === innerWidth,
@@ -639,13 +653,34 @@ it("uses smooth scroll for both top buttons and honors reduced motion", async ()
     }
   }
 }, 12000);
-it("displays compact tracker news, returns focus on close and follows links in place", async () => {
-  for (const width of [1366, 375]) {
-    await go("/news", width);
+it("toggles tracker news independently of the gallery on listings and release pages", async () => {
+  const torrent = "/torrent/993199/ognennyj-lis-2024-web-dl-1080p";
+  pages[torrent] = newsTable + pages["/gallery"];
+  for (const [route, width] of [
+    ["/news", 1366],
+    ["/news", 375],
+    [torrent, 1366],
+    [torrent, 375],
+  ] as const) {
+    await go(route, width);
     const toggle = btn("Новости трекера");
     await toggle.click();
     const news = pg.locator("#tracker-news");
     await news.waitFor();
+    expect(await toggle.getAttribute("aria-expanded")).toBe("true");
+    if (route === torrent) {
+      // The old header read an undeclared modal variable on this click.
+      await toggle.click();
+      await news.waitFor({ state: "detached" });
+      expect(await toggle.getAttribute("aria-expanded")).toBe("false");
+      await click("Открыть постер");
+      await pg.locator(".gallery").waitFor();
+      await pg.keyboard.press("Escape");
+      await pg.locator(".gallery").waitFor({ state: "detached" });
+      await toggle.click();
+      await news.waitFor();
+      expect(await pg.locator(".gallery").count()).toBe(0);
+    }
     expect(await news.locator("time").innerText()).toBe("22 апр");
     expect((await news.boundingBox()).height).toBeLessThan(
       width === 375 ? 150 : 98,

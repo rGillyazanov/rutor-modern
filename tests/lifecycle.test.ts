@@ -37,3 +37,102 @@ it("applies the initial theme and times out the loading mask", async () => {
   await vi.advanceTimersByTimeAsync(1500);
   expect(document.documentElement.hasAttribute("data-rm-loading")).toBe(false);
 });
+
+it("restores the original page immediately when early storage access fails", async () => {
+  vi.resetModules();
+  vi.stubGlobal("chrome", {
+    storage: {
+      local: { get: vi.fn().mockRejectedValue(Error("Unavailable")) },
+    },
+  });
+  await import("../start");
+  await Promise.resolve();
+  expect(document.documentElement.hasAttribute("data-rm-loading")).toBe(false);
+  expect(document.documentElement.hasAttribute("data-rm-night-start")).toBe(
+    false,
+  );
+});
+it("filters settings, skips redundant updates and reports failed writes", async () => {
+  const { PreferenceStore } = await import("../preferences");
+  const store = new PreferenceStore();
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const subscribe = vi.fn(),
+    render = vi.fn();
+  vi.stubGlobal("chrome", {
+    storage: {
+      local: {
+        get: async () => ({
+          theme: "invalid",
+          view: "unknown",
+          enabled: "false",
+          sidebar: false,
+        }),
+        set: vi.fn().mockRejectedValue(Error("Invalidated")),
+      },
+      onChanged: { addListener: subscribe },
+    },
+  });
+  await store.load();
+  expect(store.current).toMatchObject({
+    theme: "light",
+    sidebar: false,
+    view: "list",
+    enabled: true,
+  });
+  store.watch(render);
+  const change = subscribe.mock.calls[0][0];
+  change({ theme: { newValue: "dark" } }, "sync");
+  change({ other: { newValue: true }, sidebar: { newValue: false } }, "local");
+  expect(render).not.toHaveBeenCalled();
+  change({ theme: { newValue: "dark" } }, "local");
+  expect(store.current.theme).toBe("dark");
+  change({ theme: {} }, "local");
+  expect(store.current.theme).toBe("light");
+  expect(render).toHaveBeenCalledTimes(2);
+  await store.save({ theme: "dark" });
+  expect(warn).toHaveBeenCalledOnce();
+});
+it("yields while parsing long tables, also on Chrome without scheduler.yield", async () => {
+  const { collect, yieldToBrowser } = await import("../data");
+  const pause = vi.fn().mockResolvedValue(undefined);
+  vi.stubGlobal("scheduler", { yield: pause });
+  const clock = vi
+    .spyOn(performance, "now")
+    .mockReturnValueOnce(0)
+    .mockReturnValue(50);
+  document.body.innerHTML =
+    '<div id="menu"><a href="/top">Топ</a></div><div id="ws"><div id="content"><div id="index"><table><tr><td>12 дек 25</td><td><a href="/torrent/1">Кино</a><a href="/download/1"></a></td><td>1 GB</td><td>1</td></tr></table></div></div></div>';
+  const page = await collect();
+  expect(page.groups[0].rows[0].name).toBe("Кино");
+  expect(pause).toHaveBeenCalledOnce();
+  clock.mockRestore();
+  vi.stubGlobal("scheduler", undefined);
+  await yieldToBrowser();
+  expect(pause).toHaveBeenCalledOnce();
+});
+
+it("restores the site when the extension cannot mount its shadow root", async () => {
+  vi.resetModules();
+  const problem = Error("Cannot create shadow root");
+  const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(Element.prototype, "attachShadow").mockImplementationOnce(() => {
+    throw problem;
+  });
+  vi.stubGlobal("chrome", {
+    storage: {
+      local: { get: async () => ({ enabled: true }) },
+      onChanged: { addListener: vi.fn() },
+    },
+  });
+  document.body.innerHTML =
+    '<div id="menu"><a href="/top">Топ</a></div><div id="ws"><div id="content">Страница</div></div>';
+  document.documentElement.setAttribute("data-rm-loading", "");
+  await import("../app");
+  await vi.waitFor(() =>
+    expect(error).toHaveBeenCalledWith("Rutor Modern", problem),
+  );
+  expect(document.documentElement.hasAttribute("data-rm-loading")).toBe(false);
+  expect(document.querySelector("#rm-root")).toBeNull();
+  expect(document.querySelector("#content").textContent).toBe("Страница");
+  expect(document.querySelector("meta[name=viewport]")).toBeNull();
+});

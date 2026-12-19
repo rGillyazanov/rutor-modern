@@ -185,7 +185,7 @@ export type Details = {
   size?: string;
   category?: { label: string; href?: string };
 };
-export type TrackerPage = ReturnType<typeof readPage> & {
+export type TrackerPage = Awaited<ReturnType<typeof readPage>> & {
   detach?: () => void;
   empty?: boolean;
   catalog?: ReturnType<typeof import("./model").catalog>;
@@ -196,10 +196,19 @@ export type TrackerPage = ReturnType<typeof readPage> & {
   write?: string;
   chat?: string;
 };
-export function collect(): TrackerPage | undefined {
+export function collect(): Promise<TrackerPage | undefined> {
   return readPage();
 }
-function readPage() {
+export async function yieldToBrowser() {
+  const scheduler = (
+    globalThis as typeof globalThis & {
+      scheduler?: { yield?: () => Promise<void> };
+    }
+  ).scheduler;
+  if (scheduler?.yield) await scheduler.yield();
+  else await new Promise<void>((resolve) => setTimeout(resolve, 0));
+}
+async function readPage() {
   const path = location.pathname.replace(/\/$/, "") || "/";
   const content = document.querySelector("#ws #content");
   if (!content || !document.querySelector('#menu a[href="/top"]')) return;
@@ -226,17 +235,25 @@ function readPage() {
   const tables = [
     ...(index?.querySelectorAll<HTMLTableElement>(":scope > table") || []),
   ];
-  const groups = tables.map((t) => {
+  const groups: { label: string; href: string; rows: ReleaseRow[] }[] = [];
+  let deadline = performance.now() + 12;
+  for (const t of tables) {
     const h = t.previousElementSibling?.matches("h2")
       ? t.previousElementSibling
       : null;
     const href = h?.querySelector("a")?.getAttribute("href");
     const groupCat = catOf(href);
-    const rows = [...t.rows]
-      .filter((r) => r.querySelector('a[href*="/torrent/"]'))
-      .map((r) => readRow(r, groupCat?.[3] || category?.[3]));
-    return { label: groupCat?.[2] || txt(h), href, rows };
-  });
+    const rows: ReleaseRow[] = [];
+    for (const row of Array.from(t.rows)) {
+      if (!row.querySelector('a[href*="/torrent/"]')) continue;
+      rows.push(readRow(row, groupCat?.[3] || category?.[3]));
+      if (performance.now() >= deadline) {
+        await yieldToBrowser();
+        deadline = performance.now() + 12;
+      }
+    }
+    groups.push({ label: groupCat?.[2] || txt(h), href, rows });
+  }
   // Unknown table formats must keep the original markup.
   if (groups.some((g) => !g.rows.length || g.rows.some((r) => !r)))
     groups.length = 0;

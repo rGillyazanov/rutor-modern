@@ -4,7 +4,7 @@ export class OriginalImageLoader {
     private readonly request: typeof fetch = fetch,
     private readonly maxBytes = 768 * 1024,
   ) {}
-  async load(url: string) {
+  private async load(url: string) {
     const response = await this.request(url, {
       signal: AbortSignal.timeout(6000),
       credentials: "omit",
@@ -13,6 +13,7 @@ export class OriginalImageLoader {
     });
     if (
       !response.ok ||
+      !response.body ||
       !response.headers.get("content-type")?.includes("text/html") ||
       Number(response.headers.get("content-length")) > this.maxBytes
     )
@@ -26,13 +27,22 @@ export class OriginalImageLoader {
         const { done, value } = await reader.read();
         if (done) break;
         total += value.byteLength;
-        if (total > this.maxBytes) break;
+        if (total > this.maxBytes) return;
         text += decoder.decode(value, { stream: true });
       }
     } finally {
       await reader.cancel();
     }
     return findOriginal(url, text);
+  }
+  private async respond(url: string, reply: (value: string | null) => void) {
+    let image: string | null = null;
+    try {
+      image = (await this.load(url)) ?? null;
+    } catch {
+      // Timeout or offline: let the gallery keep its preview.
+    }
+    reply(image);
   }
   handle = (
     message: { type?: string; viewer?: string },
@@ -49,10 +59,7 @@ export class OriginalImageLoader {
       return;
     const url = viewerAddress(message.viewer);
     if (!url) return;
-    this.load(url).then(
-      (result) => reply(result || null),
-      () => reply(null),
-    );
+    void this.respond(url, reply);
     return true;
   };
 }

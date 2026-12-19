@@ -48,23 +48,15 @@ import { AppSidebar, logoURL } from "./components/app-sidebar";
 import { Setting, QuickSearch, Advanced, NoRows, Fade } from "./controls";
 import { Account, Directory, Contact, Detail, Comments } from "./pages";
 import { Results } from "./results";
-import { collect } from "./data";
+import { collect, type TrackerPage } from "./data";
+import { PreferenceStore, type Preferences } from "./preferences";
 import { attachContent } from "./bridge";
 import styles from "./tw-out.css";
 
 const popup = location.protocol === "chrome-extension:";
 const doc = document.documentElement;
-const initial = {
-  enabled: true,
-  theme: "light",
-  compact: true,
-  view: "list",
-  readNews: "",
-  sidebar: true,
-};
-const save = (patch: Partial<typeof initial>) =>
-  chrome.storage.local.set(patch);
-type Preferences = typeof initial;
+const preferences = new PreferenceStore();
+const save = (patch: Partial<Preferences>) => preferences.save(patch);
 function Options({ p }: { p: Preferences }) {
   return (
     <FieldGroup>
@@ -122,12 +114,12 @@ function Popup({ p }: { p: Preferences }) {
 function Header({
   p,
   account,
-  open,
+  setNewsOpen,
   newsOpen,
 }: {
   p: Preferences;
   account: boolean;
-  open: React.Dispatch<React.SetStateAction<string>>;
+  setNewsOpen: React.Dispatch<React.SetStateAction<boolean>>;
   newsOpen: boolean;
 }) {
   const { page } = extension;
@@ -170,7 +162,7 @@ function Header({
               className="relative"
               onClick={() => {
                 window.scrollTo(0, 0);
-                open((previous) => (previous ? "" : "news"));
+                setNewsOpen((previous) => !previous);
                 save({ readNews: page.news[0].url });
               }}
             >
@@ -317,7 +309,7 @@ function BackTop() {
 const Content = memo(function Content({
   view,
   compact,
-}: Pick<typeof initial, "view" | "compact">) {
+}: Pick<Preferences, "view" | "compact">) {
   const { page } = extension;
   if (page.groups.length)
     return <Results page={page} view={view} compact={compact} save={save} />;
@@ -364,7 +356,7 @@ const Content = memo(function Content({
 });
 function App({ p }: { p: Preferences }) {
   const { host, page } = extension;
-  const [modal, open] = useState(""),
+  const [newsOpen, setNewsOpen] = useState(false),
     [account, setAccount] = useState(
       !!document.querySelector('#menu_right_side a[href*="profile"]'),
     );
@@ -404,13 +396,13 @@ function App({ p }: { p: Preferences }) {
         <Header
           p={p}
           account={account}
-          open={open}
-          newsOpen={modal === "news"}
+          setNewsOpen={setNewsOpen}
+          newsOpen={newsOpen}
         />
         <div id="rm-main" tabIndex={-1} className="frame">
           <div id="page-start" aria-hidden="true" />
-          <Fade change={modal}>
-            {modal && (
+          <Fade>
+            {newsOpen && (
               <Card
                 size="sm"
                 id="tracker-news"
@@ -428,7 +420,7 @@ function App({ p }: { p: Preferences }) {
                       variant="ghost"
                       aria-label="Закрыть новости"
                       onClick={() => {
-                        open("");
+                        setNewsOpen(false);
                         host.shadowRoot
                           .querySelector<HTMLElement>(
                             '[aria-controls="tracker-news"]',
@@ -467,11 +459,14 @@ function App({ p }: { p: Preferences }) {
 }
 class RutorExtension {
   host: HTMLDivElement;
-  page: import("./data").TrackerPage;
+  page: TrackerPage;
   private root: ReturnType<typeof createRoot>;
   private oldLang: string;
   private viewport: HTMLMetaElement;
-  private prefs: Preferences = { ...initial };
+  private preparing = false;
+  private get prefs() {
+    return preferences.current;
+  }
   private fail = (error: unknown) => {
     console.error("Rutor Modern", error);
     queueMicrotask(() => this.stop());
@@ -489,38 +484,36 @@ class RutorExtension {
     doc.removeAttribute("data-rm");
     if (!this.oldLang) doc.removeAttribute("lang");
   }
-  private render() {
-    if (!this.prefs.enabled && !popup) {
-      this.stop();
-      return;
-    }
-    if (!this.host) {
-      if (!popup) {
-        this.page = collect();
-        if (!this.page) return;
-        if (!document.querySelector("meta[name=viewport]")) {
-          this.viewport = document.createElement("meta");
-          this.viewport.name = "viewport";
-          this.viewport.content = "width=device-width, initial-scale=1";
-          document.head.append(this.viewport);
-        }
+  private async mount() {
+    if (!popup) {
+      this.preparing = true;
+      const page = await collect();
+      if (!page || !this.prefs.enabled) return;
+      this.page = page;
+      if (!document.querySelector("meta[name=viewport]")) {
+        this.viewport = document.createElement("meta");
+        this.viewport.name = "viewport";
+        this.viewport.content = "width=device-width, initial-scale=1";
+        document.head.append(this.viewport);
       }
-      this.oldLang = doc.lang;
-      doc.lang = this.oldLang || "ru";
-      this.host = document.createElement("div");
-      this.host.id = "rm-root";
-      const shadow = this.host.attachShadow({ mode: "open" }),
-        sheet = new CSSStyleSheet();
-      sheet.replaceSync(styles);
-      shadow.adoptedStyleSheets = [sheet];
-      const container = document.createElement("div");
-      shadow.append(container);
-      this.root = createRoot(container, {
-        onUncaughtError: this.fail,
-      });
-      document.body.prepend(this.host);
-      if (!popup) attachContent(this.page, this.host);
     }
+    this.oldLang = doc.lang;
+    doc.lang = this.oldLang || "ru";
+    this.host = document.createElement("div");
+    this.host.id = "rm-root";
+    const shadow = this.host.attachShadow({ mode: "open" }),
+      sheet = new CSSStyleSheet();
+    sheet.replaceSync(styles);
+    shadow.adoptedStyleSheets = [sheet];
+    const container = document.createElement("div");
+    shadow.append(container);
+    this.root = createRoot(container, {
+      onUncaughtError: this.fail,
+    });
+    document.body.prepend(this.host);
+    if (!popup) attachContent(this.page, this.host);
+  }
+  private applyTheme() {
     if (doc.dataset.rm && doc.dataset.rm !== this.prefs.theme) {
       const el = this.host;
       el.toggleAttribute("data-theme-swap", true);
@@ -531,39 +524,47 @@ class RutorExtension {
     }
     doc.dataset.rm = this.prefs.theme;
     this.host.classList.toggle("dark", this.prefs.theme === "dark");
-    this.root.render(
-      <QueryClientProvider client={queryClient}>
-        <LazyMotion features={domAnimation}>
-          <MotionConfig reducedMotion="user">
-            <TooltipProvider delay={350}>
-              {popup ? (
-                <Popup p={this.prefs} />
-              ) : (
-                <GalleryProvider>
-                  <App p={this.prefs} />
-                </GalleryProvider>
-              )}
-            </TooltipProvider>
-          </MotionConfig>
-        </LazyMotion>
-      </QueryClientProvider>,
-    );
+  }
+  private async render() {
+    if (this.preparing) return;
+    try {
+      if (!this.prefs.enabled && !popup) {
+        this.stop();
+        return;
+      }
+      if (!this.host) await this.mount();
+      if (!this.host) return;
+      this.applyTheme();
+      this.root.render(
+        <QueryClientProvider client={queryClient}>
+          <LazyMotion features={domAnimation}>
+            <MotionConfig reducedMotion="user">
+              <TooltipProvider delay={350}>
+                {popup ? (
+                  <Popup p={this.prefs} />
+                ) : (
+                  <GalleryProvider>
+                    <App p={this.prefs} />
+                  </GalleryProvider>
+                )}
+              </TooltipProvider>
+            </MotionConfig>
+          </LazyMotion>
+        </QueryClientProvider>,
+      );
+    } catch (error) {
+      this.fail(error);
+    } finally {
+      this.preparing = false;
+    }
   }
   async start() {
     try {
-      this.prefs = await chrome.storage.local.get(initial);
-      this.render();
-      chrome.storage.onChanged.addListener((changes, area) => {
-        if (area !== "local") return;
-        for (const [k, { newValue }] of Object.entries(changes))
-          if (Object.hasOwn(initial, k)) {
-            const key = k as keyof Preferences;
-            const value = newValue ?? initial[key];
-            if (typeof value === typeof initial[key])
-              Object.assign(this.prefs, { [key]: value });
-          }
-        this.render();
+      await preferences.load();
+      preferences.watch(() => {
+        void this.render();
       });
+      await this.render();
     } catch (e) {
       this.fail(e);
     } finally {
