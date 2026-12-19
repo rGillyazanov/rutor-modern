@@ -3,7 +3,7 @@
 [![Скачать Rutor Modern](https://img.shields.io/badge/Скачать-v1.1.4-2563eb?logo=googlechrome&logoColor=white)](https://github.com/rGillyazanov/rutor-modern/releases/latest/download/Rutor-Modern.zip)
 [![Тесты Vitest](https://img.shields.io/badge/Vitest-102_тестов-31783e?logo=vitest)](#разработка)
 [![Покрытие строк](https://img.shields.io/badge/Покрытие_строк-100%25-31783e)](#разработка)
-[![Проверить хеш ZIP в VirusTotal](https://img.shields.io/badge/VirusTotal-SHA--256-394eff?logo=virustotal)](https://www.virustotal.com/gui/file/2b8c3c65c4de64c52144421db5ace3fc902acc322636d33a6170c914d0bc58b7)
+[![Отчёт VirusTotal для Rutor-Modern.zip v1.1.4 — 0 из 64](https://img.shields.io/badge/VirusTotal-0%2F64-31783e?logo=virustotal&logoColor=white)](https://www.virustotal.com/gui/file/2b8c3c65c4de64c52144421db5ace3fc902acc322636d33a6170c914d0bc58b7/detection)
 
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178c6?logo=typescript&logoColor=white)
 ![React](https://img.shields.io/badge/React-20232a?logo=react)
@@ -16,7 +16,7 @@
 
 Расширение для Chrome меняет оформление [rutor.info](https://rutor.info/). В компактной таблице видны формат, размер, дата и число участников. Можно переключиться на карточки, раскрыть фильтры или выбрать тёмную тему.
 
-[Релизы](https://github.com/rGillyazanov/rutor-modern/releases) · [Что изменилось](CHANGELOG.md) · [Сообщить об ошибке](https://github.com/rGillyazanov/rutor-modern/issues)
+[Релизы](https://github.com/rGillyazanov/rutor-modern/releases) · [Отчёт VirusTotal для v1.1.4](https://www.virustotal.com/gui/file/2b8c3c65c4de64c52144421db5ace3fc902acc322636d33a6170c914d0bc58b7/detection) · [Что изменилось](CHANGELOG.md) · [Сообщить об ошибке](https://github.com/rGillyazanov/rutor-modern/issues)
 
 ![Главная страница в светлой теме](screenshots/preview.png)
 
