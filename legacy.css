@@ -1,0 +1,474 @@
+html[data-rm-loading] body {
+  visibility: hidden !important;
+}
+html[data-rm-loading][data-rm-night-start] {
+  background: #141416;
+}
+html[data-rm] {
+  --background: #fff;
+  --foreground: #191a1e;
+  --muted: #f6f7f9;
+  --rail: #fafafb;
+  --sub: #61656f;
+  --info: #444851;
+  --border: #e5e6ea;
+  --line: #eeeef0;
+  --accent: #fff0e8;
+  --accent-fg: #bc3a08;
+  --primary: #202126;
+  --primary-fg: white;
+  --ring: #b63b0e;
+  --hover: #f8f9fb;
+  --link: #245db1;
+  --up: #087854;
+  --down: #bf4040;
+  --field: #82858e;
+  --logo: #fa5b21;
+  --side: 15rem;
+  --gutter: clamp(22px, 3vw, 54px);
+  --head: 4.75rem;
+  --limit: 1550px;
+  --face: "Rutor Inter", system-ui, sans-serif;
+  font: 100%/1.5 var(--face) !important;
+  scroll-padding-block-start: calc(var(--head) + 1rem);
+  color-scheme: light;
+}
+html[data-rm="dark"] {
+  color-scheme: dark;
+  --background: #141416;
+  --foreground: #f6f6f8;
+  --muted: #252529;
+  --rail: #19191c;
+  --sub: #a7a9b5;
+  --info: #c9cbd5;
+  --border: #35353c;
+  --line: #2c2c32;
+  --accent: #40271c;
+  --accent-fg: #ff9869;
+  --primary: #f2f2f4;
+  --primary-fg: #161619;
+  --ring: #ff935c;
+  --hover: #202024;
+  --link: #95bdff;
+  --up: #54dcae;
+  --down: #ff8885;
+  --field: #848591;
+}
+html[data-rm],
+html[data-rm] body {
+  margin: 0 !important;
+  padding: 0 !important;
+  background: var(--background) !important;
+  color: var(--foreground) !important;
+  min-width: 0 !important;
+}
+html[data-rm] body {
+  font: 0.9375rem/1.55 var(--face) !important;
+}
+html[data-rm] body:has(#rm-root[data-modal]) {
+  overflow: hidden;
+}
+html[data-rm] #all,
+html[data-rm] #sidebar,
+html[data-rm] #content > center:has(a[href="#up"]),
+html[data-rm-list] #index > table,
+html[data-rm-list] #index > h2,
+html[data-rm-list] #content > p:has(+ #index) {
+  display: none !important;
+}
+html[data-rm] #rm-root {
+  display: block;
+  position: relative;
+  min-width: 0;
+}
+html[data-rm] div#ws {
+  width: auto;
+  margin-inline-start: var(--side);
+  padding-inline: var(--gutter);
+  box-sizing: border-box;
+}
+html[data-rm] div#ws div#content {
+  position: static;
+  width: auto;
+  max-width: var(--limit);
+  margin: 0 auto;
+  padding: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+html[data-rm] :is(#ws, #rm-root) :is(input, textarea, select, button) {
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 7px 10px;
+  margin: 3px;
+  border: 1px solid var(--field);
+  border-radius: 8px;
+  background: var(--background);
+  color: var(--foreground);
+  font: 0.875rem/1.5 var(--face);
+  min-width: 0;
+}
+html[data-rm]
+  :is(#ws, #rm-root)
+  :is(input[type="submit"], button, input[type="button"]) {
+  color: var(--primary-fg);
+  background: var(--primary);
+  cursor: pointer;
+  padding-inline: 16px;
+}
+html[data-rm]
+  :is(#ws, #rm-root)
+  :is(a, button, input, textarea, select, summary):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+html[data-rm] :is(#ws, #rm-root) table {
+  font: inherit;
+  color: inherit;
+  max-width: 100%;
+  border-spacing: 0;
+  border-collapse: separate;
+}
+html[data-rm] :is(#ws, #rm-root) td {
+  padding: 7px;
+  vertical-align: top;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+html[data-rm] :is(#ws, #rm-root) fieldset {
+  margin: 1rem 0;
+  min-inline-size: 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+html[data-rm] :is(#ws, #rm-root) legend {
+  font-weight: 600;
+  padding: 0 6px;
+}
+html[data-rm] #ws :is(h1, h2, h3) {
+  font: 600 1.125rem/1.45 var(--face);
+  color: var(--foreground);
+  padding: 0;
+  text-align: start;
+  margin: 1.5rem 0 0.75rem;
+}
+html[data-rm] #ws :is(h1, h3) {
+  font-size: 0.9375rem;
+  font-weight: 450;
+}
+html[data-rm] div#ws #content a {
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background-image: none;
+}
+html[data-rm] #content :is(img, iframe, video) {
+  max-inline-size: 100%;
+  height: auto;
+}
+html[data-rm] #content img[style*="float"] {
+  max-width: min(36%, 360px);
+  margin: 0 0 1rem 1rem;
+  border-radius: 10px;
+  outline: 1px solid #0002;
+  outline-offset: -1px;
+}
+html[data-rm] #content pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+html[data-rm] #content :is(#download, #details, #bolder > table, fieldset) {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-sizing: border-box;
+  margin: 0 0 1rem;
+  background: var(--background);
+  font: inherit;
+  color: inherit;
+  padding: clamp(10px, 2vw, 28px);
+}
+html[data-rm] #content #download {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 16px;
+}
+html[data-rm] #content #download a:not(.d_small) {
+  background: var(--primary);
+  color: var(--primary-fg);
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 550;
+  padding: 9px 14px;
+  text-decoration: none;
+}
+html[data-rm] #content #download :is(img, br) {
+  display: none;
+}
+html[data-rm] #content #download a[href^="magnet:"]::before {
+  content: "Magnet";
+}
+html[data-rm] #content #download .d_small {
+  font-size: 0.8125rem;
+}
+html[data-rm] #ws #content h3 {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+html[data-rm] #ws #content h3 a {
+  background: var(--muted);
+  padding: 5px 9px;
+  border-radius: 6px;
+  color: var(--info);
+  text-decoration: none;
+  font-size: 0.875rem;
+}
+html[data-rm]
+  #content
+  :is(.c_h, .backgr, .quote, .spoiler, .spoiler_head, blockquote) {
+  background: var(--muted);
+  color: var(--info);
+  font-size: 0.875rem;
+}
+html[data-rm] #content .hidewrap {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: clip;
+  margin: 8px 0;
+}
+html[data-rm] #content .hidehead {
+  background-color: var(--muted);
+  background-position: 12px center;
+  padding: 9px 12px 9px 32px;
+  color: var(--foreground);
+  font-weight: 550;
+  cursor: pointer;
+}
+html[data-rm] #content .hidehead:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+html[data-rm] #content .hidebody {
+  padding: 14px;
+  border-color: var(--border);
+  color: var(--info);
+  background: var(--background);
+  min-width: 0;
+  max-height: 65dvh;
+  overflow: auto;
+}
+html[data-rm] #content #details td.header {
+  color: var(--sub);
+  font-weight: 550;
+}
+html[data-rm] #content #details img[style*="float"] + br,
+html[data-rm] #content #details img[style*="float"] + br + br,
+html[data-rm] #content #details tr:first-child > td > br:first-child {
+  display: none;
+}
+html[data-rm="dark"] #details :is(font[color], span[style*="color"]) {
+  color: var(--info) !important;
+}
+html[data-rm] #content .c_t {
+  padding-block: 14px 20px;
+}
+html[data-rm] #content > table:has(form[action*="users.php"]) > tbody > tr {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr));
+  gap: 20px;
+  align-items: start;
+}
+html[data-rm]
+  #content
+  > table:has(form[action*="users.php"])
+  > tbody
+  > tr
+  > td {
+  display: block;
+  width: auto;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: clamp(14px, 2vw, 28px);
+  min-width: 0;
+}
+html[data-rm] #content table:has(form[action*="users.php"]) h3 {
+  font-size: 1.125rem;
+  font-weight: 625;
+  margin: 0 0 12px;
+}
+html[data-rm] #content table:has(form[action*="users.php"]) ul {
+  padding-inline-start: 1.25rem;
+}
+html[data-rm] #content table:has(> form[action*="users.php"]) {
+  margin-block: 12px 24px;
+  width: 100%;
+}
+html[data-rm]
+  #content
+  table:has(> form[action*="users.php"])
+  :is(tbody, tr, td) {
+  display: block;
+  text-align: start;
+  padding: 0;
+  width: 100%;
+}
+html[data-rm] #content table:has(> form[action*="users.php"]) td {
+  font-size: 0.875rem;
+  font-weight: 550;
+}
+html[data-rm] #content table:has(> form[action*="users.php"]) input {
+  margin: 4px 0 12px;
+}
+html[data-rm]
+  #content
+  table:has(> form[action*="users.php"])
+  input:not([type="submit"]) {
+  width: 100%;
+}
+html[data-rm] #content .green {
+  color: var(--up);
+}
+html[data-rm] #content .red {
+  color: var(--down);
+}
+html[data-rm] #content > p[align],
+html[data-rm-list] #index {
+  font-size: 0.875rem;
+  color: var(--sub);
+  text-align: center;
+  line-height: 2.4;
+}
+html[data-rm] #content > p[align] a,
+html[data-rm-list] #index a {
+  display: inline-block;
+  padding-inline: 8px;
+}
+html[data-rm] #content #down {
+  background: none;
+  font: 0.8125rem/1.6 var(--face);
+  padding: 18px 0;
+  margin-block: 28px 8px;
+  border: 0;
+  border-top: 1px solid var(--border);
+  color: var(--sub);
+  text-align: start;
+}
+@media (hover: hover) {
+  html[data-rm] #ws #content a:hover {
+    color: var(--accent-fg);
+    text-decoration: underline;
+  }
+}
+@media (max-width: 76rem) {
+  html[data-rm] {
+    --side: 13.5rem;
+    --gutter: 24px;
+  }
+}
+@media (max-width: 64rem) {
+  html[data-rm] {
+    --side: 0px;
+    --head: 4.25rem;
+  }
+}
+@media (max-width: 44rem) {
+  html[data-rm] {
+    --gutter: 16px;
+    --head: 4rem;
+  }
+  html[data-rm] :is(#ws, #rm-root) :is(input, select, textarea) {
+    font-size: 1rem;
+    margin-inline: 0;
+    max-width: 100%;
+  }
+  html[data-rm]
+    :is(#ws, #rm-root)
+    :is(fieldset, #details, #bolder)
+    :is(table, tbody, tr, td) {
+    display: block;
+    width: auto !important;
+    max-width: 100%;
+    padding-inline: 0;
+    box-sizing: border-box;
+  }
+  html[data-rm] #content table {
+    table-layout: fixed;
+    width: 100%;
+  }
+  html[data-rm] :is(#ws, #rm-root) td:empty {
+    display: none;
+  }
+  html[data-rm] #content img[style*="float"] {
+    float: none !important;
+    display: block;
+    margin: auto;
+    max-width: min(100%, 300px);
+  }
+}
+html[data-rm] #ui-datepicker-div {
+  background: var(--background);
+  color: var(--foreground);
+  font: 0.875rem/1.5 var(--face);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px;
+  box-shadow: 0 12px 30px #0002;
+  z-index: 20 !important;
+  width: min(19rem, 94%);
+}
+html[data-rm] #ui-datepicker-div .ui-datepicker-header {
+  background: var(--muted);
+  color: var(--foreground);
+  border: 0;
+  border-radius: 7px;
+}
+html[data-rm] #ui-datepicker-div select {
+  color: inherit;
+  background: var(--background);
+  border: 1px solid var(--field);
+  border-radius: 5px;
+}
+html[data-rm] #ui-datepicker-div .ui-datepicker-header a {
+  color: var(--foreground);
+  background: var(--muted);
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+html[data-rm] #ui-datepicker-div .ui-datepicker-header a span {
+  display: none;
+}
+html[data-rm] #ui-datepicker-div .ui-datepicker-prev::after {
+  content: "‹";
+  font-size: 1.25rem;
+  line-height: 1;
+}
+html[data-rm] #ui-datepicker-div .ui-datepicker-next::after {
+  content: "›";
+  font-size: 1.25rem;
+  line-height: 1;
+}
+html[data-rm] #ui-datepicker-div td a {
+  background: var(--background);
+  color: var(--foreground);
+  text-align: center;
+  border-radius: 6px;
+  border: 0;
+  padding: 6px;
+  font-weight: 475;
+}
+html[data-rm]
+  #ui-datepicker-div
+  td
+  a:is(.ui-state-highlight, .ui-state-hover, .ui-state-active) {
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-weight: 650;
+}
