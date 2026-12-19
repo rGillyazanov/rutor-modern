@@ -165,7 +165,7 @@ html[data-rm] #rm-root .typeset.rm-message {
 
 html[data-rm]
   #rm-root
-  .rm-prose
+  .rm-prose:not(.rm-example)
   :is(font, span, b, strong, i, em, u, small, a, div, p, td, li) {
   font-family: inherit !important;
   font-size: inherit !important;
@@ -191,6 +191,20 @@ html[data-rm] #rm-root .rm-prose :is(u, legend) {
   text-decoration: none;
 }
 
+html[data-rm] #rm-root .rm-example u {
+  text-decoration: underline;
+}
+html[data-rm] #rm-root .rm-example pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+html[data-rm] #rm-root .rm-example font {
+  font-size: clamp(
+    0.85rem,
+    calc(0.6rem + attr(size type(<number>), 3) * 0.15rem),
+    1.7rem
+  );
+}
 html[data-rm] #rm-root .rm-prose :is(img, iframe, video) {
   max-width: 100% !important;
   max-height: 70vh;

@@ -6,6 +6,7 @@ import { attachListing } from "@/core/site/adapters/attach-listing";
 import { attachProfile } from "@/core/site/adapters/attach-profile";
 import { createDomBridge } from "@/core/site/adapters/create-dom-bridge";
 import { enableKeyboard } from "@/core/site/adapters/enable-keyboard";
+import { readBbExamples } from "@/core/site/services/read-bb-examples";
 
 // Keep site-owned rich text and event handlers in the light DOM. Each change has an inverse.
 export function attachContent(page: TrackerPage, host: HTMLElement): void {
@@ -13,9 +14,20 @@ export function attachContent(page: TrackerPage, host: HTMLElement): void {
   const bridge = createDomBridge(page, host);
   const { move, hide } = bridge;
 
+  if (path === "/bb.php") {
+    const examples = readBbExamples(content, bridge);
+    if (examples.length) {
+      page.examples = examples;
+      hide(content);
+      return;
+    }
+  }
+
   enableKeyboard(page, bridge);
   attachListing(page, bridge);
   attachForms(page, bridge);
+  // Moving the site's table resets the form owner of the comment fields.
+  if (page.composer) return;
   attachDetails(page, bridge);
   attachComments(page, bridge);
   attachProfile(page, bridge);

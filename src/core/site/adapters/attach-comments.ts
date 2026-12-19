@@ -52,8 +52,15 @@ export function attachComments(page: TrackerPage, bridge: DomBridge): void {
       hide(commentTable);
     }
 
-    if (commentActions?.querySelector('a[href*="/comment/"]')) {
-      page.write = getLink(commentActions.querySelector("a"));
+    const write = getLink(
+      commentActions?.querySelector('a[href*="/comment/"]')
+    );
+    if (
+      write &&
+      new URL(write).origin === location.origin &&
+      /^\/comment\/\d+\/?$/.test(new URL(write).pathname)
+    ) {
+      page.write = write;
       hide(commentActions);
     }
   }

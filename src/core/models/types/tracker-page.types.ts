@@ -1,5 +1,7 @@
+import type { BbExample } from "@/core/models/types/bb-example.types";
 import type { CategoryDefinition } from "@/core/models/types/category-definition.types";
 import type { CommentEntry } from "@/core/models/types/comment-entry.types";
+import type { CommentForm } from "@/core/models/types/comment-form.types";
 import type { ReleaseDetails } from "@/core/models/types/release-details.types";
 import type { ResultPagination } from "@/core/models/types/result-pagination.types";
 import type { ReleaseRow } from "@/core/models/types/release-row.types";
@@ -40,6 +42,8 @@ export type TrackerPage = {
     method: string;
   }[];
   contact?: string[];
+  composer?: CommentForm;
+  examples?: BbExample[];
   info?: ReleaseDetails;
   messages?: CommentEntry[];
   write?: string;

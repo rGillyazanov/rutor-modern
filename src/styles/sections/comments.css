@@ -1,7 +1,18 @@
+.bb-examples[data-slot="item-group"],
 .messages [data-slot="item-group"] {
   gap: 0;
 }
 
+.bb-examples [data-slot="item"] {
+  border: none;
+  padding-block: 10px;
+}
+.bb-examples [data-slot="item"] + [data-slot="item"] {
+  border-top: 1px solid var(--border);
+}
+.popup .later-list [data-slot="item"] {
+  flex-shrink: 0;
+}
 .message[data-slot="item"] {
   display: flex;
   align-items: flex-start;

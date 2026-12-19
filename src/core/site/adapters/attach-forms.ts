@@ -1,10 +1,17 @@
 import type { TrackerPage } from "@/core/models/types/tracker-page.types";
+import { readCommentForm } from "@/core/site/services/read-comment-form";
 import { readText } from "@/core/site/services/read-text";
 import type { DomBridge } from "@/core/site/types/dom-bridge.types";
 
 export function attachForms(page: TrackerPage, bridge: DomBridge): void {
   const { content } = page;
   const { hide } = bridge;
+  page.composer = readCommentForm(page);
+  if (page.composer) {
+    hide(content);
+    return;
+  }
+
   const login = content.querySelector(
     ':scope>table:has(form[action*="users.php?login"])'
   );

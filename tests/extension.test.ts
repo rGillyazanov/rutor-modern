@@ -87,6 +87,8 @@ const pageArrows = "<p><b>&lt;&lt; Предв.</b> <b>След. &gt;&gt;</b></p>
 const emptyListing =
   '<div id="index"><table><tr><td>Добавлен</td><td>Название</td><td>Размер</td><td>Пиры</td></tr></table></div>';
 const pages: Record<string, string> = {
+  "/bb.php":
+    '<table><tr><td>Код</td><td>Вид</td></tr><tr><td>[b]текст[/b]</td><td><b>текст</b></td></tr><tr><td>[u][b][i]все[/i][/b][/u]</td><td><b>все</b></td></tr><tr><td>:yes:</td><td><img src="//cdnbunny.org/t/smilies/yes.gif"></td></tr><tr><td>;-)</td><td>;-)</td></tr></table>',
   "/profile.php": profile,
   "/bookmarks.php": emptyListing + "<p>Примечание: не более 100 закладок</p>",
   "/b.php": pageArrows + emptyListing + pageArrows,
@@ -141,6 +143,7 @@ beforeAll(async () => {
     .filter({ hasText: "Rutor Modern" })
     .getAttribute("id", { timeout: 10000 });
   popupURL = "chrome-extension://" + id + "/popup.html";
+  await ctx.route("https://cdnbunny.org/t/smilies/**", (r) => r.abort());
   await ctx.route("https://rutor.info/**", async (r) => {
     const pathname = new URL(r.request().url()).pathname;
     if (pathname.startsWith("/images/")) {
@@ -165,7 +168,12 @@ beforeAll(async () => {
       return r.fulfill({
         body: r.request().postData()?.includes("torrent_id=1") ? "3" : "0",
       });
-    if (!r.request().isNavigationRequest()) return r.abort();
+    if (
+      !r.request().isNavigationRequest() &&
+      pathname !== "/bb.php" &&
+      !pathname.startsWith("/comment/")
+    )
+      return r.abort();
     return r.fulfill({
       contentType: "text/html; charset=utf-8",
       body:
@@ -658,9 +666,13 @@ it("persists later marks across pages, updates open tabs and merges a profile ba
   popup.setDefaultTimeout(3000);
   try {
     await popup.goto(popupURL);
+    const later = popup.getByRole("tab", { name: /Скачать позже/ });
+    const settings = popup.getByRole("tab", { name: "Настройки" });
+    await later.click();
     await popup
       .locator('.later-list a[href="https://rutor.info/torrent/1"]')
       .waitFor();
+    await settings.click();
     const download = popup.waitForEvent("download");
     await popup.getByText("Экспорт", { exact: true }).click();
     const saved = await download;
@@ -678,7 +690,9 @@ it("persists later marks across pages, updates open tabs and merges a profile ba
       { id: "1", title: expect.any(String), savedAt: expect.any(Number) },
     ]);
     await list.locator("[data-later=true]").click();
+    await later.click();
     await popup.getByText("Список пуст").waitFor();
+    await settings.click();
     const picker = popup.waitForEvent("filechooser");
     await popup.getByText("Импорт", { exact: true }).click();
     await (
@@ -695,7 +709,9 @@ it("persists later marks across pages, updates open tabs and merges a profile ba
     await list.getByText("Список пуст").waitFor();
     await go("/torrent/1");
     await pg.locator(".related [data-later=false]").click();
+    await later.click();
     await popup.locator('.later-list a[href$="/4"]').waitFor();
+    await settings.click();
     await go("/profile.php", 320);
     await popup.getByText("Тёмная тема").click();
     await pg.locator("html[data-rm=dark]").waitFor();
@@ -718,6 +734,212 @@ it("persists later marks across pages, updates open tabs and merges a profile ba
     await popup.close();
   }
 }, 25000);
+
+it("scrolls saved releases within the popup and keeps tabs and footer visible", async () => {
+  const popup = await ctx.newPage();
+  popup.setDefaultTimeout(4000);
+  try {
+    await popup.goto(popupURL);
+    await popup.getByText("Импорт", { exact: true }).waitFor();
+    await popup.evaluate(async () => {
+      const items = Array.from({ length: 34 }, (_, index) => ({
+        id: String(index + 500),
+        title: "Длинное название для проверки прокрутки " + index,
+        savedAt: Date.now() + index,
+      }));
+      await chrome.storage.local.set(
+        Object.fromEntries(items.map((item) => ["later:" + item.id, item]))
+      );
+    });
+    await popup.getByRole("tab", { name: /Скачать позже.*34/ }).click();
+    const pane = popup.locator(".later-list [data-slot=card-content]");
+    const footer = popup.getByText("Открыть Rutor");
+    const position = await footer.boundingBox();
+    await popup.getByText("Показать ещё").click();
+    expect(await pane.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
+    expect(await pane.locator("a").count()).toBe(34);
+    expect(await footer.boundingBox()).toEqual(position);
+    expect(
+      await popup
+        .locator(".popup")
+        .evaluate((node) => node.scrollWidth <= node.clientWidth)
+    ).toBe(true);
+  } finally {
+    await popup.evaluate(() =>
+      chrome.storage.local.remove(
+        Array.from({ length: 34 }, (_, i) => "later:" + (500 + i))
+      )
+    );
+    await popup.close();
+  }
+});
+
+it("searches BBCode samples and copies markup and smiley codes", async () => {
+  await ctx.grantPermissions(["clipboard-write"], {
+    origin: "https://rutor.info",
+  });
+  try {
+    await go("/bb.php", 320);
+    await btn("Копировать Жирный текст").click();
+    await pg
+      .getByText("Код скопирован", { exact: true })
+      .waitFor({ state: "attached" });
+    const search = pg.getByLabel("Поиск по справочнику");
+    await search.fill("несуществующий");
+    await btn("Сбросить фильтры").click();
+    await pg.getByRole("tab", { name: /Смайлики/ }).click();
+    await search.fill("yes");
+    await btn("Копировать :yes:").click();
+    await fits();
+    await ctx.clearPermissions();
+    await ctx.grantPermissions([], { origin: "https://rutor.info" });
+    await go("/bb.php");
+    await btn("Копировать Жирный текст").click();
+    await pg.getByText(/Не удалось скопировать/).waitFor();
+  } finally {
+    await ctx.clearPermissions();
+  }
+});
+
+const editorForm = (id: number) =>
+  '<table><form action="/comment/' +
+  id +
+  '/" method="post" id="form1" onsubmit="return false"><tr><td><input type="hidden" name="token" value="keep"><textarea name="text" id="textarea1" maxlength="100"></textarea></td></tr><tr><td>' +
+  Array.from(
+    { length: 11 },
+    (_, score) =>
+      '<input type="radio" name="vote" value="' +
+      score +
+      '" ' +
+      (score ? "" : "checked") +
+      ">"
+  ).join("") +
+  '</td></tr><tr><td><input type="submit" value="Комментировать"></td></tr></form></table>';
+
+it("edits BBCode with Lexical and sends only the validated text and chosen vote through the site form", async () => {
+  pages["/torrent/78"] =
+    detail + '<div id="cem"><a href="/comment/78">Написать</a></div>';
+  pages["/comment/78"] = editorForm(78);
+  await go("/torrent/78", 375);
+  await btn("Написать комментарий").click();
+  const input = pg.locator("#comment-text");
+  await input.waitFor();
+  expect(await input.getAttribute("data-lexical-editor")).toBe("true");
+  expect(pg.url()).toContain("/torrent/78");
+  expect(await btn("Отправить").isDisabled()).toBe(true);
+  await input.click();
+  await pg.keyboard.insertText("Текст");
+  await pg.keyboard.press("Control+a");
+  await btn("Жирный").click();
+  await expect.poll(() => input.innerText()).toBe("[b]Текст[/b]");
+  await btn("Цвет текста").click();
+  await pg.getByText("Синий", { exact: true }).click();
+  await expect
+    .poll(() => input.innerText())
+    .toBe("[b][color=blue]Текст[/color][/b]");
+  await input.focus();
+  await pg.keyboard.press("Control+a");
+  await pg.keyboard.insertText("аб");
+  await pg.keyboard.press("ArrowLeft");
+  const guide = "https://rutor.info/bb.php";
+  await pg.route(guide, (r) => r.fulfill({ status: 503 }));
+  await btn("Смайлики").click();
+  await btn("Загрузить смайлики снова").waitFor();
+  await pg.unroute(guide);
+  await btn("Загрузить смайлики снова").click();
+  const search = pg.getByLabel("Найти смайлик");
+  await search.fill("unknown");
+  await pg.getByText("Нет совпадений").waitFor();
+  await search.fill("yes");
+  await btn("Вставить :yes:").click();
+  await expect.poll(() => input.innerText()).toBe("а:yes:б");
+  await input.click();
+  await pg.keyboard.press("Control+a");
+  await pg.keyboard.insertText("Спасибо!");
+  await btn("8").click();
+  await btn("Без оценки").click();
+  await btn("10").click();
+  expect(await btn("10").getAttribute("aria-pressed")).toBe("true");
+  await fits();
+  const filter = "https://rutor.info/filter.php";
+  const checked: string[] = [];
+  await pg.route(filter, (route) => {
+    checked.push(new URLSearchParams(route.request().postData()).get("ajax"));
+    return route.fulfill({
+      body: checked.length === 1 ? "0" : "1",
+      contentType: "text/plain",
+    });
+  });
+  try {
+    await btn("Отправить").click();
+    await pg.getByText(/Rutor отклонил текст/).waitFor();
+    expect(await input.innerText()).toBe("Спасибо!");
+    const submitted = pg.waitForRequest(
+      (request) =>
+        request.url().endsWith("/comment/78/") && request.method() === "POST"
+    );
+    await btn("Отправить").click();
+    const request = await submitted;
+    expect(checked).toEqual(["Спасибо!", "Спасибо!"]);
+    expect(Object.fromEntries(new URLSearchParams(request.postData()))).toEqual(
+      { text: "Спасибо!", vote: "10", token: "keep" }
+    );
+    await pg.waitForURL("https://rutor.info/comment/78/");
+  } finally {
+    await pg.unroute(filter);
+  }
+}, 20000);
+
+it("preserves the direct editor on a narrow phone and recovers from filter failures", async () => {
+  pages["/comment/79"] = editorForm(79).replace(
+    "</textarea>",
+    "Черновик</textarea>"
+  );
+  await go("/comment/79", 320);
+  await btn("Список").click();
+  const input = pg.locator("#comment-text");
+  await expect.poll(() => input.innerText()).toContain("[ul][*]");
+  await input.click();
+  await pg.keyboard.press("Control+a");
+  await pg.keyboard.insertText("я".repeat(101));
+  await pg.getByText(/Сократите комментарий/).waitFor();
+  await pg.keyboard.press("Control+a");
+  await pg.keyboard.insertText("Тест");
+  await fits();
+  const filter = "https://rutor.info/filter.php";
+  await pg.route(filter, (r) => r.fulfill({ status: 503 }));
+  try {
+    await btn("Отправить").click();
+    await pg.getByText(/Не удалось проверить/).waitFor();
+    expect(await input.innerText()).toBe("Тест");
+  } finally {
+    await pg.unroute(filter);
+  }
+});
+
+it("offers retry and login without linking to a separate comment editor", async () => {
+  pages["/torrent/80"] =
+    detail + '<div id="cem"><a href="/comment/80">Написать</a></div>';
+  const url = "https://rutor.info/comment/80";
+  await pg.route(url, (r) => r.fulfill({ status: 503 }));
+  await go("/torrent/80");
+  await btn("Написать комментарий").click();
+  await btn("Повторить загрузку формы").waitFor();
+  await pg.unroute(url);
+  pages["/comment/80"] = login;
+  await btn("Повторить загрузку формы").click();
+  await pg.getByText("Войти, чтобы комментировать").waitFor();
+  pages["/comment/80"] = editorForm(80).replace(
+    "</form>",
+    '<tr><td><input name="captcha"></td></tr></form>'
+  );
+  await go("/torrent/80");
+  await btn("Написать комментарий").click();
+  await pg
+    .getByText("Для этой раздачи форма комментария недоступна.")
+    .waitFor();
+  expect(await pg.locator('.discussion a[href*="/comment/"]').count()).toBe(0);
+});
 
 it("supports theme, popup settings and popup disable/restore", async () => {
   await go("/");
@@ -927,9 +1149,12 @@ it("reserves the poster size during loading and opens full screen", async () => 
   const placeholder = pg.locator(".poster-placeholder");
   await placeholder.waitFor();
   const start = await pg.locator(".poster").boundingBox();
-  expect(start.y).toBe(
-    (await pg.locator(".release > [data-slot=card]").first().boundingBox()).y
-  );
+  const card = await pg
+    .locator(".release > [data-slot=card]")
+    .first()
+    .boundingBox();
+  expect(start.y - card.y).toBeGreaterThan(0);
+  expect(start.y - card.y).toBeCloseTo(start.x - card.x, 1);
   await pg.locator(".poster-ready").waitFor();
   expect(
     await pg.locator(".poster-ready img").getAttribute("fetchpriority")

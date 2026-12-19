@@ -21,19 +21,29 @@ export function LaterList(): JSX.Element {
   const [limit, setLimit] = useState(30);
   return (
     <Card
-      className="later-list min-w-0 gap-2"
+      className={
+        isPopup ? "later-list gap-0 py-0 ring-0" : "later-list min-w-0 gap-2"
+      }
       size="sm"
     >
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <ClockPlus className="size-4 text-muted-foreground" />
-          <h2>Скачать позже</h2>
-          <Badge variant="secondary">{items.length}</Badge>
-        </CardTitle>
-      </CardHeader>
-      <Separator />
+      {!isPopup && (
+        <>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <ClockPlus className="size-4 text-muted-foreground" />
+              <h2>Скачать позже</h2>
+              <Badge variant="secondary">{items.length}</Badge>
+            </CardTitle>
+          </CardHeader>
+          <Separator />
+        </>
+      )}
       <CardContent
-        className={isPopup ? "max-h-36 overflow-y-auto px-1" : "px-1.5"}
+        className={
+          isPopup
+            ? "flex h-64 [scrollbar-width:thin] flex-col divide-y overflow-y-auto overscroll-contain px-0"
+            : "px-1.5"
+        }
       >
         {items.length === 0 ? (
           <Empty className="p-2">

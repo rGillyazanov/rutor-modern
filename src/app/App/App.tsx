@@ -9,7 +9,9 @@ import { AppSidebar } from "@/app/layouts/AppSidebar";
 import { Footer } from "@/app/layouts/Footer";
 import { Header } from "@/app/layouts/Header";
 import { savePreferences } from "@/core/preferences/save-preferences";
+import { settingsStore } from "@/core/preferences/settings-store";
 import { Fade } from "@/shared/components/Fade";
+import { Alert, AlertDescription } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
 import { SidebarInset, SidebarProvider } from "@/shared/ui/sidebar";
 
@@ -77,6 +79,15 @@ export function App({ preferences, host, page }: AppProps): JSX.Element {
               />
             )}
           </Fade>
+          {settingsStore.temporary && (
+            <Alert>
+              <AlertDescription>
+                Расширение обновилось. Настройки действуют только в этой
+                вкладке. Чтобы снова сохранять их, обновите страницу после
+                завершения работы.
+              </AlertDescription>
+            </Alert>
+          )}
           <PageContent
             page={page}
             view={preferences.view}

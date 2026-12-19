@@ -1,6 +1,7 @@
 import { MessageSquare } from "lucide-react";
-import type { JSX } from "react";
+import { useRef, type JSX } from "react";
 
+import { InlineComment } from "@/features/release/components/CommentEditor/InlineComment";
 import { CommentThread } from "@/features/release/components/Comments/components/CommentThread";
 import type { CommentsProps } from "@/features/release/components/Comments/types/comments-props.types";
 import { EmptyState } from "@/shared/components/EmptyState";
@@ -11,6 +12,7 @@ import { ItemGroup } from "@/shared/ui/item";
 
 export function Comments({ page }: CommentsProps): JSX.Element {
   const messages = page.messages;
+  const form = useRef<HTMLDivElement>(null);
 
   return (
     <section className="discussion">
@@ -24,8 +26,18 @@ export function Comments({ page }: CommentsProps): JSX.Element {
         )}
         {page.write && (
           <Button
-            nativeButton={false}
-            render={<a href={page.write} />}
+            onClick={() => {
+              const target = form.current;
+              target.scrollIntoView({
+                block: "start",
+                behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+                  ? "instant"
+                  : "smooth",
+              });
+              (
+                target.querySelector<HTMLElement>("#comment-text") ?? target
+              ).focus({ preventScroll: true });
+            }}
             variant="outline"
           >
             <MessageSquare data-icon="inline-start" />
@@ -33,12 +45,14 @@ export function Comments({ page }: CommentsProps): JSX.Element {
           </Button>
         )}
       </div>
-      {!messages.length ? (
+      {!messages.length && page.write ? (
+        <p className="text-sm text-muted-foreground">
+          Комментариев пока нет. Начните обсуждение.
+        </p>
+      ) : !messages.length ? (
         <EmptyState
           title="Комментариев пока нет"
-          note={
-            page.write ? "Вы можете начать обсуждение." : "Загляните позже."
-          }
+          note="Загляните позже."
         />
       ) : (
         <Card className="messages">
@@ -51,6 +65,15 @@ export function Comments({ page }: CommentsProps): JSX.Element {
             </ItemGroup>
           </CardContent>
         </Card>
+      )}
+      {page.write && (
+        <div
+          ref={form}
+          tabIndex={-1}
+          className="scroll-mt-20 outline-none"
+        >
+          <InlineComment url={page.write} />
+        </div>
       )}
     </section>
   );

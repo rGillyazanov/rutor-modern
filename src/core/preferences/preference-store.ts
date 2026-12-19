@@ -5,6 +5,12 @@ import type { StorageChanges } from "@/core/preferences/types/storage-changes.ty
 
 export class PreferenceStore {
   private values: Preferences = { ...defaultPreferences };
+  private refresh?: () => void;
+  private disconnected = false;
+
+  get temporary(): boolean {
+    return this.disconnected;
+  }
 
   get current(): Readonly<Preferences> {
     return this.values;
@@ -57,6 +63,7 @@ export class PreferenceStore {
   }
 
   watch(render: () => void): void {
+    this.refresh = render;
     chrome.storage.onChanged.addListener((changes: StorageChanges, area) => {
       if (area !== "local") {
         return;
@@ -74,10 +81,22 @@ export class PreferenceStore {
   }
 
   async save(patch: Partial<Preferences>): Promise<void> {
-    try {
-      await chrome.storage.local.set(patch);
-    } catch (error) {
-      console.warn("Rutor Modern: настройки не сохранены", error);
+    if (!this.disconnected) {
+      try {
+        await chrome.storage.local.set(patch);
+        return;
+      } catch (error) {
+        if (!/Extension context invalidated/i.test(String(error))) {
+          console.warn("Rutor Modern: настройки не сохранены", error);
+          return;
+        }
+        this.disconnected = true;
+      }
     }
+
+    // Existing tabs keep a live UI after Chrome unloads the old extension.
+    // Preserve unsent edits and apply changes in memory until the next navigation.
+    this.apply(patch);
+    this.refresh?.();
   }
 }

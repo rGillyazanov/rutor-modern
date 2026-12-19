@@ -3,6 +3,10 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 const dependencies = [
   "@fontsource-variable/inter",
   "react",
+  "lexical",
+  ...readdirSync("node_modules/@lexical")
+    .sort()
+    .map((name) => "@lexical/" + name),
   "react-dom",
   "scheduler",
   "class-variance-authority",

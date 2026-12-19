@@ -11,6 +11,7 @@
 
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178c6?logo=typescript&logoColor=white)
 ![React](https://img.shields.io/badge/React-20232a?logo=react)
+![Lexical](https://img.shields.io/badge/Lexical-242424)
 ![shadcn/ui](https://img.shields.io/badge/shadcn%2Fui-18181b?logo=shadcnui)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-0f172a?logo=tailwindcss)
 ![TanStack Query и Virtual](https://img.shields.io/badge/TanStack-Query_·_Virtual-c2410c)
@@ -47,24 +48,6 @@
 
 Список хранится в текущем профиле Chrome и общий для всех аккаунтов Rutor в нём. Чтобы перенести его вместе с настройками, в меню расширения нажмите «Экспорт». В другом браузере выберите «Импорт», откройте JSON и нажмите «Применить». Настройки заменятся, а списки объединятся без дублей. JSON содержит названия, номера раздач и время добавления. Пароли, cookies и закладки сайта в него не входят.
 
-## Снимки экрана
-
-| Поиск                                                 | Категории                                        |
-| ----------------------------------------------------- | ------------------------------------------------ |
-| ![Расширенный поиск](screenshots/search.png)          | ![Каталог](screenshots/categories.png)           |
-| **Сведения о раздаче**                                | **Комментарии**                                  |
-| ![Сводка и связанные раздачи](screenshots/detail.png) | ![Обсуждение](screenshots/comments.png)          |
-| **Фильтры**                                           | **Карточки**                                     |
-| ![Фильтрация](screenshots/filters.png)                | ![Карточки в тёмной теме](screenshots/cards.png) |
-| **Вход**                                              | **Регистрация**                                  |
-| ![Вход](screenshots/login.png)                        | ![Регистрация](screenshots/signup.png)           |
-
-![Новости трекера](screenshots/news.png)
-
-![MediaInfo с разбивкой по разделам](screenshots/mediainfo.png)
-
-![Список в тёмной теме](screenshots/night.png)
-
 ## Разрешения
 
 Скрипты расширения работают на `rutor.info` и `www.rutor.info`. Настройки сохраняются в `chrome.storage.local`. Формы входа и регистрации отправляются непосредственно на сайт. Расширение не сохраняет пароли. Запросы списка файлов и закладок идут на тот же домен. Собственной аналитики нет.
@@ -88,7 +71,7 @@ npm run check
 
 Переменная `CHROME_FOR_TESTING` позволяет указать путь к установленному Chrome for Testing. Vitest проверяет обработку страниц, фильтры, клавиатуру, переходы, адаптивность, формы и состояния запросов в Chromium с установленным расширением. Для браузерных тестов используются локальные ответы. Реальные учётные данные не нужны.
 
-Интерфейс собран на React, [shadcn/ui](https://ui.shadcn.com/docs/components) (Base Nova, блоки sidebar-08, login-01 и signup-01), [Typeset](https://ui.shadcn.com/typeset), Motion, TanStack Query и Virtual. Стили изолированы в Shadow DOM. Описания и сообщения сохраняют исходную разметку и обработчики сайта. Неизвестные форматы страниц могут сохранять старое оформление.
+Интерфейс собран на React, [shadcn/ui](https://ui.shadcn.com/docs/components) (Base Nova, блоки sidebar-08, login-01 и signup-01), [Typeset](https://ui.shadcn.com/typeset), Motion, [Lexical](https://lexical.dev/), TanStack Query и Virtual. Стили изолированы в Shadow DOM. Описания и сообщения сохраняют исходную разметку и обработчики сайта. Неизвестные форматы страниц могут сохранять старое оформление.
 
 ### Где искать код
 
@@ -108,15 +91,3 @@ npm run check
 В каждом прикладном модуле один именованный экспорт. Для компонента используйте папку с его именем, например [ReleaseFacts](src/features/release/components/ReleaseFacts). В ней лежат `ReleaseFacts.tsx`, `types/release-facts-props.types.ts` и `index.ts` с именованным реэкспортом. Компоненты shadcn сохраняют исходную структуру для обновления через CLI.
 
 Путь `@/` ведёт в `src/`. Импортируйте типы через `import type`. Приложение обращается к фичам через их `index.ts`. Фичи не импортируют друг друга. Для проверки границ модулей и циклов в импортах запустите `npm run check:source`.
-
-## Автоматический выпуск
-
-[GitHub Actions](https://github.com/rGillyazanov/rutor-modern/actions/workflows/release.yml) проверяет изменения в `main`, pull request и теги версий. Кнопка **Run workflow** запускает проверку без публикации. После `npm run check` команда `node scripts/package.mts` собирает ZIP и повторяет тесты Vitest на распакованном архиве.
-
-1. Один раз добавьте ключ VirusTotal в [секреты Actions](https://github.com/rGillyazanov/rutor-modern/settings/secrets/actions/new) под именем `VT_API_KEY`.
-2. Обновите версию в `package.json`, `package-lock.json` и `src/static/manifest.json`. Добавьте в `CHANGELOG.md` раздел `## X.Y.Z` с изменениями на русском. Отправьте коммит в `main`.
-3. Создайте и отправьте тег этой версии командами `git tag vX.Y.Z` и `git push origin vX.Y.Z`.
-
-Только отправка тега запускает публичную проверку ZIP в VirusTotal. Без ключа, при ошибке, неполном отчёте или срабатывании антивируса публикация останавливается. После устранения причины выберите **Re-run failed jobs** в GitHub Actions.
-
-GitHub Releases получает проверенный архив, список изменений, SHA-256 и ссылку на отчёт. Для последней версии бот обновляет бейджи и ссылку в README. Повторный запуск не заменяет опубликованный архив.

@@ -93,6 +93,29 @@ it("filters settings, skips redundant updates and reports failed writes", async 
   await store.save({ theme: "dark" });
   expect(warn).toHaveBeenCalledOnce();
 });
+it("keeps stale tabs usable without reloading drafts or retrying invalidated storage", async () => {
+  const { PreferenceStore } =
+    await import("@/core/preferences/preference-store");
+  const store = new PreferenceStore();
+  const set = vi
+    .fn()
+    .mockRejectedValue(Error("Extension context invalidated."));
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  vi.stubGlobal("chrome", {
+    storage: { local: { set }, onChanged: { addListener: vi.fn() } },
+  });
+  const update = vi.fn();
+  store.watch(update);
+  expect(store.temporary).toBe(false);
+  await store.save({ theme: "dark" });
+  await store.save({ sidebar: false });
+  expect(store.temporary).toBe(true);
+  expect(store.current).toMatchObject({ theme: "dark", sidebar: false });
+  expect(set).toHaveBeenCalledOnce();
+  expect(update).toHaveBeenCalledTimes(2);
+  expect(warn).not.toHaveBeenCalled();
+});
+
 it("yields while parsing long tables, also on Chrome without scheduler.yield", async () => {
   const { collectPage: collect } =
     await import("@/core/site/services/collect-page");

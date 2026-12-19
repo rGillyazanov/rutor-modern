@@ -11,7 +11,12 @@ import {
 } from "@/features/account";
 import { AdvancedSearch, Directory, SearchResults } from "@/features/catalog";
 import { ContactPage } from "@/features/contact";
-import { Comments, ReleaseOverview } from "@/features/release";
+import {
+  BbGuide,
+  CommentEditor,
+  Comments,
+  ReleaseOverview,
+} from "@/features/release";
 import { EmptyState } from "@/shared/components/EmptyState";
 import { Button } from "@/shared/ui/button";
 import {
@@ -25,6 +30,8 @@ export const PageContent = memo(function PageContent({
   view,
   compact,
 }: PageContentProps): JSX.Element {
+  if (page.examples) return <BbGuide examples={page.examples} />;
+  if (page.composer) return <CommentEditor model={page.composer} />;
   if (page.profile) return <ProfilePage profile={page.profile} />;
 
   if (page.section) {

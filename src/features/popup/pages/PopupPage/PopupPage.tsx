@@ -1,13 +1,17 @@
 import { ExternalLink } from "lucide-react";
-import type { JSX } from "react";
+import { useSyncExternalStore, type JSX } from "react";
 
 import { LaterList } from "@/core/later/components/LaterList";
+import { laterStore } from "@/core/later/later-store";
 import { AppearanceOptions } from "@/features/popup/components/AppearanceOptions";
 import { ProfileTransfer } from "@/features/popup/components/ProfileTransfer";
 import type { PopupPageProps } from "@/features/popup/pages/PopupPage/types/popup-page-props.types";
 import { logoUrl } from "@/shared/contents/logo-url";
 import { Avatar, AvatarFallback, AvatarImage } from "@/shared/ui/avatar";
 import { Button } from "@/shared/ui/button";
+import { Badge } from "@/shared/ui/badge";
+import { Separator } from "@/shared/ui/separator";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/shared/ui/tabs";
 import {
   Card,
   CardContent,
@@ -17,6 +21,10 @@ import {
 } from "@/shared/ui/card";
 
 export function PopupPage({ preferences }: PopupPageProps): JSX.Element {
+  const count = useSyncExternalStore(
+    laterStore.subscribe,
+    () => laterStore.getItems().length
+  );
   return (
     <Card className="popup">
       <CardHeader>
@@ -28,10 +36,32 @@ export function PopupPage({ preferences }: PopupPageProps): JSX.Element {
           Rutor Modern
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <AppearanceOptions preferences={preferences} />
-        <LaterList />
-        <ProfileTransfer preferences={preferences} />
+      <CardContent>
+        <Tabs
+          defaultValue="settings"
+          className="gap-4"
+        >
+          <TabsList className="w-full">
+            <TabsTrigger value="settings">Настройки</TabsTrigger>
+            <TabsTrigger value="later">
+              Скачать позже<Badge variant="secondary">{count}</Badge>
+            </TabsTrigger>
+          </TabsList>
+          <TabsContent
+            value="settings"
+            className="flex min-h-64 flex-col gap-4"
+          >
+            <AppearanceOptions preferences={preferences} />
+            <Separator />
+            <ProfileTransfer preferences={preferences} />
+          </TabsContent>
+          <TabsContent
+            value="later"
+            keepMounted
+          >
+            <LaterList />
+          </TabsContent>
+        </Tabs>
       </CardContent>
       <CardFooter>
         <Button

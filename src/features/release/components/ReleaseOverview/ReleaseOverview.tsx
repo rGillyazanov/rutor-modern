@@ -34,7 +34,7 @@ export function ReleaseOverview({
         />
         <h1>{title}</h1>
       </div>
-      <Card className={info.poster ? "overflow-clip pt-0" : undefined}>
+      <Card className={info.poster ? "overflow-clip" : undefined}>
         <CardContent>
           {info.guide ? (
             <TrackerGuide groups={info.guide} />
