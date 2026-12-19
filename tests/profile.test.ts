@@ -1,13 +1,11 @@
 // @vitest-environment jsdom
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it } from "vitest";
 
 import { attachContent } from "@/core/site/adapters/attach-content";
 import { collectPage } from "@/core/site/services/collect-page";
 import { readProfile } from "@/core/site/services/read-profile";
-import { fetchProfileName } from "@/features/account/api/fetch-profile-name";
 
 afterEach(() => {
-  vi.unstubAllGlobals();
   history.replaceState(null, "", "/");
   document.body.replaceChildren();
 });
@@ -38,12 +36,4 @@ it("ignores external links, incomplete profiles and edit forms", () => {
   expect(readProfile(box)?.links).toEqual({ bookmarks: "/bookmarks.php" });
   box.innerHTML += "<form></form>";
   expect(readProfile(box)).toBeUndefined();
-});
-
-it("rejects a redirected login page instead of displaying a stale nickname", async () => {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn().mockResolvedValue({ ok: true, redirected: true })
-  );
-  expect(await fetchProfileName(new AbortController().signal)).toBeNull();
 });

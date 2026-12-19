@@ -1,5 +1,4 @@
-[data-slot="sidebar-content"] [data-slot="sidebar-menu-button"],
-[data-slot="sidebar-footer"] [data-slot="sidebar-menu-button"] {
+[data-slot="sidebar-content"] [data-slot="sidebar-menu-button"] {
   font-size: 13px;
   line-height: 18px;
 }

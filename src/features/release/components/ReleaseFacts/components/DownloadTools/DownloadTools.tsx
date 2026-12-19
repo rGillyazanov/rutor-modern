@@ -2,7 +2,6 @@ import { Ellipsis } from "lucide-react";
 import { useState } from "react";
 import type { JSX } from "react";
 
-import { DownloadLinks } from "@/features/release/components/DownloadLinks";
 import type { DownloadToolsProps } from "@/features/release/components/ReleaseFacts/components/DownloadTools/types/download-tools-props.types";
 import { Hint } from "@/shared/components/Hint";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
@@ -24,7 +23,6 @@ export function DownloadTools({
 
   return (
     <CardFooter className="flex-wrap gap-2 max-sm:gap-x-1">
-      <DownloadLinks info={info} />
       {children}
       {info.extras.length > 0 && (
         <DropdownMenu modal={false}>

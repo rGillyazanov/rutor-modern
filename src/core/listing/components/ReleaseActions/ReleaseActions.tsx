@@ -1,6 +1,7 @@
 import { Download, Magnet } from "lucide-react";
 import type { JSX } from "react";
 
+import { LaterButton } from "@/core/later/components/LaterButton";
 import type { ReleaseActionsProps } from "@/core/listing/components/ReleaseActions/types/release-actions-props.types";
 import { Hint } from "@/shared/components/Hint";
 import { Button } from "@/shared/ui/button";
@@ -8,6 +9,10 @@ import { Button } from "@/shared/ui/button";
 export function ReleaseActions({ release }: ReleaseActionsProps): JSX.Element {
   return (
     <div className="flex items-center justify-end gap-1">
+      <LaterButton
+        href={release.url}
+        title={release.name}
+      />
       {release.magnet && (
         <Hint label="Открыть magnet-ссылку">
           <Button

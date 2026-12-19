@@ -50,10 +50,7 @@ export function App({ preferences, host, page }: AppProps): JSX.Element {
       >
         К содержимому
       </Button>
-      <AppSidebar
-        page={page}
-        isSignedIn={isSignedIn || !!page.profile}
-      />
+      <AppSidebar page={page} />
       <SidebarInset className="min-w-0">
         <Header
           page={page}

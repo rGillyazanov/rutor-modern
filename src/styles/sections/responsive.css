@@ -101,8 +101,15 @@
 @container header (max-width: 35rem) {
   .page-bar > [data-slot="separator"],
   .page-bar .quick kbd,
-  .page-bar > div:last-child > a {
+  .page-bar a[href="/upload.php"],
+  .page-bar .account-link span {
     display: none;
+  }
+
+  .page-bar .account-link {
+    width: 2rem;
+    margin-inline-start: 0;
+    padding-inline: 0;
   }
 
   .quick {

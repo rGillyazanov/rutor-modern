@@ -1,3 +1,4 @@
+import { laterStore } from "@/core/later/later-store";
 import { defaultPreferences } from "@/core/preferences/default-preferences";
 import type { Preferences } from "@/core/preferences/types/preferences.types";
 import type { StorageChanges } from "@/core/preferences/types/storage-changes.types";
@@ -50,7 +51,9 @@ export class PreferenceStore {
   }
 
   async load(): Promise<void> {
-    this.apply(await chrome.storage.local.get(defaultPreferences));
+    const stored = await chrome.storage.local.get(null);
+    this.apply(stored);
+    laterStore.apply(stored);
   }
 
   watch(render: () => void): void {
@@ -63,6 +66,7 @@ export class PreferenceStore {
         Object.entries(changes).map(([key, change]) => [key, change.newValue])
       );
 
+      laterStore.apply(patch);
       if (this.apply(patch)) {
         render();
       }

@@ -1,6 +1,6 @@
 .release-heading {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 5px 12px;
 }
@@ -13,22 +13,16 @@
 }
 
 .release-heading .download-links {
-  grid-column: 2;
   flex-wrap: nowrap;
+  align-self: start;
 }
 
-@media (max-width: 36rem) {
-  .release-heading > a {
-    grid-column: 1;
-  }
+.release-heading .download-links:empty {
+  display: none;
+}
 
-  .release-heading:has(> a) .download-links {
-    grid-row: 1;
-  }
-
-  .release-heading:has(> a) h1 {
-    grid-column: 1 / -1;
-  }
+.release-heading .download-links:empty + h1 {
+  grid-column: 1/-1;
 }
 
 .release-heading h1 {
@@ -51,7 +45,24 @@
   max-width: 75ch;
 }
 
+.facts [data-slot="card-content"] {
+  container-type: inline-size;
+}
+
+.facts-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.facts-row .download-links {
+  flex-shrink: 0;
+  align-items: center;
+}
+
 .facts .summary {
+  flex: 1;
+  min-width: 0;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
   gap: 14px;
@@ -104,9 +115,20 @@
   container-type: inline-size;
 }
 
-@container (max-width: 32rem) {
-  .facts .download-links {
-    width: 100%;
+@container (min-width:42rem) and (max-width:54rem) {
+  .facts .summary {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5rem), 1fr));
+  }
+}
+@container (max-width: 42rem) {
+  .facts-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .facts .summary {
+    flex: auto;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
@@ -116,7 +138,7 @@
   }
 }
 
-@media (max-width: 30rem) {
+@container (max-width: 37rem) {
   .facts .summary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

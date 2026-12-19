@@ -2,7 +2,6 @@ import { CircleHelp, Plus } from "lucide-react";
 import React from "react";
 import type { JSX } from "react";
 
-import { AccountMenu } from "@/app/layouts/AppSidebar/components/AccountMenu";
 import { CategoryMenu } from "@/app/layouts/AppSidebar/components/CategoryMenu";
 import { navigationLinks } from "@/app/layouts/AppSidebar/contents/navigation-links";
 import type { AppSidebarProps } from "@/app/layouts/AppSidebar/types/app-sidebar-props.types";
@@ -23,7 +22,7 @@ import {
   useSidebar,
 } from "@/shared/ui/sidebar";
 
-export function AppSidebar({ page, isSignedIn }: AppSidebarProps): JSX.Element {
+export function AppSidebar({ page }: AppSidebarProps): JSX.Element {
   const { path, category } = page;
   const { isMobile } = useSidebar();
 
@@ -118,11 +117,6 @@ export function AppSidebar({ page, isSignedIn }: AppSidebarProps): JSX.Element {
           </SidebarMenu>
         </SidebarGroup>
       </SidebarContent>
-      <AccountMenu
-        nickname={page.profile?.name}
-        isSignedIn={isSignedIn}
-        isMobile={isMobile}
-      />
     </Sidebar>
   );
 }

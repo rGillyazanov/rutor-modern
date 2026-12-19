@@ -7,10 +7,12 @@ import { navigate } from "@/core/navigation/navigate";
 import type { QuickSearchProps } from "@/features/catalog/components/QuickSearch/types/quick-search-props.types";
 import { Hint } from "@/shared/components/Hint";
 import { SearchInput } from "@/shared/components/SearchInput";
+import { useIsMobile } from "@/shared/hooks/use-is-mobile";
 import { Field, FieldError } from "@/shared/ui/field";
 import { InputGroupButton } from "@/shared/ui/input-group";
 
 export function QuickSearch({ page }: QuickSearchProps): JSX.Element {
+  const isMobile = useIsMobile();
   const ref = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState(page.search || "");
   const [error, setError] = useState("");
@@ -67,7 +69,7 @@ export function QuickSearch({ page }: QuickSearchProps): JSX.Element {
             value={query}
             inputRef={ref}
             onChange={handleQueryChange}
-            placeholder="Поиск раздач…"
+            placeholder={isMobile ? "Поиск…" : "Поиск раздач…"}
             error={error}
           >
             <Hint

@@ -28,13 +28,13 @@ export function ReleaseOverview({
             {info.category.label}
           </Button>
         )}
-        <h1>{title}</h1>
         <DownloadLinks
           info={info}
           iconOnly
         />
+        <h1>{title}</h1>
       </div>
-      <Card>
+      <Card className={info.poster ? "overflow-clip pt-0" : undefined}>
         <CardContent>
           {info.guide ? (
             <TrackerGuide groups={info.guide} />
@@ -54,7 +54,10 @@ export function ReleaseOverview({
           )}
         </CardContent>
       </Card>
-      <ReleaseFacts info={info} />
+      <ReleaseFacts
+        info={info}
+        title={title}
+      />
       {info.related.length > 0 && (
         <section className="related">
           <h2>

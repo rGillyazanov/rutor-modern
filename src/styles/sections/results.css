@@ -38,7 +38,7 @@
 
 .listing tr {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 6.9rem 5.3rem 5.3rem 7.25rem 5.625rem;
+  grid-template-columns: minmax(0, 1fr) 6.9rem 5.3rem 5.3rem 7.25rem 7.75rem;
   align-items: center;
   gap: 0;
   min-width: 0;
@@ -47,6 +47,19 @@
 
 .listing tbody tr {
   border-top: 1px solid var(--border);
+}
+
+.listing tbody tr:has([data-later="true"]),
+.entry-card[data-slot="card"]:has([data-later="true"]),
+.facts[data-slot="card"]:has([data-later="true"]) {
+  background-color: color-mix(in srgb, #f59e0b 12%, var(--card));
+}
+button[data-later="true"] {
+  background-color: color-mix(in srgb, #f59e0b 17%, var(--card));
+  color: #914600;
+}
+:host(.dark) button[data-later="true"] {
+  color: #ffcb6b;
 }
 
 .listing thead {

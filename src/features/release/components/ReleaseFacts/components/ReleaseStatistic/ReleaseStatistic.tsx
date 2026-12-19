@@ -11,7 +11,10 @@ export function ReleaseStatistic({
   display,
 }: ReleaseStatisticProps): JSX.Element {
   const Icon = releaseFields[label as keyof typeof releaseFields];
-  const shortValue = display.split(" (")[0];
+  const shortValue =
+    label === "Оценка" && /никто ещё не поставил оценку/i.test(display)
+      ? "Нет оценок"
+      : display.split(" (")[0];
   const rating = display.match(/^([\d.,]+) из 10\s*\((\d+)/);
 
   return (

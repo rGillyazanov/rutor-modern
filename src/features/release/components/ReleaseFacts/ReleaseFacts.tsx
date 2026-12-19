@@ -2,7 +2,9 @@ import { ChevronDown, Folder } from "lucide-react";
 import { useState } from "react";
 import type { JSX } from "react";
 
+import { LaterButton } from "@/core/later/components/LaterButton";
 import { BookmarkAction } from "@/features/release/components/BookmarkAction";
+import { DownloadLinks } from "@/features/release/components/DownloadLinks";
 import { FileList } from "@/features/release/components/FileList";
 import { DownloadTools } from "@/features/release/components/ReleaseFacts/components/DownloadTools";
 import { ReleaseStatistic } from "@/features/release/components/ReleaseFacts/components/ReleaseStatistic";
@@ -19,7 +21,7 @@ import {
   CollapsibleTrigger,
 } from "@/shared/ui/collapsible";
 
-export function ReleaseFacts({ info }: ReleaseFactsProps): JSX.Element {
+export function ReleaseFacts({ info, title }: ReleaseFactsProps): JSX.Element {
   const [open, setOpen] = useState(false);
   const stats = Object.keys(releaseFields)
     .map((label) =>
@@ -42,17 +44,20 @@ export function ReleaseFacts({ info }: ReleaseFactsProps): JSX.Element {
     >
       <CardContent className="flex flex-col gap-3">
         <h2 className="sr-only">О раздаче</h2>
-        {!!stats.length && (
-          <dl className="summary">
-            {stats.map(({ label, display }) => (
-              <ReleaseStatistic
-                key={label}
-                label={label}
-                display={display}
-              />
-            ))}
-          </dl>
-        )}
+        <div className="facts-row">
+          {!!stats.length && (
+            <dl className="summary">
+              {stats.map(({ label, display }) => (
+                <ReleaseStatistic
+                  key={label}
+                  label={label}
+                  display={display}
+                />
+              ))}
+            </dl>
+          )}
+          {(info.download || info.magnet) && <DownloadLinks info={info} />}
+        </div>
         {!!rest.length && (
           <dl className="metadata">
             {rest.map((field) => {
@@ -116,6 +121,12 @@ export function ReleaseFacts({ info }: ReleaseFactsProps): JSX.Element {
           </Collapsible>
         )}
         {bookmark && <BookmarkAction id={bookmark} />}
+        <LaterButton
+          href={location.pathname}
+          fallback={info.download}
+          title={title}
+          withText
+        />
       </DownloadTools>
     </Card>
   );

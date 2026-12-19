@@ -18,6 +18,7 @@ export function Header({
   newsOpen,
 }: HeaderProps): JSX.Element {
   const isDark = preferences.theme === "dark";
+  const accountLabel = isSignedIn ? "Профиль" : "Войти";
 
   return (
     <header className="page-bar">
@@ -89,7 +90,9 @@ export function Header({
         <Button
           nativeButton={false}
           variant="outline"
-          className="ms-2 hidden sm:inline-flex"
+          className="account-link ms-2"
+          role="link"
+          aria-label={accountLabel}
           render={<a href={isSignedIn ? "/profile.php" : "/users.php"} />}
         >
           {isSignedIn ? (
@@ -97,7 +100,7 @@ export function Header({
           ) : (
             <LogIn data-icon="inline-start" />
           )}
-          {isSignedIn ? "Профиль" : "Войти"}
+          <span>{accountLabel}</span>
         </Button>
       </div>
     </header>

@@ -139,7 +139,7 @@ beforeAll(async () => {
   const id = await pg
     .locator("extensions-item")
     .filter({ hasText: "Rutor Modern" })
-    .getAttribute("id");
+    .getAttribute("id", { timeout: 10000 });
   popupURL = "chrome-extension://" + id + "/popup.html";
   await ctx.route("https://rutor.info/**", async (r) => {
     const pathname = new URL(r.request().url()).pathname;
@@ -159,12 +159,6 @@ beforeAll(async () => {
         status: mode === "fail" ? 500 : 200,
         body:
           mode === "empty" ? "" : "<tr><td>Example.txt</td><td>3 KB</td></tr>",
-      });
-    }
-    if (pathname === "/profile.php" && !r.request().isNavigationRequest()) {
-      return r.fulfill({
-        contentType: "text/html; charset=utf-8",
-        body: `<div id="content">${profile}</div>`,
       });
     }
     if (pathname === "/bookmarks.php" && !r.request().isNavigationRequest())
@@ -204,9 +198,9 @@ const fits = async () =>
   ).toBe(true);
 it("shows the profile name without an avatar and links to six empty sections", async () => {
   await go("/profile.php");
-  const account = pg.locator('[data-slot="sidebar-footer"]');
-  await account.getByText("ТестовыйНик").waitFor();
-  expect(await account.locator('[data-slot="avatar"]').count()).toBe(0);
+  await pg.getByRole("heading", { name: "ТестовыйНик" }).waitFor();
+  expect(await pg.locator('[data-slot="sidebar-footer"]').count()).toBe(0);
+  expect(await btn("Выйти").getAttribute("href")).toBe("/users.php?logout");
   expect(await pg.locator("#rm-main time").innerText()).toContain(
     "19 дек 2026"
   );
@@ -231,19 +225,34 @@ it("shows the profile name without an avatar and links to six empty sections", a
   await fits();
 });
 
-it("reads the current nickname after sign-in and clears it on logout", async () => {
-  await go();
-  const account = pg.locator('[data-slot="sidebar-footer"]');
-  await pg.evaluate(() => {
-    document.querySelector("#menu_right_side").innerHTML =
-      '<a href="/profile.php">Профиль</a>';
-  });
-  await account.getByText("ТестовыйНик").waitFor();
-  await pg.evaluate(() =>
-    document.querySelector("#menu_right_side").replaceChildren()
-  );
-  await account.getByText("Гость").waitFor();
-});
+it.each([320, 1366])(
+  "keeps the only account link in the header at %i px",
+  async (width) => {
+    await go("/news", width);
+    const account = pg
+      .locator(".page-bar")
+      .getByRole("link", { name: "Профиль", exact: true });
+    const login = pg
+      .locator(".page-bar")
+      .getByRole("link", { name: "Войти", exact: true });
+    await login.waitFor();
+    expect(await login.getAttribute("href")).toBe("/users.php");
+    await pg.evaluate(() => {
+      document.querySelector("#menu_right_side").innerHTML =
+        '<a href="/profile.php">Профиль</a>';
+    });
+    await account.waitFor();
+    expect(await account.getAttribute("href")).toBe("/profile.php");
+    expect(
+      await pg.locator('[data-slot="sidebar"] a[href="/profile.php"]').count()
+    ).toBe(0);
+    await fits();
+    await pg.evaluate(() =>
+      document.querySelector("#menu_right_side").replaceChildren()
+    );
+    await login.waitFor();
+  }
+);
 
 it("preserves populated profile comments, listing filters and pager links", async () => {
   pages["/profile/42/comments/1"] =
@@ -469,18 +478,24 @@ it("restores related table ordering from a shared URL", async () => {
   );
 });
 
-it("keeps download links together in the facts footer at desktop and mobile widths", async () => {
+it("keeps magnet first before the title and places downloads after the rating", async () => {
   pages["/download-actions"] = detail.replace(
     ">Файл</a>",
     '>Файл</a><a href="magnet:?xt=test">Magnet</a><a href="/help">Помощь</a>'
   );
   await go("/download-actions");
   const footer = pg.locator('.facts [data-slot="card-footer"]');
-  const torrent = footer.getByRole("link", {
+  const actions = pg.locator(".facts-row .download-links");
+  const torrent = actions.getByRole("link", {
     name: "Скачать торрент",
     exact: true,
   });
-  const magnet = footer.getByRole("link", { name: "Magnet", exact: true });
+  const magnet = actions.getByRole("link", { name: "Magnet", exact: true });
+  expect(await footer.locator("a").count()).toBe(0);
+  expect(await actions.locator("a").allTextContents()).toEqual([
+    "Скачать торрент",
+    "Magnet",
+  ]);
   expect(await torrent.getAttribute("href")).toBe(
     "https://rutor.info/download/1"
   );
@@ -488,6 +503,11 @@ it("keeps download links together in the facts footer at desktop and mobile widt
   const icons = pg.locator(".release-heading .download-links");
   expect(await icons.locator("a svg").count()).toBe(2);
   expect(await icons.innerText()).toBe("");
+  expect(
+    await icons
+      .locator("a")
+      .evaluateAll((links) => links.map((a) => a.getAttribute("aria-label")))
+  ).toEqual(["Magnet", "Скачать торрент"]);
   for (const [label, target] of [
     ["Скачать торрент", torrent],
     ["Magnet", magnet],
@@ -513,18 +533,33 @@ it("keeps download links together in the facts footer at desktop and mobile widt
   ).toBe(0);
   for (const width of [1366, 375, 320]) {
     await pg.setViewportSize({ width, height: 820 });
-    const [downloadIcon, magnetIcon] = await icons
+    const [magnetIcon, downloadIcon] = await icons
       .locator("a")
       .evaluateAll((nodes) =>
         nodes.map((node) => node.getBoundingClientRect().top)
       );
     expect(downloadIcon).toBe(magnetIcon);
+    const title = await pg.locator(".release-heading h1").boundingBox();
+    const group = await icons.boundingBox();
+    expect(group.x + group.width).toBeLessThan(title.x);
+    const rating = await pg
+      .locator(".facts-row .summary > div")
+      .last()
+      .boundingBox();
+    const actionBox = await actions.boundingBox();
+    if (width === 1366) {
+      expect(actionBox.x).toBeGreaterThan(rating.x + rating.width);
+      expect(actionBox.y).toBeLessThan(rating.y + rating.height);
+    } else expect(actionBox.y).toBeGreaterThan(rating.y + rating.height);
+    expect((await torrent.boundingBox()).y).toBe(
+      (await magnet.boundingBox()).y
+    );
     const buttons = await footer
       .locator("a,button")
       .evaluateAll((nodes) =>
         nodes.map((node) => node.getBoundingClientRect().top)
       );
-    expect(buttons).toHaveLength(5);
+    expect(buttons).toHaveLength(4);
     expect(buttons[0]).toBe(buttons[1]);
     expect(buttons[2]).toBe(buttons[3]);
     expect(new Set(buttons).size).toBe(width === 1366 ? 1 : 2);
@@ -539,9 +574,9 @@ it("shows a magnet-only download even without files or a bookmark", async () => 
   expect(await pg.locator(".release-heading .download-links a").count()).toBe(
     1
   );
-  const footer = pg.locator('.facts [data-slot="card-footer"]');
-  await footer.getByRole("link", { name: "Magnet" }).waitFor();
-  expect(await footer.locator("a,button").count()).toBe(1);
+  const facts = pg.locator(".facts");
+  await facts.getByRole("link", { name: "Magnet" }).waitFor();
+  expect(await facts.locator("a,button").count()).toBe(1);
 });
 
 it("loads related rows, readable prose, files, retry, cache and bookmark states", async () => {
@@ -596,6 +631,94 @@ it("keeps form actions, method and names without sending credentials", async () 
     await form.getByRole("button", { name: action, exact: true }).click();
   }
 });
+it("persists later marks across pages, updates open tabs and merges a profile backup", async () => {
+  await go();
+  const row = pg
+    .locator(".listing tbody tr")
+    .filter({ has: pg.locator('.entrytitle[href$="/1"]') })
+    .first();
+  const background = () =>
+    row.evaluate((node) => getComputedStyle(node).backgroundColor);
+  const initial = await background();
+  await row.locator("[data-later=false]").click();
+  await row.locator("[data-later=true]").waitFor();
+  await pg.mouse.move(0, 0);
+  await expect.poll(background).not.toBe(initial);
+  await click("Карточки");
+  await pg.locator(".entry-card [data-later=true]").waitFor();
+  await click("Список");
+  await go("/torrent/1");
+  await btn("Убрать из отложенных").click();
+  await btn("Скачать позже").click();
+  await btn("Убрать из отложенных").waitFor();
+  await go("/profile.php");
+  const list = pg.locator(".later-list");
+  await list.locator('a[href="/torrent/1"]').waitFor();
+  const popup = await ctx.newPage();
+  popup.setDefaultTimeout(3000);
+  try {
+    await popup.goto(popupURL);
+    await popup
+      .locator('.later-list a[href="https://rutor.info/torrent/1"]')
+      .waitFor();
+    const download = popup.waitForEvent("download");
+    await popup.getByText("Экспорт", { exact: true }).click();
+    const saved = await download;
+    expect(saved.suggestedFilename()).toBe("rutor-modern-profile.json");
+    const file = await saved.path();
+    const backup = JSON.parse(fs.readFileSync(file, "utf8"));
+    expect(Object.keys(backup.settings).sort()).toEqual([
+      "compact",
+      "enabled",
+      "sidebar",
+      "theme",
+      "view",
+    ]);
+    expect(backup.later).toEqual([
+      { id: "1", title: expect.any(String), savedAt: expect.any(Number) },
+    ]);
+    await list.locator("[data-later=true]").click();
+    await popup.getByText("Список пуст").waitFor();
+    const picker = popup.waitForEvent("filechooser");
+    await popup.getByText("Импорт", { exact: true }).click();
+    await (
+      await picker
+    ).setFiles({
+      name: "broken.json",
+      mimeType: "application/json",
+      buffer: Buffer.from("{"),
+    });
+    await popup.getByText(/Проверьте файл/).waitFor();
+    const input = popup.locator('input[type="file"]');
+    await input.setInputFiles(file);
+    await popup.getByText("Отмена", { exact: true }).click();
+    await list.getByText("Список пуст").waitFor();
+    await go("/torrent/1");
+    await pg.locator(".related [data-later=false]").click();
+    await popup.locator('.later-list a[href$="/4"]').waitFor();
+    await go("/profile.php", 320);
+    await popup.getByText("Тёмная тема").click();
+    await pg.locator("html[data-rm=dark]").waitFor();
+    await input.setInputFiles(file);
+    await popup.getByText("Применить").click();
+    await popup.getByText("Профиль импортирован.").waitFor();
+    await pg.locator("html[data-rm=light]").waitFor();
+    await list.locator('a[href="/torrent/1"]').waitFor();
+    await input.setInputFiles(file);
+    await popup.getByText("Применить").click();
+    await popup.getByText("Профиль импортирован.").waitFor();
+    expect(await list.locator("a").count()).toBe(2);
+    await fits();
+    await list.locator("[data-later=true]").first().click();
+    await list.locator("[data-later=true]").first().click();
+    await list.getByText("Список пуст").waitFor();
+  } finally {
+    if (process.env.RM_HITS)
+      await popup.evaluate(() => window.dispatchEvent(new Event("rm:collect")));
+    await popup.close();
+  }
+}, 25000);
+
 it("supports theme, popup settings and popup disable/restore", async () => {
   await go("/");
   await click("Включить тёмную тему");
@@ -786,11 +909,27 @@ it("aligns the header separator with search", async () => {
     )
   ).toBeLessThan(1);
 });
+it("aligns a sticky poster with the top edge of long descriptions", async () => {
+  pages["/long-description"] = pages["/gallery"]
+    .replace("и архитектура", "Описание<br>".repeat(100))
+    .replace(/8\.9 из 10[^<]+/, "Никто ещё не поставил оценку");
+  await go("/long-description");
+  await pg.locator(".poster-ready").waitFor();
+  const poster = await pg.locator(".poster").boundingBox();
+  const body = await pg.locator(".release-body").boundingBox();
+  expect(body.height).toBeGreaterThan(poster.height + 100);
+  expect(poster.y).toBe(body.y);
+  await pg.locator(".summary").getByText("Нет оценок").waitFor();
+});
+
 it("reserves the poster size during loading and opens full screen", async () => {
   await go("/gallery");
   const placeholder = pg.locator(".poster-placeholder");
   await placeholder.waitFor();
   const start = await pg.locator(".poster").boundingBox();
+  expect(start.y).toBe(
+    (await pg.locator(".release > [data-slot=card]").first().boundingBox()).y
+  );
   await pg.locator(".poster-ready").waitFor();
   expect(
     await pg.locator(".poster-ready img").getAttribute("fetchpriority")

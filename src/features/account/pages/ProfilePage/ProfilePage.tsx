@@ -1,10 +1,12 @@
-import { CalendarDays, ChevronRight } from "lucide-react";
+import { CalendarDays, ChevronRight, LogOut } from "lucide-react";
 import type { JSX } from "react";
 
+import { LaterList } from "@/core/later/components/LaterList";
 import { profileSections } from "@/features/account/contents/profile-sections";
 import type { ProfilePageProps } from "@/features/account/pages/ProfilePage/types/profile-page-props.types";
 import { DateStamp } from "@/shared/components/DateStamp";
 import { Badge } from "@/shared/ui/badge";
+import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Item, ItemContent, ItemMedia, ItemTitle } from "@/shared/ui/item";
 import { Separator } from "@/shared/ui/separator";
@@ -21,7 +23,18 @@ export function ProfilePage({ profile }: ProfilePageProps): JSX.Element {
   return (
     <section className="flex w-full max-w-4xl flex-col gap-5">
       <header className="flex flex-col gap-2">
-        <span className="caption">Мой профиль</span>
+        <div className="flex items-center justify-between gap-2">
+          <span className="caption">Мой профиль</span>
+          <Button
+            variant="ghost"
+            size="sm"
+            nativeButton={false}
+            render={<a href="/users.php?logout" />}
+          >
+            <LogOut data-icon="inline-start" />
+            Выйти
+          </Button>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="min-w-0 [overflow-wrap:anywhere]">{profile.name}</h1>
           <Badge variant="secondary">{profile.rank}</Badge>
@@ -80,6 +93,7 @@ export function ProfilePage({ profile }: ProfilePageProps): JSX.Element {
           );
         })}
       </div>
+      <LaterList />
     </section>
   );
 }

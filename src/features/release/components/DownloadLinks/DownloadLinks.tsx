@@ -26,7 +26,7 @@ export function DownloadLinks({
 
   return (
     <div className="download-links flex flex-wrap gap-2">
-      {links
+      {(iconOnly ? [...links].reverse() : links)
         .filter(({ href }) => href)
         .map(({ href, label, Icon, variant }) => {
           const link = (
