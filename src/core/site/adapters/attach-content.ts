@@ -3,6 +3,7 @@ import { attachComments } from "@/core/site/adapters/attach-comments";
 import { attachDetails } from "@/core/site/adapters/attach-details";
 import { attachForms } from "@/core/site/adapters/attach-forms";
 import { attachListing } from "@/core/site/adapters/attach-listing";
+import { attachProfile } from "@/core/site/adapters/attach-profile";
 import { createDomBridge } from "@/core/site/adapters/create-dom-bridge";
 import { enableKeyboard } from "@/core/site/adapters/enable-keyboard";
 
@@ -17,6 +18,7 @@ export function attachContent(page: TrackerPage, host: HTMLElement): void {
   attachForms(page, bridge);
   attachDetails(page, bridge);
   attachComments(page, bridge);
+  attachProfile(page, bridge);
 
   if (page.info || page.messages) {
     content.querySelectorAll(":scope>br").forEach(hide);

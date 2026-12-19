@@ -20,7 +20,7 @@ export function Comments({ page }: CommentsProps): JSX.Element {
             Комментарии <Badge variant="secondary">{messages.length}</Badge>
           </h2>
         ) : (
-          <h1>Последние комментарии</h1>
+          <h1>{page.section ? page.title : "Последние комментарии"}</h1>
         )}
         {page.write && (
           <Button

@@ -4,6 +4,8 @@ import type { ReleaseDetails } from "@/core/models/types/release-details.types";
 import type { ResultPagination } from "@/core/models/types/result-pagination.types";
 import type { ReleaseRow } from "@/core/models/types/release-row.types";
 import type { Catalog } from "@/core/models/types/catalog.types";
+import type { ProfileSection } from "@/core/models/types/profile-section.types";
+import type { UserProfile } from "@/core/models/types/user-profile.types";
 
 export type TrackerPage = {
   content: Element;
@@ -30,6 +32,9 @@ export type TrackerPage = {
   detach?: () => void;
   empty?: boolean;
   catalog?: Catalog;
+  profile?: UserProfile;
+  section?: ProfileSection;
+  sectionPager?: { previous?: string; next?: string };
   auth?: {
     action: string;
     method: string;

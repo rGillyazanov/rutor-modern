@@ -70,7 +70,34 @@ const thread =
   "</table></div>";
 const newsTable =
   '<table id="news_table"><tr><td>22-Апр</td><td class="news_title"><a target="_blank" href="/torrent/1">Путеводитель по RUTOR.is: Правила, Руководства, Секреты</a></td></tr></table>';
+const profileLinks = [
+  "/profile/42/comments",
+  "/profile/42/upload_comments",
+  "/profile/42/bookmark_comments",
+  "/b.php?uploaded_by=42",
+  "/browse/0/0/42/0",
+  "/bookmarks.php",
+];
+const profile = `<fieldset><legend>Данные о пользователе</legend>
+  <table><tr><td>Имя:</td><td>ТестовыйНик</td></tr>
+  <tr><td>Ранг:</td><td>Участник</td></tr>
+  <tr><td>Дата регистрации:</td><td>19-12-2026 22:25:18</td></tr></table></fieldset>
+  <fieldset>${profileLinks.map((href) => `<a href="${href}">Раздел</a>`).join("")}</fieldset>`;
+const pageArrows = "<p><b>&lt;&lt; Предв.</b> <b>След. &gt;&gt;</b></p>";
+const emptyListing =
+  '<div id="index"><table><tr><td>Добавлен</td><td>Название</td><td>Размер</td><td>Пиры</td></tr></table></div>';
 const pages: Record<string, string> = {
+  "/profile.php": profile,
+  "/bookmarks.php": emptyListing + "<p>Примечание: не более 100 закладок</p>",
+  "/b.php": pageArrows + emptyListing + pageArrows,
+  "/browse/0/0/42/0":
+    search.replace('<input id="inputtext_id">', "") +
+    pageArrows +
+    emptyListing +
+    pageArrows,
+  "/profile/42/comments": pageArrows + pageArrows,
+  "/profile/42/upload_comments": pageArrows + pageArrows,
+  "/profile/42/bookmark_comments": pageArrows + pageArrows,
   "/news": newsTable + home,
   "/thread": thread,
   "/search/": search,
@@ -134,7 +161,13 @@ beforeAll(async () => {
           mode === "empty" ? "" : "<tr><td>Example.txt</td><td>3 KB</td></tr>",
       });
     }
-    if (pathname === "/bookmarks.php")
+    if (pathname === "/profile.php" && !r.request().isNavigationRequest()) {
+      return r.fulfill({
+        contentType: "text/html; charset=utf-8",
+        body: `<div id="content">${profile}</div>`,
+      });
+    }
+    if (pathname === "/bookmarks.php" && !r.request().isNavigationRequest())
       return r.fulfill({
         body: r.request().postData()?.includes("torrent_id=1") ? "3" : "0",
       });
@@ -169,6 +202,69 @@ const fits = async () =>
   expect(
     await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
   ).toBe(true);
+it("shows the profile name without an avatar and links to six empty sections", async () => {
+  await go("/profile.php");
+  const account = pg.locator('[data-slot="sidebar-footer"]');
+  await account.getByText("ТестовыйНик").waitFor();
+  expect(await account.locator('[data-slot="avatar"]').count()).toBe(0);
+  expect(await pg.locator("#rm-main time").innerText()).toContain(
+    "19 дек 2026"
+  );
+  for (const href of profileLinks) {
+    await pg.locator(`#rm-main nav a[href="${href}"]`).click();
+    await pg.waitForURL("https://rutor.info" + href);
+    await pg.locator('[data-slot="empty-title"]').waitFor();
+    expect(await pg.locator('[data-slot="empty"]').count()).toBe(1);
+    expect(await pg.locator("#content").isVisible()).toBe(false);
+    if (href.startsWith("/browse/")) {
+      await btn("Фильтры").click();
+      await btn("Показать раздачи").waitFor();
+    }
+    await pg
+      .locator("#rm-main")
+      .getByRole("link", { name: "Мой профиль" })
+      .click();
+    await pg.waitForURL("https://rutor.info/profile.php");
+  }
+  await pg.setViewportSize({ width: 320, height: 820 });
+  await pg.locator("#rm-main nav").first().waitFor();
+  await fits();
+});
+
+it("reads the current nickname after sign-in and clears it on logout", async () => {
+  await go();
+  const account = pg.locator('[data-slot="sidebar-footer"]');
+  await pg.evaluate(() => {
+    document.querySelector("#menu_right_side").innerHTML =
+      '<a href="/profile.php">Профиль</a>';
+  });
+  await account.getByText("ТестовыйНик").waitFor();
+  await pg.evaluate(() =>
+    document.querySelector("#menu_right_side").replaceChildren()
+  );
+  await account.getByText("Гость").waitFor();
+});
+
+it("preserves populated profile comments, listing filters and pager links", async () => {
+  pages["/profile/42/comments/1"] =
+    '<p><a href="/profile/42/comments">Предв.</a><a href="/profile/42/comments/2">След.</a></p>' +
+    comments;
+  await go("/profile/42/comments/1");
+  await pg.locator(".rm-message").waitFor();
+  expect(await pg.locator(".rm-message").innerText()).toBe("Текст комментария");
+  expect(await pg.locator('[aria-label="Страницы профиля"] a').count()).toBe(2);
+  const original = pages["/b.php"];
+  try {
+    pages["/b.php"] = home;
+    await go("/b.php?uploaded_by=42");
+    await btn("Сиды").click();
+    expect(new URL(pg.url()).searchParams.get("uploaded_by")).toBe("42");
+    await pg.locator('.entrytitle[href$="/124"]').waitFor();
+  } finally {
+    pages["/b.php"] = original;
+  }
+});
+
 it("opens an actual subcategory, follows category titles and tags in the same tab", async () => {
   await go();
   const films = btn("Подкатегории раздела Фильмы");
@@ -389,6 +485,25 @@ it("keeps download links together in the facts footer at desktop and mobile widt
     "https://rutor.info/download/1"
   );
   expect(await magnet.getAttribute("href")).toBe("magnet:?xt=test");
+  const icons = pg.locator(".release-heading .download-links");
+  expect(await icons.locator("a svg").count()).toBe(2);
+  expect(await icons.innerText()).toBe("");
+  for (const [label, target] of [
+    ["Скачать торрент", torrent],
+    ["Magnet", magnet],
+  ] as const) {
+    const icon = icons.getByRole("link", { name: label, exact: true });
+    expect(await icon.getAttribute("href")).toBe(
+      await target.getAttribute("href")
+    );
+    await icon.hover();
+    await pg.getByRole("tooltip").filter({ hasText: label }).waitFor();
+  }
+  await pg.mouse.move(0, 0);
+  await pg
+    .locator('[data-slot="tooltip-content"]')
+    .first()
+    .waitFor({ state: "detached" });
   expect(
     await pg
       .locator(".release > [data-slot=card]")
@@ -398,6 +513,12 @@ it("keeps download links together in the facts footer at desktop and mobile widt
   ).toBe(0);
   for (const width of [1366, 375, 320]) {
     await pg.setViewportSize({ width, height: 820 });
+    const [downloadIcon, magnetIcon] = await icons
+      .locator("a")
+      .evaluateAll((nodes) =>
+        nodes.map((node) => node.getBoundingClientRect().top)
+      );
+    expect(downloadIcon).toBe(magnetIcon);
     const buttons = await footer
       .locator("a,button")
       .evaluateAll((nodes) =>
@@ -415,6 +536,9 @@ it("shows a magnet-only download even without files or a bookmark", async () => 
   pages["/magnet-only"] =
     '<div id="download"><a href="magnet:?xt=test">Magnet</a></div><table id="details"><tr><td></td><td>Описание</td></tr><tr><td>Размер</td><td>2 GB</td></tr></table>';
   await go("/magnet-only");
+  expect(await pg.locator(".release-heading .download-links a").count()).toBe(
+    1
+  );
   const footer = pg.locator('.facts [data-slot="card-footer"]');
   await footer.getByRole("link", { name: "Magnet" }).waitFor();
   expect(await footer.locator("a,button").count()).toBe(1);

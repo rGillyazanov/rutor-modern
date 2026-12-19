@@ -52,13 +52,13 @@ export function App({ preferences, host, page }: AppProps): JSX.Element {
       </Button>
       <AppSidebar
         page={page}
-        isSignedIn={isSignedIn}
+        isSignedIn={isSignedIn || !!page.profile}
       />
       <SidebarInset className="min-w-0">
         <Header
           page={page}
           preferences={preferences}
-          isSignedIn={isSignedIn}
+          isSignedIn={isSignedIn || !!page.profile}
           setNewsOpen={setNewsOpen}
           newsOpen={newsOpen}
         />

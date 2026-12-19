@@ -1,8 +1,9 @@
+import { useQuery } from "@tanstack/react-query";
 import { ChevronsUpDown, LogIn, LogOut, UserRound } from "lucide-react";
 import type { JSX } from "react";
 
 import type { AccountMenuProps } from "@/app/layouts/AppSidebar/components/AccountMenu/types/account-menu-props.types";
-import { Avatar, AvatarFallback } from "@/shared/ui/avatar";
+import { fetchProfileName } from "@/features/account";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,7 +22,16 @@ import {
 export function AccountMenu({
   isSignedIn,
   isMobile,
+  nickname,
 }: AccountMenuProps): JSX.Element {
+  const { data: name } = useQuery({
+    queryKey: ["profile-name"],
+    queryFn: ({ signal }) => fetchProfileName(signal),
+    enabled: isSignedIn && !nickname,
+    staleTime: Infinity,
+    retry: false,
+  });
+
   return (
     <SidebarFooter>
       <SidebarSeparator />
@@ -29,14 +39,9 @@ export function AccountMenu({
         <SidebarMenuItem>
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger render={<SidebarMenuButton size="lg" />}>
-              <Avatar>
-                <AvatarFallback>
-                  <UserRound />
-                </AvatarFallback>
-              </Avatar>
-              <div className="grid flex-1 leading-tight">
-                <span className="font-medium">
-                  {isSignedIn ? "Мой профиль" : "Гость"}
+              <div className="grid min-w-0 flex-1 leading-tight">
+                <span className="truncate font-medium">
+                  {isSignedIn ? nickname || name || "Мой профиль" : "Гость"}
                 </span>
                 <span className="caption">
                   {isSignedIn ? "Аккаунт Rutor" : "Войти в аккаунт"}
@@ -56,7 +61,7 @@ export function AccountMenu({
                   }
                   nativeButton={false}
                 >
-                  <LogIn />
+                  {isSignedIn ? <UserRound /> : <LogIn />}
                   {isSignedIn ? "Профиль" : "Войти"}
                 </DropdownMenuItem>
 

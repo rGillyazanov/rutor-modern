@@ -1,6 +1,7 @@
 import type { JSX } from "react";
 
 import { ReleaseList } from "@/core/listing/components/ReleaseList";
+import { DownloadLinks } from "@/features/release/components/DownloadLinks";
 import { ReleaseFacts } from "@/features/release/components/ReleaseFacts";
 import type { ReleaseOverviewProps } from "@/features/release/components/ReleaseOverview/types/release-overview-props.types";
 import { RichSlot } from "@/features/release/components/RichSlot";
@@ -28,6 +29,10 @@ export function ReleaseOverview({
           </Button>
         )}
         <h1>{title}</h1>
+        <DownloadLinks
+          info={info}
+          iconOnly
+        />
       </div>
       <Card>
         <CardContent>

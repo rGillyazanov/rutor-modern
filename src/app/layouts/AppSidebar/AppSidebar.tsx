@@ -119,6 +119,7 @@ export function AppSidebar({ page, isSignedIn }: AppSidebarProps): JSX.Element {
         </SidebarGroup>
       </SidebarContent>
       <AccountMenu
+        nickname={page.profile?.name}
         isSignedIn={isSignedIn}
         isMobile={isMobile}
       />
