@@ -1,9 +1,13 @@
 # Rutor Modern
 
-[![Скачать Rutor Modern](https://img.shields.io/badge/Скачать-v1.1.4-2563eb?logo=googlechrome&logoColor=white)](https://github.com/rGillyazanov/rutor-modern/releases/latest/download/Rutor-Modern.zip)
+<!-- release-badges:start -->
+
+[![Скачать Rutor Modern](https://img.shields.io/badge/Скачать-v1.1.4-2563eb?logo=googlechrome&logoColor=white)](https://github.com/rGillyazanov/rutor-modern/releases/download/v1.1.4/Rutor-Modern.zip)
 [![Тесты Vitest](https://img.shields.io/badge/Vitest-102_тестов-31783e?logo=vitest)](#разработка)
 [![Покрытие строк](https://img.shields.io/badge/Покрытие_строк-100%25-31783e)](#разработка)
 [![Отчёт VirusTotal для Rutor-Modern.zip v1.1.4 — 0 из 64](https://img.shields.io/badge/VirusTotal-0%2F64-31783e?logo=virustotal&logoColor=white)](https://www.virustotal.com/gui/file/2b8c3c65c4de64c52144421db5ace3fc902acc322636d33a6170c914d0bc58b7/detection)
+
+<!-- release-badges:end -->
 
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178c6?logo=typescript&logoColor=white)
 ![React](https://img.shields.io/badge/React-20232a?logo=react)
@@ -79,3 +83,15 @@ npm run check
 Переменная `CHROME_FOR_TESTING` позволяет указать путь к установленному Chrome for Testing. Vitest проверяет обработку страниц, фильтры, клавиатуру, переходы, адаптивность, формы и состояния запросов в Chromium с установленным расширением. Для браузерных тестов используются локальные ответы. Реальные учётные данные не нужны.
 
 Интерфейс собран на React, [shadcn/ui](https://ui.shadcn.com/docs/components) (Base Nova, блоки sidebar-08, login-01 и signup-01), [Typeset](https://ui.shadcn.com/typeset), Motion, TanStack Query и Virtual. Стили изолированы в Shadow DOM. Описания и сообщения сохраняют исходную разметку и обработчики сайта. Неизвестные форматы страниц могут сохранять старое оформление.
+
+## Автоматический выпуск
+
+[GitHub Actions](https://github.com/rGillyazanov/rutor-modern/actions/workflows/release.yml) проверяет изменения в `main`, pull request и теги версий. Кнопка **Run workflow** запускает проверку без публикации. После `npm run check` команда `node scripts/package.mts` собирает ZIP и повторяет тесты Vitest на распакованном архиве.
+
+1. Один раз добавьте ключ VirusTotal в [секреты Actions](https://github.com/rGillyazanov/rutor-modern/settings/secrets/actions/new) под именем `VT_API_KEY`.
+2. Обновите версию в `package.json`, `package-lock.json` и `manifest.json`. Добавьте в `CHANGELOG.md` раздел `## X.Y.Z` с изменениями на русском. Отправьте коммит в `main`.
+3. Создайте и отправьте тег этой версии командами `git tag vX.Y.Z` и `git push origin vX.Y.Z`.
+
+Только отправка тега запускает публичную проверку ZIP в VirusTotal. Без ключа, при ошибке, неполном отчёте или срабатывании антивируса публикация останавливается. После устранения причины выберите **Re-run failed jobs** в GitHub Actions.
+
+GitHub Releases получает проверенный архив, список изменений, SHA-256 и ссылку на отчёт. Для последней версии бот обновляет бейджи и ссылку в README. Повторный запуск не заменяет опубликованный архив.

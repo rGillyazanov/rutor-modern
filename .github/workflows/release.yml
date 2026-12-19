@@ -1,0 +1,83 @@
+name: Проверка и релиз
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*.*.*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+
+jobs:
+  build:
+    name: Сборка, тесты и ZIP
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      tests: ${{ steps.package.outputs.tests }}
+      sha256: ${{ steps.package.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: ./node_modules/.bin/playwright-core install --with-deps --no-shell chromium
+      - name: Типы, линтер, форматирование, сборка и покрытие
+        run: npm run check
+      - name: Сборка ZIP и повторные тесты на распакованном расширении
+        id: package
+        run: node scripts/package.mts
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: extension
+          path: coverage/release/Rutor-Modern.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  publish:
+    name: VirusTotal и GitHub Releases
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    concurrency:
+      group: publish-release
+      queue: max
+    permissions:
+      contents: write
+    env:
+      ARCHIVE_SHA256: ${{ needs.build.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: extension
+          path: coverage/release
+      - name: Проверка архива в VirusTotal
+        id: scan
+        env:
+          VT_API_KEY: ${{ secrets.VT_API_KEY }}
+        run: node scripts/virustotal.mts
+      - name: Публикация релиза и обновление README
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TESTS: ${{ needs.build.outputs.tests }}
+          ENGINES: ${{ steps.scan.outputs.engines }}
+        run: node scripts/publish.mts

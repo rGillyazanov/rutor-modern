@@ -3,6 +3,7 @@
     "includes": [
       "**/*.ts",
       "**/*.tsx",
+      "scripts/**/*.mts",
       "!!coverage",
       "!!dist",
       "!!components/ui"

@@ -9,6 +9,7 @@
     "moduleResolution": "Bundler",
     "types": ["node", "chrome", "react", "react-dom"],
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "skipLibCheck": true,
     "strict": true,
     "strictNullChecks": false,
@@ -16,5 +17,14 @@
     "noImplicitReturns": false,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["*.ts", "*.tsx", "*.mts", "components", "lib", "hooks", "tests"]
+  "include": [
+    "*.ts",
+    "*.tsx",
+    "*.mts",
+    "components",
+    "lib",
+    "hooks",
+    "tests",
+    "scripts"
+  ]
 }
