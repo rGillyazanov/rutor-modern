@@ -33,9 +33,24 @@
   padding: 4px 7px;
 }
 
-[data-slot="sidebar-menu-action"] {
-  top: 3px;
-  right: 5px;
+[data-slot="sidebar-content"] .category-toggle {
+  top: 0;
+  right: 2px;
+  width: 26px;
+  height: 27px;
+}
+
+[data-slot="sidebar-content"] .category-toggle > svg {
+  transition: transform 150ms ease-out;
+}
+
+[data-slot="sidebar-content"] .category-toggle[aria-expanded="true"] > svg {
+  transform: rotate(90deg);
+}
+
+[data-slot="sidebar-group-label"]:has(+ .category-toggle) {
+  height: 27px;
+  padding-inline-end: 30px;
 }
 
 [data-slot="sidebar-menu-sub"] {
@@ -81,8 +96,7 @@
   --nav-tone: #d34a81;
 }
 
-[data-slot="sidebar-content"]
-  a:is([href="/soft"], [href="/jabber.php"], [href="/byt"]) {
+[data-slot="sidebar-content"] a:is([href="/soft"], [href="/byt"]) {
   --nav-tone: #168ba2;
 }
 

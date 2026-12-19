@@ -38,5 +38,4 @@ export type TrackerPage = {
   info?: ReleaseDetails;
   messages?: CommentEntry[];
   write?: string;
-  chat?: string;
 };

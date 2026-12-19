@@ -18,13 +18,6 @@
   overflow-wrap: break-word;
 }
 
-.release [data-slot="card-header"].release-tools {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
 .release-body {
   display: flex;
   gap: clamp(20px, 2.5vw, 36px);
@@ -87,6 +80,19 @@
 
 .facts [data-slot="card-footer"] {
   padding-block: 10px;
+  container-type: inline-size;
+}
+
+@container (max-width: 32rem) {
+  .facts .download-links {
+    width: 100%;
+  }
+}
+
+@container (max-width: 18rem) {
+  .facts [data-slot="card-footer"] button:has([data-icon="inline-start"]) {
+    padding-inline: 4px;
+  }
 }
 
 @media (max-width: 30rem) {

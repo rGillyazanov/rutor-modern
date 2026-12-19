@@ -191,6 +191,44 @@ it("opens an actual subcategory, follows category titles and tags in the same ta
   await pg.waitForURL("**/tag/1/5");
   expect(ctx.pages()).toHaveLength(1);
 });
+it("aligns the category arrows and rotates just the expanded triggers", async () => {
+  await go("/kino");
+  const arrows = pg.locator(".category-toggle");
+  await arrows.last().waitFor();
+  const positions = await arrows.evaluateAll((elements) =>
+    elements.map((button) => {
+      const icon = button.querySelector("svg").getBoundingClientRect();
+      const row = button.previousElementSibling.getBoundingClientRect();
+      return {
+        x: icon.left + icon.width / 2,
+        offset: Math.abs(icon.top + icon.height / 2 - row.top - row.height / 2),
+      };
+    })
+  );
+  expect(positions).toHaveLength(3);
+  expect(new Set(positions.map(({ x }) => x)).size).toBe(1);
+  expect(positions.every(({ offset }) => offset <= 0.5)).toBe(true);
+
+  const root = btn("Список категорий");
+  const films = btn("Подкатегории раздела Фильмы");
+  const series = btn("Подкатегории раздела Сериалы");
+  const rotation = (index: number) =>
+    arrows
+      .nth(index)
+      .locator("svg")
+      .evaluate((icon) => new DOMMatrix(getComputedStyle(icon).transform).b);
+  expect(await rotation(1)).toBeCloseTo(1);
+  await films.click();
+  await expect.poll(() => rotation(1)).toBeCloseTo(0);
+  await root.click();
+  await films.waitFor({ state: "hidden" });
+  await expect.poll(() => rotation(0)).toBeCloseTo(0);
+  await root.click();
+  await series.waitFor();
+  expect(await films.getAttribute("aria-expanded")).toBe("false");
+  expect(await series.getAttribute("aria-expanded")).toBe("true");
+  await expect.poll(() => rotation(0)).toBeCloseTo(1);
+});
 it("filters categories by tag", async () => {
   await go("/categories");
   await pg.locator('input[aria-label="Поиск по каталогу"]').fill("Жанр 4");
@@ -333,6 +371,53 @@ it("restores related table ordering from a shared URL", async () => {
   expect(pg.url()).toBe(
     "https://rutor.info/torrent/1?rm_sort=bytes&rm_dir=desc#c_42"
   );
+});
+
+it("keeps download links together in the facts footer at desktop and mobile widths", async () => {
+  pages["/download-actions"] = detail.replace(
+    ">Файл</a>",
+    '>Файл</a><a href="magnet:?xt=test">Magnet</a><a href="/help">Помощь</a>'
+  );
+  await go("/download-actions");
+  const footer = pg.locator('.facts [data-slot="card-footer"]');
+  const torrent = footer.getByRole("link", {
+    name: "Скачать торрент",
+    exact: true,
+  });
+  const magnet = footer.getByRole("link", { name: "Magnet", exact: true });
+  expect(await torrent.getAttribute("href")).toBe(
+    "https://rutor.info/download/1"
+  );
+  expect(await magnet.getAttribute("href")).toBe("magnet:?xt=test");
+  expect(
+    await pg
+      .locator(".release > [data-slot=card]")
+      .first()
+      .locator("a[href*='/download/'],a[href^='magnet:'],[data-slot=separator]")
+      .count()
+  ).toBe(0);
+  for (const width of [1366, 375, 320]) {
+    await pg.setViewportSize({ width, height: 820 });
+    const buttons = await footer
+      .locator("a,button")
+      .evaluateAll((nodes) =>
+        nodes.map((node) => node.getBoundingClientRect().top)
+      );
+    expect(buttons).toHaveLength(5);
+    expect(buttons[0]).toBe(buttons[1]);
+    expect(buttons[2]).toBe(buttons[3]);
+    expect(new Set(buttons).size).toBe(width === 1366 ? 1 : 2);
+    await fits();
+  }
+});
+
+it("shows a magnet-only download even without files or a bookmark", async () => {
+  pages["/magnet-only"] =
+    '<div id="download"><a href="magnet:?xt=test">Magnet</a></div><table id="details"><tr><td></td><td>Описание</td></tr><tr><td>Размер</td><td>2 GB</td></tr></table>';
+  await go("/magnet-only");
+  const footer = pg.locator('.facts [data-slot="card-footer"]');
+  await footer.getByRole("link", { name: "Magnet" }).waitFor();
+  expect(await footer.locator("a,button").count()).toBe(1);
 });
 
 it("loads related rows, readable prose, files, retry, cache and bookmark states", async () => {
@@ -848,7 +933,7 @@ it("filters authors and resets empty catalog search", async () => {
   await btn("Сбросить фильтры").click();
   expect(await search.inputValue()).toBe("");
 });
-it("shows the guide, chat help and contact page", async () => {
+it("shows the guide and contact page", async () => {
   pages["/torrent/145012"] = detail.replace(
     "и архитектура",
     [1, 2, 3]
@@ -870,12 +955,23 @@ it("shows the guide, chat help and contact page", async () => {
     '<b>Контакты</b><form action="/advertise.php"><p>Только по делу</p><input><input><input><textarea></textarea></form>';
   await go("/advertise.php");
   await pg.locator("#rm-main").getByText("Только по делу").waitFor();
-  pages["/jabber.php"] = '<iframe src="http://rutor.info/chat"></iframe>';
+});
+it("removes chat from navigation and disables the embed on old links", async () => {
+  await go();
+  expect(await pg.getByRole("link", { name: "Чат", exact: true }).count()).toBe(
+    0
+  );
+  await pg.getByRole("link", { name: "Комментарии", exact: true }).waitFor();
+  pages["/jabber.php"] = '<iframe src="https://rutor.info/chat"></iframe>';
   await go("/jabber.php");
   await pg
     .locator("#rm-main")
-    .getByText("Чат работает на отдельном сайте")
+    .getByRole("link", { name: "На главную" })
     .waitFor();
+  expect(await pg.locator("#content iframe").isVisible()).toBe(false);
+  expect(await pg.locator("#content iframe").getAttribute("src")).toBe(
+    "about:blank"
+  );
 });
 it("handles bookmark errors and login prompts without reloading", async () => {
   pages["/guest"] = detail.replace("$(this), 1", "$(this), 2");

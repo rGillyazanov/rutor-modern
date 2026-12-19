@@ -4,6 +4,7 @@ import type { JSX } from "react";
 
 import { BookmarkAction } from "@/features/release/components/BookmarkAction";
 import { FileList } from "@/features/release/components/FileList";
+import { DownloadTools } from "@/features/release/components/ReleaseFacts/components/DownloadTools";
 import { ReleaseStatistic } from "@/features/release/components/ReleaseFacts/components/ReleaseStatistic";
 import type { ReleaseFactsProps } from "@/features/release/components/ReleaseFacts/types/release-facts-props.types";
 import { releaseFields } from "@/features/release/contents/release-fields";
@@ -11,7 +12,7 @@ import { DateStamp } from "@/shared/components/DateStamp";
 import { Fade } from "@/shared/components/Fade";
 import { parseTrackerDate } from "@/shared/lib/parse-tracker-date";
 import { Button } from "@/shared/ui/button";
-import { Card, CardContent, CardFooter } from "@/shared/ui/card";
+import { Card, CardContent } from "@/shared/ui/card";
 import {
   Collapsible,
   CollapsibleContent,
@@ -74,50 +75,48 @@ export function ReleaseFacts({ info }: ReleaseFactsProps): JSX.Element {
           </dl>
         )}
       </CardContent>
-      {(files || bookmark) && (
-        <CardFooter className="flex flex-wrap gap-2">
-          {files && (
-            <Collapsible
-              className="contents"
-              open={open}
-              onOpenChange={(nextOpen) => {
-                files.toggle?.();
-                setOpen(nextOpen);
-              }}
+      <DownloadTools info={info}>
+        {files && (
+          <Collapsible
+            className="contents"
+            open={open}
+            onOpenChange={(nextOpen) => {
+              files.toggle?.();
+              setOpen(nextOpen);
+            }}
+          >
+            <CollapsibleTrigger
+              render={
+                <Button
+                  size="sm"
+                  variant="outline"
+                />
+              }
             >
-              <CollapsibleTrigger
-                render={
-                  <Button
-                    size="sm"
-                    variant="outline"
-                  />
-                }
-              >
-                <Folder data-icon="inline-start" />
-                {files.label}
-                <ChevronDown data-icon="inline-end" />
-              </CollapsibleTrigger>
-              <CollapsibleContent
-                className="order-last w-full"
-                keepMounted
-              >
-                <Fade>
-                  {open &&
-                    (files.path ? (
-                      <FileList
-                        path={files.path}
-                        open={open}
-                      />
-                    ) : (
-                      <slot name={files.slot} />
-                    ))}
-                </Fade>
-              </CollapsibleContent>
-            </Collapsible>
-          )}
-          {bookmark && <BookmarkAction id={bookmark} />}
-        </CardFooter>
-      )}
+              <Folder data-icon="inline-start" />
+              {files.label}
+              <ChevronDown data-icon="inline-end" />
+            </CollapsibleTrigger>
+            <CollapsibleContent
+              className="order-last w-full"
+              keepMounted
+            >
+              <Fade>
+                {open &&
+                  (files.path ? (
+                    <FileList
+                      path={files.path}
+                      open={open}
+                    />
+                  ) : (
+                    <slot name={files.slot} />
+                  ))}
+              </Fade>
+            </CollapsibleContent>
+          </Collapsible>
+        )}
+        {bookmark && <BookmarkAction id={bookmark} />}
+      </DownloadTools>
     </Card>
   );
 }

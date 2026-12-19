@@ -31,7 +31,6 @@ export type ReleaseDetails = {
     toggle?: () => void;
     slot?: string;
   };
-  size?: string;
   category?: {
     label: string;
     href?: string;

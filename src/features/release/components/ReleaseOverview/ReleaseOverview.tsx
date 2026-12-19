@@ -2,7 +2,6 @@ import type { JSX } from "react";
 
 import { ReleaseList } from "@/core/listing/components/ReleaseList";
 import { ReleaseFacts } from "@/features/release/components/ReleaseFacts";
-import { DownloadTools } from "@/features/release/components/ReleaseOverview/components/DownloadTools";
 import type { ReleaseOverviewProps } from "@/features/release/components/ReleaseOverview/types/release-overview-props.types";
 import { RichSlot } from "@/features/release/components/RichSlot";
 import { TrackerGuide } from "@/features/release/components/TrackerGuide";
@@ -10,7 +9,6 @@ import { ReleasePoster } from "@/features/release/gallery/components/ReleasePost
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent } from "@/shared/ui/card";
-import { Separator } from "@/shared/ui/separator";
 
 export function ReleaseOverview({
   info,
@@ -32,8 +30,6 @@ export function ReleaseOverview({
         <h1>{title}</h1>
       </div>
       <Card>
-        <DownloadTools info={info} />
-        <Separator />
         <CardContent>
           {info.guide ? (
             <TrackerGuide groups={info.guide} />

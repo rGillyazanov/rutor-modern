@@ -66,10 +66,6 @@ export function attachDetailRows(
 
     const display = readText(value);
 
-    if (label === "Размер") {
-      info.size = display.split(" (")[0];
-    }
-
     if (label === "Категория") {
       info.category = {
         label: display,

@@ -23,13 +23,8 @@ export function attachContent(page: TrackerPage, host: HTMLElement): void {
   }
 
   if (path === "/jabber.php") {
-    const frame = content.querySelector("iframe");
-
-    page.chat = frame?.src;
-
-    if (location.protocol === "https:" && page.chat?.startsWith("http:")) {
-      hide(frame);
-    }
+    hide(content);
+    bridge.setAttribute(content.querySelector("iframe"), "src", "about:blank");
   }
 
   move(document.getElementById("ws"), "site");

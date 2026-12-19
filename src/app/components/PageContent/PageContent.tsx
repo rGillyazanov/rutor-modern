@@ -8,7 +8,7 @@ import { AdvancedSearch, Directory, SearchResults } from "@/features/catalog";
 import { ContactPage } from "@/features/contact";
 import { Comments, ReleaseOverview } from "@/features/release";
 import { EmptyState } from "@/shared/components/EmptyState";
-import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
+import { Button } from "@/shared/ui/button";
 
 export const PageContent = memo(function PageContent({
   page,
@@ -67,24 +67,18 @@ export const PageContent = memo(function PageContent({
     );
   }
 
-  return (
-    <>
-      <h1>{page.title}</h1>
-      {page.chat && (
-        <Alert>
-          <AlertTitle>Чат работает на отдельном сайте</AlertTitle>
-          <AlertDescription>
-            Если браузер не загрузил чат, откройте его по{" "}
-            <a
-              href={page.chat}
-              rel="noopener noreferrer"
-            >
-              ссылке Rutor
-            </a>
-            .
-          </AlertDescription>
-        </Alert>
-      )}
-    </>
-  );
+  if (page.path === "/jabber.php") {
+    return (
+      <Button
+        role="link"
+        nativeButton={false}
+        render={<a href="/" />}
+        className="self-start"
+      >
+        На главную
+      </Button>
+    );
+  }
+
+  return <h1>{page.title}</h1>;
 });

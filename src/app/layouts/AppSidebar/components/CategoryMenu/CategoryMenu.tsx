@@ -9,6 +9,7 @@ import {
 } from "@/shared/ui/collapsible";
 import {
   SidebarGroup,
+  SidebarGroupAction,
   SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuAction,
@@ -22,67 +23,76 @@ import {
 export function CategoryMenu({
   items,
   children,
-
   path,
 }: CategoryMenuProps): JSX.Element {
   return (
     <SidebarGroup>
-      <SidebarGroupLabel
-        render={
-          <a
-            href="/categories"
-            aria-current={path === "/categories" ? "page" : undefined}
-          />
-        }
-      >
-        Категории <ChevronRightIcon className="ms-auto" />
-      </SidebarGroupLabel>
-      <SidebarMenu>
-        {items.map((item) => (
-          <Collapsible
-            key={item.title}
-            defaultOpen
-            render={<SidebarMenuItem />}
+      <Collapsible defaultOpen>
+        <div className="relative">
+          <SidebarGroupLabel
+            render={
+              <a
+                href="/categories"
+                aria-current={path === "/categories" ? "page" : undefined}
+              />
+            }
           >
-            <SidebarMenuButton
-              isActive={item.isActive}
-              render={<a href={item.url} />}
-            >
-              {item.icon}
-              <span>{item.title}</span>
-            </SidebarMenuButton>
-            {item.items?.length ? (
-              <>
-                <CollapsibleTrigger
-                  render={
-                    <SidebarMenuAction className="aria-expanded:rotate-90" />
-                  }
+            Категории
+          </SidebarGroupLabel>
+          <CollapsibleTrigger
+            aria-label="Список категорий"
+            render={<SidebarGroupAction className="category-toggle" />}
+          >
+            <ChevronRightIcon />
+          </CollapsibleTrigger>
+        </div>
+        <CollapsibleContent keepMounted>
+          <SidebarMenu>
+            {items.map((item) => (
+              <Collapsible
+                key={item.title}
+                defaultOpen
+                render={<SidebarMenuItem />}
+              >
+                <SidebarMenuButton
+                  isActive={item.isActive}
+                  render={<a href={item.url} />}
                 >
-                  <ChevronRightIcon />
-                  <span className="sr-only">
-                    Подкатегории раздела {item.title}
-                  </span>
-                </CollapsibleTrigger>
-                <CollapsibleContent>
-                  <SidebarMenuSub>
-                    {item.items?.map((subItem) => (
-                      <SidebarMenuSubItem key={subItem.title}>
-                        <SidebarMenuSubButton
-                          isActive={subItem.isActive}
-                          render={<a href={subItem.url} />}
-                        >
-                          <span>{subItem.title}</span>
-                        </SidebarMenuSubButton>
-                      </SidebarMenuSubItem>
-                    ))}
-                  </SidebarMenuSub>
-                </CollapsibleContent>
-              </>
-            ) : null}
-          </Collapsible>
-        ))}
-        {children}
-      </SidebarMenu>
+                  {item.icon}
+                  <span>{item.title}</span>
+                </SidebarMenuButton>
+                {item.items?.length ? (
+                  <>
+                    <CollapsibleTrigger
+                      render={<SidebarMenuAction className="category-toggle" />}
+                    >
+                      <ChevronRightIcon />
+                      <span className="sr-only">
+                        Подкатегории раздела {item.title}
+                      </span>
+                    </CollapsibleTrigger>
+                    <CollapsibleContent>
+                      <SidebarMenuSub>
+                        {item.items?.map((subItem) => (
+                          <SidebarMenuSubItem key={subItem.title}>
+                            <SidebarMenuSubButton
+                              isActive={subItem.isActive}
+                              render={<a href={subItem.url} />}
+                            >
+                              <span>{subItem.title}</span>
+                            </SidebarMenuSubButton>
+                          </SidebarMenuSubItem>
+                        ))}
+                      </SidebarMenuSub>
+                    </CollapsibleContent>
+                  </>
+                ) : null}
+              </Collapsible>
+            ))}
+            {children}
+          </SidebarMenu>
+        </CollapsibleContent>
+      </Collapsible>
     </SidebarGroup>
   );
 }

@@ -48,12 +48,6 @@
     display: none;
   }
 
-  .release-tools [data-slot="button"] {
-    white-space: normal;
-    height: auto;
-    min-height: 2rem;
-  }
-
   .frame {
     padding: 14px;
   }

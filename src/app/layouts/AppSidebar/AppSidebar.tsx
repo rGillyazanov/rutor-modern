@@ -1,4 +1,4 @@
-import { CircleHelp, MessageCircle, Plus } from "lucide-react";
+import { CircleHelp, Plus } from "lucide-react";
 import React from "react";
 import type { JSX } from "react";
 
@@ -114,7 +114,6 @@ export function AppSidebar({ page, isSignedIn }: AppSidebarProps): JSX.Element {
         <SidebarGroup className="mt-auto">
           <SidebarMenu>
             {isMobile && renderNavLink(["/upload.php", "Залить раздачу", Plus])}
-            {renderNavLink(["/jabber.php", "Чат", MessageCircle])}
             {renderNavLink(["/torrent/145012", "Помощь", CircleHelp])}
           </SidebarMenu>
         </SidebarGroup>

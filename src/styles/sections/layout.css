@@ -44,8 +44,7 @@
   transform: rotate(180deg);
 }
 
-[data-slot="sidebar-menu-button"] svg:last-of-type,
-[data-slot="sidebar-menu-action"] {
+[data-slot="sidebar-menu-button"] svg:last-of-type {
   transition: transform 0.15s ease-out;
 }
 
