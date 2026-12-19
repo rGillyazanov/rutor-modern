@@ -3,7 +3,6 @@ import React from "react";
 import type { JSX } from "react";
 
 import { categoryPresentation } from "@/core/contents/category-presentation";
-import { defaultFilters } from "@/core/listing/contents/default-filters";
 import { defaultSort } from "@/core/listing/contents/default-sort";
 import { OptionSelect } from "@/features/catalog/components/OptionSelect";
 import { SortOrder } from "@/features/catalog/components/AdvancedSearch/components/SortOrder";
@@ -21,21 +20,27 @@ export function LocalFilters({
   setFilter,
   sort,
   setSort,
+  reset,
   count,
   mode,
 }: LocalFiltersProps): JSX.Element {
-  const kinds = React.useMemo(
-    () =>
-      Object.fromEntries([
-        ["all", "Все типы"],
-        ...[
-          ...new Set<keyof typeof categoryPresentation>(
-            groups.flatMap((group) => group.rows.map((release) => release.type))
-          ),
-        ].map((kind) => [kind, categoryPresentation[kind][1]]),
-      ]),
-    [groups]
-  );
+  const kinds = React.useMemo(() => {
+    // Keep the selected type visible even on a page with no matching rows.
+    const available = new Set([filter.kind]);
+
+    for (const group of groups) {
+      for (const { type } of group.rows) {
+        available.add(type);
+      }
+    }
+
+    return Object.fromEntries([
+      ["all", "Все типы"],
+      ...Object.entries(categoryPresentation)
+        .filter(([type]) => available.has(type))
+        .map(([type, [, label]]) => [type, label]),
+    ]);
+  }, [groups, filter.kind]);
 
   return (
     <Card size="sm">
@@ -126,10 +131,7 @@ export function LocalFilters({
           size="sm"
           className="ms-auto"
           variant="ghost"
-          onClick={() => {
-            setFilter(defaultFilters);
-            setSort(defaultSort);
-          }}
+          onClick={reset}
         >
           <RotateCcw data-icon="inline-start" />
           Сбросить

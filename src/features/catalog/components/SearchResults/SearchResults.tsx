@@ -2,9 +2,9 @@ import { memo, useDeferredValue, useMemo, useState } from "react";
 import type { JSX } from "react";
 
 import { ReleaseGroup } from "@/core/listing/components/ReleaseGroup";
-import { defaultFilters } from "@/core/listing/contents/default-filters";
-import { defaultSort } from "@/core/listing/contents/default-sort";
+import { useListingQuery } from "@/core/listing/hooks/use-listing-query";
 import { filterReleases } from "@/core/listing/services/filter-releases";
+import { ListingQuery } from "@/core/listing/services/listing-query";
 import { AdvancedSearch } from "@/features/catalog/components/AdvancedSearch";
 import { LocalFilters } from "@/features/catalog/components/LocalFilters";
 import { ResultPagination } from "@/features/catalog/components/ResultPagination";
@@ -20,9 +20,17 @@ export const SearchResults = memo(function SearchResults({
   compact,
   save,
 }: SearchResultsProps): JSX.Element {
-  const [filter, setFilter] = useState(defaultFilters);
-  const [sort, setSort] = useState(defaultSort);
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const { filter, sort, setFilter, setSort, reset } = useListingQuery();
+  const [filtersOpen, setFiltersOpen] = useState(
+    Boolean(filter.text || filter.kind || filter.alive)
+  );
+  const pages = useMemo(() => {
+    const query = new ListingQuery({ filter, sort });
+
+    return page.pagination?.pages.map((item) =>
+      item.href ? { ...item, href: query.href(item.href) } : item
+    );
+  }, [page.pagination, filter, sort]);
   const deferredFilter = useDeferredValue(filter);
   const visibleGroups = useMemo(
     () => filterReleases(page.groups, deferredFilter, sort),
@@ -40,6 +48,7 @@ export const SearchResults = memo(function SearchResults({
       setFilter={setFilter}
       sort={sort}
       setSort={setSort}
+      reset={reset}
       count={count}
       mode={page.mode}
     />
@@ -78,10 +87,7 @@ export const SearchResults = memo(function SearchResults({
       {!count ? (
         <EmptyState
           note="Попробуйте другие условия отбора."
-          reset={() => {
-            setFilter(defaultFilters);
-            setSort(defaultSort);
-          }}
+          reset={reset}
         />
       ) : null}
       <Fade change={view}>
@@ -114,9 +120,7 @@ export const SearchResults = memo(function SearchResults({
           ))}
         </div>
       </Fade>
-      {page.pagination?.pages.length > 1 && (
-        <ResultPagination pages={page.pagination.pages} />
-      )}
+      {pages?.length > 1 && <ResultPagination pages={pages} />}
     </>
   );
 });

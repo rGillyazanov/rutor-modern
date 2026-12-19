@@ -258,6 +258,83 @@ it("sorts, filters, resets, switches to cards and back", async () => {
   await click("Список");
   await pg.locator(".listing").first().waitFor();
 });
+it("restores table filters after reload and back from a release", async () => {
+  await go("/?source=home#list");
+  await btn("Фильтры").click();
+  const input = pg.locator('input[aria-label="Название на странице"]');
+  await input.fill("Пример 1 (");
+  await pg.getByRole("switch", { name: "Только с сидами" }).click();
+  await pg.locator(".form-grid button").filter({ hasText: "Все типы" }).click();
+  await pg.getByRole("option", { name: "Музыка" }).click();
+  await btn("Сиды").click();
+  const filtered = pg.url();
+
+  expect(Object.fromEntries(new URL(filtered).searchParams)).toEqual({
+    source: "home",
+    rm_text: "Пример 1 (",
+    rm_alive: "1",
+    rm_kind: "audio",
+    rm_sort: "seeds",
+    rm_dir: "desc",
+  });
+  expect(new URL(filtered).hash).toBe("#list");
+
+  await pg.reload();
+  await pg.locator('.entrytitle[href$="/1"]').click();
+  await pg.waitForURL("https://rutor.info/torrent/1");
+  await pg.goBack();
+  await pg.locator('th.seeds[aria-sort="descending"]').waitFor();
+  expect(pg.url()).toBe(filtered);
+  expect(await input.inputValue()).toBe("Пример 1 (");
+  expect(await pg.locator(".entrytitle").count()).toBe(1);
+  expect(
+    await pg.getByRole("switch", { name: "Только с сидами" }).isChecked()
+  ).toBe(true);
+
+  await btn("Сбросить").click();
+  expect(pg.url()).toBe("https://rutor.info/?source=home#list");
+  await pg.goBack();
+  await pg.locator('th.seeds[aria-sort="descending"]').waitFor();
+  expect(pg.url()).toBe(filtered);
+  await pg.goForward();
+  await pg.locator("th.seeds[aria-sort]").waitFor({ state: "detached" });
+  expect(await input.inputValue()).toBe("");
+});
+
+it("groups typing into one history step and resets empty results", async () => {
+  await go("/top");
+  await btn("Фильтры").click();
+  const input = pg.locator('input[aria-label="Название на странице"]');
+  await input.pressSequentially("abc");
+  await btn("Сбросить фильтры").waitFor();
+  expect(pg.url()).toBe("https://rutor.info/top?rm_text=abc");
+  await pg.goBack();
+  await pg.locator(".entrytitle").first().waitFor();
+  expect(pg.url()).toBe("https://rutor.info/top");
+  expect(await input.inputValue()).toBe("");
+  await pg.goForward();
+  await btn("Сбросить фильтры").click();
+  expect(pg.url()).toBe("https://rutor.info/top");
+});
+
+it("keeps the active type available on a page without this type", async () => {
+  await go("/top?rm_kind=book");
+  await btn("Сбросить фильтры").waitFor();
+  await pg.locator(".form-grid button").filter({ hasText: "Книги" }).click();
+  await pg.getByRole("option", { name: "Все типы" }).click();
+  await pg.locator(".entrytitle").first().waitFor();
+  expect(pg.url()).toBe("https://rutor.info/top");
+});
+
+it("restores related table ordering from a shared URL", async () => {
+  await go("/torrent/1?rm_sort=bytes&rm_dir=asc#c_42");
+  await pg.locator('.related th.bytes[aria-sort="ascending"]').waitFor();
+  await pg.locator(".related").getByRole("button", { name: "Размер" }).click();
+  expect(pg.url()).toBe(
+    "https://rutor.info/torrent/1?rm_sort=bytes&rm_dir=desc#c_42"
+  );
+});
+
 it("loads related rows, readable prose, files, retry, cache and bookmark states", async () => {
   await go("/torrent/1");
   expect(await pg.locator(".related .entrytitle").count()).toBe(1);
@@ -1023,4 +1100,15 @@ it("shows one search pager and preserves category and sort in page links", async
 
   expect(await next.getAttribute("href")).toContain("/search/1/4/010/0/test");
   expect(await pg.locator("#index:visible").count()).toBe(0);
+  await btn("Название").click();
+  await btn("Фильтры").click();
+  await pg.locator('input[aria-label="Название на странице"]').fill("MP3");
+  await next.click();
+  await pg.waitForURL(
+    "**/search/1/4/010/0/test?rm_text=MP3&rm_sort=name&rm_dir=asc"
+  );
+  await pg.locator('th.name[aria-sort="ascending"]').waitFor();
+  expect(
+    await pg.locator('input[aria-label="Название на странице"]').inputValue()
+  ).toBe("MP3");
 });

@@ -8,6 +8,7 @@ export type LocalFiltersProps = {
   setFilter: (value: typeof defaultFilters) => void;
   sort: typeof defaultSort;
   setSort: (value: typeof defaultSort) => void;
+  reset: () => void;
   count: number;
   mode?: string;
 };
