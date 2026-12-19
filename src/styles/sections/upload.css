@@ -1,3 +1,13 @@
+.preview-row:has(dt) {
+  display: grid;
+  grid-template-columns: minmax(7rem, 30%) minmax(0, 1fr);
+  column-gap: 1rem;
+}
+@container (max-width:34rem) {
+  .preview-row:has(dt) {
+    grid-template-columns: 1fr;
+  }
+}
 .upload-page {
   width: min(100%, 76rem);
   margin-inline: auto;

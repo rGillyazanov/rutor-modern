@@ -415,6 +415,14 @@ html[data-rm] #rm-root .rm-prose :is(td, th) {
 }
 
 /* Form markup and BB-code handlers are provided by Rutor after selecting a template. */
+html[data-rm] #rm-root #content[data-upload] [data-upload-preview="original"] {
+  margin-bottom: 1.25rem !important;
+  padding: 0 1rem 1rem !important;
+  border-bottom: 1px solid var(--border) !important;
+  color: var(--foreground);
+  font: 400 0.875rem/1.6 var(--face);
+}
+html[data-rm] #rm-root #content[data-upload] [data-upload-preview="compact"],
 html[data-rm] #rm-root #content[data-upload] [data-upload-source] {
   display: none !important;
 }

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Rutor Modern",
   "description": "Светлая и тёмная темы, удобный поиск, фильтры и компактный список раздач на rutor.info.",
-  "version": "1.1.8",
+  "version": "1.1.9",
   "permissions": [
     "storage",
     "declarativeNetRequest",

@@ -29,8 +29,8 @@ export function UploadPage({ model }: { model: UploadModel }): JSX.Element {
         <Card className="min-w-0 gap-4">
           <TemplatePicker model={model} />
           <CardContent className="upload-body min-w-0">
-            <slot name="upload-form" />
             <UploadFields content={model.content} />
+            <slot name="upload-form" />
           </CardContent>
         </Card>
         <Card

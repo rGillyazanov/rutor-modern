@@ -1109,6 +1109,54 @@ it("renders upload rules, switches templates and preserves file, BBCode and form
   }
 }, 25000);
 
+it("updates the upload preview, hides sample fields and preserves the original and the draft", async () => {
+  pages["/upload.php"] =
+    `<div><select id="u-type"><option value="any">Универсальный</option></select></div><div id="preview"><div><h2>&lt;&lt;&lt; Предпросмотр</h2></div>
+<div><h3>Укажите принятое в России название / Оригинальное название (для иностранных....</h3>
+[img]bb-код или прямая ссылка, не шире 600px![/img]<br><br><u>Информация о фильме</u><br>
+<b>Название:</b> Укажите принятое в России название<br><b>Год выхода:</b> Год выпуска (или годы, через тире)<br><br>
+<b>О фильме:</b><br>Описание фильма<br><b>Официальный сайт</b><br><u>Файл</u><br><b>Кодек:</b> Кодек видео (например h.264)<br><div class="hidewrap">Скриншоты ＋</div></div></div><form><table><tr><th>Описание</th><td><textarea name="descr" id="descr">Черновик</textarea></td></tr></table></form>`;
+  await go("/upload.php");
+  const card = pg.getByRole("region", { name: "Предпросмотр раздачи" });
+  await card.getByText("Заполните данные раздачи").waitFor();
+  expect(await pg.locator("#preview").isVisible()).toBe(false);
+  await btn("Как на Rutor").click();
+  await pg.locator("#preview").waitFor();
+  await btn("Компактный вид").click();
+  await pg.locator("#preview").evaluate((preview) => {
+    preview.innerHTML = "<h2>Предпросмотр</h2><h3>[нет названия]</h3>";
+  });
+  await card.getByText("Заполните данные раздачи").waitFor();
+  expect(await card.innerText()).not.toContain("[нет названия]");
+  await pg.locator("#preview").evaluate((preview, html) => {
+    preview.innerHTML = html;
+  }, `<h2>&lt;&lt;&lt; Предпросмотр</h2><h3>Огненный лис (2024) WEB-DL 1080p</h3><img src="/images/cover.jpg"><br><u>Информация о фильме</u><br><b>Название:</b> Огненный лис<br><b>Год выхода:</b> 2024<br><b>Жанр:</b> Документальный<br><b>Режиссер:</b> Укажите режисера<br><b>Страна:</b> Россия<br><br><b>О фильме:</b><br>История лисёнка на Камчатке.<br><a href="/torrent/140886/">Официальный сайт</a><br><u>Файл</u><br><b>Кодек:</b> H.264<br><b>Качество:</b> WEB-DL 1080p<br><textarea class="hidearea">[img]secret[/img]</textarea>`);
+  await card.getByText("H.264").waitFor();
+  expect(await card.innerText()).not.toMatch(/Укажите|secret|\[img\]/);
+  expect(await card.getByRole("link").getAttribute("href")).toBe(
+    "https://rutor.info/torrent/140886/"
+  );
+  expect(await card.locator("section").count()).toBe(3);
+  await pg.setViewportSize({ width: 320, height: 820 });
+  await expect
+    .poll(() =>
+      pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
+    )
+    .toBe(true);
+  await pg.locator("#preview").evaluate((node) => {
+    node.innerHTML = "<h2>Предпросмотр</h2><p>Только текст</p>";
+  });
+  await card.getByText("Только текст").waitFor();
+  expect(await card.innerText()).not.toContain("подсказки");
+  expect(await pg.locator("#descr").inputValue()).toBe("Черновик");
+  await pg.locator("#preview").evaluate((node) => {
+    node.innerHTML =
+      '<h2>Предпросмотр</h2><p role="alert">Ошибка заполнения</p>';
+  });
+  await pg.getByText("Ошибка заполнения").waitFor();
+  await card.waitFor({ state: "detached" });
+});
+
 it("supports theme, popup settings and popup disable/restore", async () => {
   await go("/");
   await click("Включить тёмную тему");
