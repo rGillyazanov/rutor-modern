@@ -1,9 +1,20 @@
+.poster-column {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: none;
+  margin: 0;
+  width: clamp(150px, 21%, 256px);
+}
+.poster-column > button {
+  width: 100%;
+}
 .poster[data-slot="button"] {
   position: relative;
   display: grid;
   place-items: center;
   flex: none;
-  width: clamp(150px, 21%, 256px);
+  width: 100%;
   height: auto;
   aspect-ratio: 2/3;
   padding: 0;
@@ -44,6 +55,13 @@
   border-radius: inherit;
 }
 
+.poster-column:has(.poster + button) .poster-ready {
+  aspect-ratio: auto;
+}
+.poster-column:has(.poster + button) .poster-ready img {
+  position: static;
+  height: auto;
+}
 .poster-loading img {
   visibility: hidden;
 }

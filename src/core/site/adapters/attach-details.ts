@@ -5,6 +5,7 @@ import { attachPoster } from "@/core/site/adapters/attach-poster";
 import { getLink } from "@/core/site/adapters/get-link";
 import { readGuide } from "@/core/site/adapters/read-guide";
 import { readText } from "@/core/site/services/read-text";
+import { readTrailer } from "@/core/site/services/read-trailer";
 import type { DomBridge } from "@/core/site/types/dom-bridge.types";
 
 export function attachDetails(page: TrackerPage, bridge: DomBridge): void {
@@ -58,6 +59,7 @@ export function attachDetails(page: TrackerPage, bridge: DomBridge): void {
 
       const description = descriptionRow.cells[1];
 
+      info.trailer = readTrailer(page.title, description);
       readGuide(info, description, path);
       attachPoster(info, description, bridge);
 

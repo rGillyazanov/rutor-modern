@@ -55,20 +55,41 @@
 
 .byline {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
+  flex-wrap: nowrap;
   gap: 5px 12px;
   font-size: 0.875rem;
 }
 
+.byline > :last-child {
+  flex-shrink: 0;
+  align-self: flex-start;
+}
 .byline strong {
   font-weight: 600;
   overflow-wrap: break-word;
   min-width: 0;
 }
 
-.byline slot {
-  margin-inline-start: auto;
+.byline .moderation {
+  color: light-dark(#885009, #f7ca78);
+  background: light-dark(#fffaeb, #362916);
+  border-color: light-dark(#f5deb0, #65491e);
+}
+.message [data-slot="avatar-fallback"] {
+  background: color-mix(in srgb, var(--primary) 8%, var(--background));
+  color: var(--primary);
+  font-weight: 600;
+}
+.byline [data-slot="badge"] svg {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+.byline [data-slot="badge"]:not(.moderation) svg {
+  fill: currentColor;
+}
+.byline > :last-child:empty {
+  display: none;
 }
 
 @media (hover: hover) {

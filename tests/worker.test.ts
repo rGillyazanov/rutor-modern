@@ -1,8 +1,18 @@
 import { it, expect, vi } from "vitest";
+const listener = { addListener: vi.fn() };
+const alarms = { onAlarm: listener };
+const notifications = { onClicked: listener };
 it("only accepts viewer requests from top-level Rutor tabs, and bounds response sizes", async () => {
   const register = vi.fn();
   vi.stubGlobal("chrome", {
-    runtime: { id: "test", onMessage: { addListener: register } },
+    alarms,
+    notifications,
+    runtime: {
+      id: "test",
+      onStartup: listener,
+      onInstalled: listener,
+      onMessage: { addListener: register },
+    },
   });
   try {
     await import("@/entries/worker");
@@ -86,7 +96,14 @@ it("only accepts viewer requests from top-level Rutor tabs, and bounds response 
 
 it("calls the native worker fetch with its global receiver and returns the signed original", async () => {
   vi.stubGlobal("chrome", {
-    runtime: { id: "test", onMessage: { addListener: vi.fn() } },
+    alarms,
+    notifications,
+    runtime: {
+      id: "test",
+      onStartup: listener,
+      onInstalled: listener,
+      onMessage: { addListener: vi.fn() },
+    },
   });
   const name = "_a95d2fcb4dd800f17029fe9ac93054cf.png";
   const viewer = "https://fastpic.org/view/129/2026/1219/" + name + ".html";

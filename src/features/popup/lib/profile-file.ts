@@ -1,4 +1,7 @@
 import { laterStore } from "@/core/later/later-store";
+import { seriesStore } from "@/core/series/series-store";
+import { parseSubscription } from "@/core/series/parse-subscription";
+import { accentColors } from "@/core/preferences/accent-colors";
 import { parseLaterEntry } from "@/core/later/parse-later-entry";
 import type { LaterEntry } from "@/core/later/types/later-entry.types";
 import type { Preferences } from "@/core/preferences/types/preferences.types";
@@ -6,6 +9,7 @@ import type { ExtensionProfile } from "@/features/popup/types/extension-profile.
 
 function settingsFrom({
   theme,
+  accent = "graphite",
   view,
   enabled,
   compact,
@@ -13,12 +17,14 @@ function settingsFrom({
 }: ExtensionProfile["settings"]) {
   if (
     !["light", "dark"].includes(theme) ||
+    typeof accent !== "string" ||
+    !Object.hasOwn(accentColors, accent) ||
     !["list", "cards"].includes(view) ||
     [enabled, compact, sidebar].some((value) => typeof value !== "boolean")
   ) {
     throw new Error("Некорректные настройки");
   }
-  return { theme, view, enabled, compact, sidebar };
+  return { theme, accent, view, enabled, compact, sidebar };
 }
 
 class ProfileFile {
@@ -28,6 +34,7 @@ class ProfileFile {
       version: 1,
       settings: settingsFrom(preferences),
       later: laterStore.getItems(),
+      series: seriesStore.getItems(),
     };
     const blob = new Blob([JSON.stringify(profile)], {
       type: "application/json",
@@ -60,6 +67,11 @@ class ProfileFile {
       version: 1,
       settings: settingsFrom(profile.settings),
       later: Array.from(entries.values()),
+      series: (profile.series ?? []).map((value: unknown) => {
+        const item = parseSubscription(value);
+        if (!item) throw new Error("Некорректная подписка");
+        return item;
+      }),
     };
   }
 }

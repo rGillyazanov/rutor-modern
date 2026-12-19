@@ -5,7 +5,7 @@ import { HistoryPlugin } from "@lexical/react/LexicalHistoryPlugin";
 import { OnChangePlugin } from "@lexical/react/LexicalOnChangePlugin";
 import { PlainTextPlugin } from "@lexical/react/LexicalPlainTextPlugin";
 import { $getRoot } from "lexical";
-import type { JSX } from "react";
+import { useEffect, type JSX } from "react";
 
 import { FormatBar } from "@/features/release/components/CommentEditor/FormatBar";
 import { insertText } from "@/features/release/components/CommentEditor/lib/insert-text";
@@ -13,8 +13,19 @@ import type { CommentBodyProps } from "@/features/release/components/CommentEdit
 
 export function CommentBody({
   update,
-}: Pick<CommentBodyProps, "update">): JSX.Element {
+  reply,
+}: Pick<CommentBodyProps, "update" | "reply">): JSX.Element {
   const [editor] = useLexicalComposerContext();
+  useEffect(() => {
+    if (!reply) return;
+    editor.update(() => {
+      const root = $getRoot();
+      root
+        .selectEnd()
+        .insertRawText((root.getTextContent() ? "\n" : "") + reply.text);
+    });
+    editor.focus();
+  }, [reply, editor]);
   function insert(prefix: string, suffix?: string) {
     editor.update(() => insertText(prefix, suffix));
   }

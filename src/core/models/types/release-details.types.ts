@@ -1,4 +1,5 @@
 import type { GuideGroup } from "@/core/models/types/guide-group.types";
+import type { Trailer } from "@/core/models/types/trailer.types";
 import type { ReleaseRow } from "@/core/models/types/release-row.types";
 
 export type ReleaseDetails = {
@@ -23,6 +24,7 @@ export type ReleaseDetails = {
   relatedTitle?: string;
   guide?: GuideGroup[];
   poster?: string;
+  trailer?: Trailer;
   posterLink?: string;
   leading?: string;
   files?: {

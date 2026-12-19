@@ -20,9 +20,19 @@ it("unmasks the document if Chrome storage becomes unavailable", async () => {
   document.documentElement.setAttribute("data-rm-loading", "");
   await import("@/entries/main");
   await vi.waitFor(() =>
-    expect(error).toHaveBeenCalledWith("Rutor Modern", problem)
+    expect(document.documentElement.hasAttribute("data-rm-loading")).toBe(false)
   );
-  expect(document.documentElement.hasAttribute("data-rm-loading")).toBe(false);
+  expect(error).not.toHaveBeenCalled();
+});
+it("still reports unexpected startup failures", async () => {
+  const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  const problem = Error("Disk read failed");
+  vi.stubGlobal("chrome", {
+    storage: { local: { get: vi.fn().mockRejectedValue(problem) } },
+  });
+  const { RutorExtension } = await import("@/app/rutor-extension");
+  await new RutorExtension().start();
+  expect(error).toHaveBeenCalledWith("Rutor Modern", problem);
 });
 it("applies the initial theme and times out the loading mask", async () => {
   vi.useFakeTimers();
@@ -60,10 +70,12 @@ it("filters settings, skips redundant updates and reports failed writes", async 
   const subscribe = vi.fn(),
     render = vi.fn();
   vi.stubGlobal("chrome", {
+    runtime: { id: "test" },
     storage: {
       local: {
         get: async () => ({
           theme: "invalid",
+          accent: "red",
           view: "unknown",
           enabled: "false",
           sidebar: false,
@@ -102,6 +114,7 @@ it("keeps stale tabs usable without reloading drafts or retrying invalidated sto
     .mockRejectedValue(Error("Extension context invalidated."));
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
   vi.stubGlobal("chrome", {
+    runtime: { id: "test" },
     storage: { local: { set }, onChanged: { addListener: vi.fn() } },
   });
   const update = vi.fn();
@@ -114,6 +127,15 @@ it("keeps stale tabs usable without reloading drafts or retrying invalidated sto
   expect(set).toHaveBeenCalledOnce();
   expect(update).toHaveBeenCalledTimes(2);
   expect(warn).not.toHaveBeenCalled();
+  vi.stubGlobal("chrome", {
+    runtime: { id: undefined },
+    storage: { local: { set } },
+  });
+  const orphan = new PreferenceStore();
+  await orphan.save({ accent: "blue" });
+  expect(orphan.temporary).toBe(true);
+  expect(orphan.current.accent).toBe("blue");
+  expect(set).toHaveBeenCalledOnce();
 });
 
 it("yields while parsing long tables, also on Chrome without scheduler.yield", async () => {

@@ -1,5 +1,6 @@
-import { ArrowLeft, BookOpen, CodeXml, Send } from "lucide-react";
-import { useState, type JSX } from "react";
+import { ArrowLeft, BookOpen, CodeXml, Send, Eye, Pencil } from "lucide-react";
+import { useState, useEffect, type JSX } from "react";
+import { CommentPreview } from "@/features/release/components/CommentEditor/CommentPreview";
 
 import { CommentRating } from "@/features/release/components/CommentEditor/CommentRating";
 import { CommentInput } from "@/features/release/components/CommentEditor/CommentInput";
@@ -13,11 +14,16 @@ import { Alert, AlertDescription } from "@/shared/ui/alert";
 export function CommentEditor({
   model,
   inline = false,
+  reply,
 }: CommentEditorProps): JSX.Element {
   const { source, title, release, ratings } = model;
   const [text, setText] = useState(source.value);
   const [notice, setNotice] = useState("");
   const [pending, setPending] = useState(false);
+  const [preview, setPreview] = useState(false);
+  useEffect(() => {
+    if (reply) setPreview(false);
+  }, [reply]);
   const tooLong = source.maxLength > 0 && text.length > source.maxLength;
 
   function update(value: string) {
@@ -72,10 +78,14 @@ export function CommentEditor({
                 {source.maxLength > 0 && " / " + source.maxLength}
               </span>
             </div>
-            <CommentInput
-              initial={text}
-              update={update}
-            />
+            <div hidden={preview}>
+              <CommentInput
+                initial={text}
+                update={update}
+                reply={reply}
+              />
+            </div>
+            {preview && <CommentPreview text={text} />}
             {(notice || tooLong) && (
               <Alert variant="destructive">
                 <AlertDescription>
@@ -91,6 +101,24 @@ export function CommentEditor({
         </CardContent>
         <CardFooter className="flex-wrap justify-end gap-3 py-3">
           {ratings.length > 0 && <CommentRating ratings={ratings} />}
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={!text.trim() || pending}
+            onClick={() => setPreview(!preview)}
+          >
+            {preview ? (
+              <>
+                <Pencil />
+                Изменить
+              </>
+            ) : (
+              <>
+                <Eye />
+                Предпросмотр
+              </>
+            )}
+          </Button>
           {!inline && (
             <Button
               size="sm"

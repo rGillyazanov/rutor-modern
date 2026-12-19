@@ -7,5 +7,9 @@ export type CommentEntry = {
   date: string;
   rating: string;
   extras?: string;
+  pending?: boolean;
+  edit?: string;
+  remove?: () => void;
+  quote?: () => string;
   body: string;
 };

@@ -161,7 +161,7 @@
 }
 
 @media (min-width: 48.01rem) and (min-height: 32rem) {
-  .release-body .poster[data-slot="button"] {
+  .release-body .poster-column {
     position: sticky;
     inset-block-start: 4.5rem;
   }

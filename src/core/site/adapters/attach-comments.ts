@@ -2,6 +2,7 @@ import type { CommentEntry } from "@/core/models/types/comment-entry.types";
 import type { TrackerPage } from "@/core/models/types/tracker-page.types";
 import { getLink } from "@/core/site/adapters/get-link";
 import { readText } from "@/core/site/services/read-text";
+import { quoteComment } from "@/core/site/services/quote-comment";
 import type { DomBridge } from "@/core/site/types/dom-bridge.types";
 
 export function attachComments(page: TrackerPage, bridge: DomBridge): void {
@@ -30,6 +31,15 @@ export function attachComments(page: TrackerPage, bridge: DomBridge): void {
       const id = row.querySelector("[id^=c_]")?.id;
       const author = readText(row.cells[0]);
       const position = messages.length;
+      const tools = row.cells[3];
+      const edit = tools?.querySelector<HTMLAnchorElement>(
+        'a[href^="/comment.php?edit_comment="]'
+      );
+      const remove = tools?.querySelector<HTMLElement>(
+        'a[onclick^="confirmation(" i]'
+      );
+      const pending = /^Комментарий проверяется[!.]/i.test(readText(body));
+      const slot = move(body, "body" + position, true, "rm-message");
 
       messages.push({
         id,
@@ -38,11 +48,21 @@ export function attachComments(page: TrackerPage, bridge: DomBridge): void {
         author,
         authorURL: getLink(row.cells[0]?.querySelector("a")),
         date: readText(row.cells[1]),
-        rating: readText(row.cells[2]),
+        rating: readText(row.cells[2]).replace(/^Оценил(?:а)? на\s*:\s*/i, ""),
+        pending,
+        edit: edit?.getAttribute("href"),
+        remove: remove && (() => remove.click()),
+        quote: () =>
+          quoteComment(
+            document.querySelector('#rm-root [slot="' + slot + '"]'),
+            author
+          ),
         extras:
-          row.cells[3] &&
-          move(row.cells[3], "actions" + position, true, "rm-actions"),
-        body: move(body, "body" + position, true, "rm-message"),
+          !edit &&
+          !remove &&
+          tools &&
+          move(tools, "actions" + position, true, "rm-actions"),
+        body: slot,
       });
     }
 

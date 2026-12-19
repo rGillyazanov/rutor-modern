@@ -9,6 +9,7 @@ import type { TrackerPage } from "@/core/models/types/tracker-page.types";
 import type { Preferences } from "@/core/preferences/types/preferences.types";
 import { isPopup } from "@/core/preferences/is-popup";
 import { settingsStore } from "@/core/preferences/settings-store";
+import { accentColors } from "@/core/preferences/accent-colors";
 import { attachContent } from "@/core/site/adapters/attach-content";
 import { collectPage } from "@/core/site/services/collect-page";
 import { PopupPage } from "@/features/popup";
@@ -113,7 +114,11 @@ export class RutorExtension {
       });
     }
 
-    documentRoot.dataset.rm = this.prefs.theme;
+    const { accent, theme } = this.prefs;
+    const palette = accentColors[accent as keyof typeof accentColors];
+    this.host.dataset.accent = accent;
+    this.host.style.setProperty("--chosen", palette[theme === "dark" ? 2 : 1]);
+    documentRoot.dataset.rm = theme;
     this.host.classList.toggle("dark", this.prefs.theme === "dark");
   }
 
@@ -174,7 +179,8 @@ export class RutorExtension {
       });
       await this.render();
     } catch (error) {
-      this.fail(error);
+      if (!/Extension context invalidated/i.test(String(error)))
+        this.fail(error);
     } finally {
       documentRoot.removeAttribute("data-rm-loading");
       documentRoot.removeAttribute("data-rm-night-start");

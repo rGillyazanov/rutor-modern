@@ -1,5 +1,6 @@
 import { MessageSquare } from "lucide-react";
-import { useRef, type JSX } from "react";
+import { useRef, useState, type JSX } from "react";
+import { ReplyContext } from "@/features/release/components/Comments/ReplyContext";
 
 import { InlineComment } from "@/features/release/components/CommentEditor/InlineComment";
 import { CommentThread } from "@/features/release/components/Comments/components/CommentThread";
@@ -13,6 +14,16 @@ import { ItemGroup } from "@/shared/ui/item";
 export function Comments({ page }: CommentsProps): JSX.Element {
   const messages = page.messages;
   const form = useRef<HTMLDivElement>(null);
+  const [reply, setReply] = useState<{ text: string }>();
+  function quote(text: string) {
+    setReply({ text });
+    form.current.scrollIntoView({
+      block: "start",
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+    });
+  }
 
   return (
     <section className="discussion">
@@ -61,7 +72,9 @@ export function Comments({ page }: CommentsProps): JSX.Element {
               role="group"
               aria-label="Комментарии"
             >
-              <CommentThread messages={messages} />
+              <ReplyContext.Provider value={page.write ? quote : null}>
+                <CommentThread messages={messages} />
+              </ReplyContext.Provider>
             </ItemGroup>
           </CardContent>
         </Card>
@@ -72,7 +85,10 @@ export function Comments({ page }: CommentsProps): JSX.Element {
           tabIndex={-1}
           className="scroll-mt-20 outline-none"
         >
-          <InlineComment url={page.write} />
+          <InlineComment
+            url={page.write}
+            reply={reply}
+          />
         </div>
       )}
     </section>

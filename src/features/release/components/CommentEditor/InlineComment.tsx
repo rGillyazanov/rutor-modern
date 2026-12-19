@@ -6,7 +6,13 @@ import { loadCommentForm } from "@/features/release/components/CommentEditor/lib
 import { Button } from "@/shared/ui/button";
 import { Skeleton } from "@/shared/ui/skeleton";
 
-export function InlineComment({ url }: { url: string }): JSX.Element {
+export function InlineComment({
+  url,
+  reply,
+}: {
+  url: string;
+  reply?: { text: string };
+}): JSX.Element {
   const target = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
   useEffect(() => {
@@ -26,7 +32,7 @@ export function InlineComment({ url }: { url: string }): JSX.Element {
   const { data, isError, refetch } = useQuery({
     queryKey: ["comment-form", url],
     queryFn: ({ signal }) => loadCommentForm(url, signal),
-    enabled: visible,
+    enabled: visible || !!reply,
     staleTime: Infinity,
     structuralSharing: false,
     gcTime: 0,
@@ -68,6 +74,7 @@ export function InlineComment({ url }: { url: string }): JSX.Element {
       ) : (
         <CommentEditor
           model={data}
+          reply={reply}
           inline
         />
       )}

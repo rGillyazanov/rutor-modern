@@ -36,7 +36,7 @@
     flex: auto;
   }
 
-  .release-body .poster[data-slot="button"] {
+  .release-body .poster-column {
     width: min(48%, 180px);
     margin-inline: auto;
   }

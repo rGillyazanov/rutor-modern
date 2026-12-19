@@ -1,4 +1,6 @@
 import type { defaultFilters } from "@/core/listing/contents/default-filters";
+import { facets } from "@/core/listing/contents/facets";
+import { mediaTags } from "@/core/listing/services/media-tags";
 import type { defaultSort } from "@/core/listing/contents/default-sort";
 import { titleCollator } from "@/core/listing/contents/title-collator";
 
@@ -12,7 +14,14 @@ export function filterReleases<
 >(groups: G[], filter: typeof defaultFilters, sort: typeof defaultSort): G[] {
   const searchTerm = filter.text.trim().toLocaleLowerCase("ru");
 
-  if (!searchTerm && !filter.kind && !filter.alive && !sort.key) {
+  const active = facets.filter(([key]) => filter[key]);
+  if (
+    !active.length &&
+    !searchTerm &&
+    !filter.kind &&
+    !filter.alive &&
+    !sort.key
+  ) {
     return groups;
   }
 
@@ -22,6 +31,9 @@ export function filterReleases<
         (release) =>
           (!filter.alive || release.seeds > 0) &&
           (!filter.kind || release.type === filter.kind) &&
+          active.every(([key]) =>
+            mediaTags(release)[key].includes(filter[key])
+          ) &&
           (!searchTerm ||
             release.name.toLocaleLowerCase("ru").includes(searchTerm))
       );

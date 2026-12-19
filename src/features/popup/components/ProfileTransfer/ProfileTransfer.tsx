@@ -2,6 +2,7 @@ import { Download, Upload } from "lucide-react";
 import { useRef, useState, type JSX } from "react";
 
 import { laterStore } from "@/core/later/later-store";
+import { seriesStore } from "@/core/series/series-store";
 import { profileFile } from "@/features/popup/lib/profile-file";
 import type { PopupPageProps } from "@/features/popup/pages/PopupPage/types/popup-page-props.types";
 import type { ExtensionProfile } from "@/features/popup/types/extension-profile.types";
@@ -30,7 +31,12 @@ export function ProfileTransfer({ preferences }: PopupPageProps): JSX.Element {
   async function apply() {
     setBusy(true);
     try {
-      await laterStore.merge(preview.later, preview.settings);
+      const existing = new Set(seriesStore.getItems().map((item) => item.id));
+      const added = preview.series.filter((item) => !existing.has(item.id));
+      await laterStore.merge(preview.later, {
+        ...preview.settings,
+        ...Object.fromEntries(added.map((item) => ["series:" + item.id, item])),
+      });
       setMessage("Профиль импортирован.");
     } catch {
       setMessage("Не удалось сохранить профиль. Проверьте свободное место.");
@@ -50,9 +56,11 @@ export function ProfileTransfer({ preferences }: PopupPageProps): JSX.Element {
         {preview
           ? "Раздач в файле — " +
             preview.later.length +
+            ". Подписок — " +
+            preview.series.length +
             ". Списки объединятся, настройки заменятся."
           : message ||
-            "Настройки и список «Скачать позже» без данных входа на сайт."}
+            "Настройки, подписки и отложенные раздачи без данных входа на сайт."}
       </p>
       <Input
         ref={input}

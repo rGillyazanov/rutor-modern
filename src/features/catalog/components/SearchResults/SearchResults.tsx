@@ -22,7 +22,7 @@ export const SearchResults = memo(function SearchResults({
 }: SearchResultsProps): JSX.Element {
   const { filter, sort, setFilter, setSort, reset } = useListingQuery();
   const [filtersOpen, setFiltersOpen] = useState(
-    Boolean(filter.text || filter.kind || filter.alive)
+    Object.values(filter).some(Boolean)
   );
   const pages = useMemo(() => {
     const query = new ListingQuery({ filter, sort });
@@ -40,7 +40,7 @@ export const SearchResults = memo(function SearchResults({
     (total, group) => total + group.rows.length,
     0
   );
-  const hasFilters = !!(filter.kind || filter.alive || filter.text || sort.key);
+  const hasFilters = Object.values(filter).some(Boolean) || Boolean(sort.key);
   const filters = (
     <LocalFilters
       groups={page.groups}

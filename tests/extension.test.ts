@@ -680,6 +680,7 @@ it("persists later marks across pages, updates open tabs and merges a profile ba
     const file = await saved.path();
     const backup = JSON.parse(fs.readFileSync(file, "utf8"));
     expect(Object.keys(backup.settings).sort()).toEqual([
+      "accent",
       "compact",
       "enabled",
       "sidebar",
@@ -1695,4 +1696,185 @@ it("shows one search pager and preserves category and sort in page links", async
   expect(
     await pg.locator('input[aria-label="Название на странице"]').inputValue()
   ).toBe("MP3");
+});
+it("smart facets survive reload and only hover requests a poster", async () => {
+  const movie = "Пример (2025) WEB-DL 2160p HEVC | HDR10+ | D, HDrezka Studio";
+  pages["/media-list"] =
+    '<div id="index"><table>' +
+    row(818).replace("Пример 818 (2025) MP3", movie) +
+    row(819) +
+    "</table></div>";
+  let hits = 0;
+  const url = "https://rutor.info/torrent/818";
+  await pg.route(url, (r) => {
+    hits++;
+    return r.fulfill({
+      contentType: "text/html",
+      body: detail.replace(
+        "Кинематограф",
+        '<img style="float:left" src="/images/cover.jpg">'
+      ),
+    });
+  });
+  try {
+    await go("/media-list");
+    expect(hits).toBe(0);
+    await pg.locator(".entrytitle").first().hover();
+    const image = pg.locator('[data-slot="tooltip-content"] img');
+    await image.waitFor();
+    await expect
+      .poll(() => image.evaluate((node: HTMLImageElement) => node.naturalWidth))
+      .toBeGreaterThan(0);
+    await image.dispatchEvent("error");
+    await image.waitFor({ state: "detached" });
+    await btn("Фильтры").click();
+    for (const [label, value] of [
+      ["Качество", "2160p"],
+      ["Год", "2025"],
+      ["Озвучка", "HDrezka Studio"],
+      ["HDR", "HDR10+"],
+      ["Кодек", "H.265"],
+    ]) {
+      await pg.getByRole("combobox", { name: label, exact: true }).click();
+      await pg.getByRole("option", { name: value, exact: true }).click();
+    }
+    expect(Object.fromEntries(new URL(pg.url()).searchParams)).toMatchObject({
+      rm_quality: "2160p",
+      rm_year: "2025",
+      rm_voice: "HDrezka Studio",
+      rm_hdr: "HDR10+",
+      rm_codec: "H.265",
+    });
+    await pg.reload();
+    await pg.locator(".entrytitle").first().waitFor();
+    expect(await pg.locator(".entrytitle").count()).toBe(1);
+    await btn("Сбросить").click();
+    expect(new URL(pg.url()).search).toBe("");
+    await fits();
+  } finally {
+    await pg.unroute(url);
+  }
+});
+
+it("quotes without losing drafts, previews markup and restyles moderation actions", async () => {
+  const pending =
+    '<tr class="c_h"><td>Мой ник</td><td>19-12-2026 23:23</td><td>Оценил на: 10</td><td><span id="c_43"><a href="/comment.php?edit_comment=43"><img></a><a onclick="confirmation(43)"><img></a></span></td></tr><tr><td class="c_t"><b>Комментарий проверяется! Он будет виден после проверки.</b></td></tr>';
+  pages["/torrent/816"] =
+    detail
+      .replace(
+        "Текст комментария",
+        "Текст комментария<br>Далее<fieldset>Чужая цитата</fieldset>"
+      )
+      .replace(
+        "Чужая цитата</fieldset></td></tr>",
+        "Чужая цитата</fieldset></td></tr>" + pending
+      ) + '<div id="cem"><a href="/comment/816">Написать</a></div>';
+  pages["/comment/816"] = editorForm(816).replace("100", "2000");
+  await go("/torrent/816", 375);
+  await pg.getByText("На проверке").waitFor();
+  expect(
+    await pg
+      .getByRole("link", { name: "Редактировать комментарий" })
+      .getAttribute("href")
+  ).toBe("/comment.php?edit_comment=43");
+  await pg.evaluate(() =>
+    Reflect.set(
+      window,
+      "confirmation",
+      (id: number) => (document.body.dataset.confirm = String(id))
+    )
+  );
+  await btn("Удалить комментарий").click();
+  expect(await pg.locator("body").getAttribute("data-confirm")).toBe("43");
+  await btn("Написать комментарий").click();
+  const input = pg.locator("#comment-text");
+  await input.click();
+  await pg.keyboard.insertText(
+    "[b]Черновик[/b] [i]да[/i] [u]нет[/u] [pre]html[/pre] [color=blue]море[/color] [ul][*]один[/ul] [hide]секрет[/hide] [url]сайт[/url] [img]test[/img] :yes:"
+  );
+  await btn("Цитировать Автор").click();
+  await expect.poll(() => input.innerText()).toContain("[quote=Автор]");
+  await btn("Предпросмотр").click();
+  const preview = pg.getByRole("region", { name: "Предпросмотр комментария" });
+  await preview.locator("blockquote").waitFor();
+  expect(await preview.innerText()).toContain("Черновик");
+  expect(await preview.innerText()).not.toContain("Чужая цитата");
+  await btn("Спойлер").click();
+  await preview.getByText("секрет").waitFor();
+  await btn("Изменить").click();
+  expect(await input.innerText()).toContain("[b]Черновик[/b]");
+  await fits();
+});
+
+it("series subscriptions and accent sync across popup and page, trailer loads only on demand", async () => {
+  const title = "Пример / Example [01x01-06 из 08] (2026) WEB-DL 1080p";
+  const url = "https://rutor.info/torrent/817";
+  await pg.route(url, async (r) => {
+    return r.fulfill({
+      contentType: "text/html; charset=utf-8",
+      body:
+        "<!doctype html><title>Rutor :: " +
+        title +
+        '</title><body><div id="menu"><a href="/top">Топ</a></div><div id="ws"><div id="content">' +
+        detail.replace(
+          "Кинематограф",
+          '<img style="float:left" src="/images/cover.jpg"><a href="https://www.imdb.com/title/tt0903747/">IMDb</a>'
+        ) +
+        "</div></div></body>",
+    });
+  });
+  const cinema = "https://v3-cinemeta.strem.io/**";
+  let requests = 0;
+  await pg.route(cinema, (r) => {
+    requests++;
+    if (requests === 1)
+      return r.fulfill({
+        status: 503,
+        headers: { "access-control-allow-origin": "*" },
+      });
+    return r.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: { meta: { trailerStreams: [{ ytId: "VFkjBy2b50Q" }] } },
+    });
+  });
+  await pg.route("https://www.youtube-nocookie.com/**", (r) =>
+    r.fulfill({ body: "player" })
+  );
+  const popup = await ctx.newPage();
+  popup.setDefaultTimeout(4000);
+  try {
+    await go("/torrent/817");
+    expect(requests).toBe(0);
+    await btn("Следить за сериалом").click();
+    await btn("Перестать следить").waitFor();
+    await popup.goto(popupURL);
+    await popup.getByRole("button", { name: "Синий" }).click();
+    await pg.locator('#rm-root[data-accent="blue"]').waitFor();
+    await popup.getByRole("button", { name: "Графит" }).click();
+    await popup.getByRole("tab", { name: "Сериалы" }).click();
+    await popup.getByText("Сезон 1 · Серия 6").waitFor({ timeout: 3000 });
+    await popup.getByRole("button", { name: "Перестать следить" }).click();
+    await popup.getByText("Нет подписок").waitFor({ timeout: 3000 });
+    await pg.bringToFront();
+    await btn("Следить за сериалом").waitFor();
+    const poster = await pg.locator(".poster-ready").boundingBox();
+    const trailer = await btn("Трейлер").boundingBox();
+    expect(trailer.y - poster.y - poster.height).toBeCloseTo(8, 0);
+    expect(trailer.width).toBeCloseTo(poster.width, 0);
+    await btn("Трейлер").click();
+    await btn("Повторить").click({ timeout: 5000 });
+    await pg
+      .locator(
+        'iframe[src="https://www.youtube-nocookie.com/embed/VFkjBy2b50Q"]'
+      )
+      .waitFor();
+    expect(requests).toBe(2);
+    await pg.keyboard.press("Escape");
+    await pg.locator("iframe").waitFor({ state: "detached" });
+  } finally {
+    await popup.close();
+    await pg.unroute(url);
+    await pg.unroute(cinema);
+    await pg.unroute("https://www.youtube-nocookie.com/**");
+  }
 });

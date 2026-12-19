@@ -1,4 +1,6 @@
 import { laterStore } from "@/core/later/later-store";
+import { seriesStore } from "@/core/series/series-store";
+import { accentColors } from "@/core/preferences/accent-colors";
 import { defaultPreferences } from "@/core/preferences/default-preferences";
 import type { Preferences } from "@/core/preferences/types/preferences.types";
 import type { StorageChanges } from "@/core/preferences/types/storage-changes.types";
@@ -45,6 +47,9 @@ export class PreferenceStore {
         continue;
       }
 
+      if (key === "accent" && !Object.hasOwn(accentColors, String(value)))
+        continue;
+
       Object.assign(next, { [key]: value });
       updated = true;
     }
@@ -60,6 +65,7 @@ export class PreferenceStore {
     const stored = await chrome.storage.local.get(null);
     this.apply(stored);
     laterStore.apply(stored);
+    seriesStore.apply(stored);
   }
 
   watch(render: () => void): void {
@@ -74,6 +80,7 @@ export class PreferenceStore {
       );
 
       laterStore.apply(patch);
+      seriesStore.apply(patch);
       if (this.apply(patch)) {
         render();
       }
@@ -83,8 +90,11 @@ export class PreferenceStore {
   async save(patch: Partial<Preferences>): Promise<void> {
     if (!this.disconnected) {
       try {
-        await chrome.storage.local.set(patch);
-        return;
+        if (chrome.runtime?.id) {
+          await chrome.storage.local.set(patch);
+          return;
+        }
+        this.disconnected = true;
       } catch (error) {
         if (!/Extension context invalidated/i.test(String(error))) {
           console.warn("Rutor Modern: настройки не сохранены", error);

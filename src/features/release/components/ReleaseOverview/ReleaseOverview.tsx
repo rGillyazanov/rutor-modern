@@ -3,6 +3,7 @@ import type { JSX } from "react";
 import { ReleaseList } from "@/core/listing/components/ReleaseList";
 import { DownloadLinks } from "@/features/release/components/DownloadLinks";
 import { ReleaseFacts } from "@/features/release/components/ReleaseFacts";
+import { TrailerDialog } from "@/features/release/components/Trailer/TrailerDialog";
 import type { ReleaseOverviewProps } from "@/features/release/components/ReleaseOverview/types/release-overview-props.types";
 import { RichSlot } from "@/features/release/components/RichSlot";
 import { TrackerGuide } from "@/features/release/components/TrackerGuide";
@@ -41,10 +42,13 @@ export function ReleaseOverview({
           ) : (
             <div className="release-body">
               {info.poster && (
-                <ReleasePoster
-                  src={info.poster}
-                  href={info.posterLink}
-                />
+                <figure className="poster-column">
+                  <ReleasePoster
+                    src={info.poster}
+                    href={info.posterLink}
+                  />
+                  {info.trailer && <TrailerDialog movie={info.trailer} />}
+                </figure>
               )}
               <div className="min-w-0">
                 {info.leading && <slot name={info.leading} />}

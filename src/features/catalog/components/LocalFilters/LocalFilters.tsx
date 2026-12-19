@@ -1,4 +1,6 @@
 import { RotateCcw } from "lucide-react";
+import { facets } from "@/core/listing/contents/facets";
+import { mediaTags } from "@/core/listing/services/media-tags";
 import React from "react";
 import type { JSX } from "react";
 
@@ -24,6 +26,17 @@ export function LocalFilters({
   count,
   mode,
 }: LocalFiltersProps): JSX.Element {
+  const choices = React.useMemo(() => {
+    const tags = groups.flatMap((group) => group.rows.map(mediaTags));
+    return facets.map(([key, label]) => {
+      const values = Array.from(new Set(tags.flatMap((t) => t[key]))).sort(
+        (a, b) => a.localeCompare(b, "ru", { numeric: true })
+      );
+      if (key === "year") values.reverse();
+      return { key, label, values };
+    });
+  }, [groups]);
+
   const kinds = React.useMemo(() => {
     // Keep the selected type visible even on a page with no matching rows.
     const available = new Set([filter.kind]);
@@ -107,6 +120,31 @@ export function LocalFilters({
               })
             }
           />
+        </FieldGroup>
+        <FieldGroup className="form-grid mt-3 empty:hidden">
+          {choices.map(({ key, label, values }) => {
+            if (!values.length && !filter[key]) return null;
+            const options = Object.fromEntries([
+              ["all", "Любой вариант"],
+              ...[...values, filter[key]]
+                .filter(Boolean)
+                .map((v) => ["v:" + v, v]),
+            ]);
+            return (
+              <OptionSelect
+                key={key}
+                label={label}
+                options={options}
+                value={filter[key] ? "v:" + filter[key] : "all"}
+                update={(value) =>
+                  setFilter({
+                    ...filter,
+                    [key]: value === "all" ? "" : value.slice(2),
+                  })
+                }
+              />
+            );
+          })}
         </FieldGroup>
       </CardContent>
       <CardFooter className="flex flex-wrap gap-3">

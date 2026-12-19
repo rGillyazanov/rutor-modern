@@ -12,6 +12,16 @@
   margin-block-end: -21px;
 }
 
+:host([data-accent]:not([data-accent="graphite"])) {
+  --primary: var(--chosen);
+  --ring: var(--chosen);
+  --accent: color-mix(in srgb, var(--chosen) 9%, var(--background));
+  --sidebar-accent: color-mix(in srgb, var(--chosen) 13%, var(--sidebar));
+}
+:host(:not([data-accent="graphite"]))
+  :is(.entrytitle:hover, [data-slot="sidebar-menu-button"][data-active]) {
+  color: var(--primary);
+}
 .toolbar {
   display: flex;
   gap: 14px;
@@ -81,6 +91,10 @@
   height: 2.5rem;
 }
 
+[data-slot="dialog-content"].trailer {
+  max-width: min(58rem, 94vw, max(20rem, calc((88dvh - 9rem) * 16 / 9)));
+  gap: 0.65rem;
+}
 .account {
   width: min(100%, 29rem);
   margin: clamp(8px, 6vh, 68px) auto;

@@ -1,4 +1,5 @@
 import { ExternalLink } from "lucide-react";
+import { SeriesList } from "@/core/series/components/SeriesList";
 import { useSyncExternalStore, type JSX } from "react";
 
 import { LaterList } from "@/core/later/components/LaterList";
@@ -41,12 +42,16 @@ export function PopupPage({ preferences }: PopupPageProps): JSX.Element {
           defaultValue="settings"
           className="gap-4"
         >
-          <TabsList className="w-full">
+          <TabsList className="w-full [&>button]:px-1 [&>button]:text-xs">
             <TabsTrigger value="settings">Настройки</TabsTrigger>
             <TabsTrigger value="later">
               Скачать позже<Badge variant="secondary">{count}</Badge>
             </TabsTrigger>
+            <TabsTrigger value="series">Сериалы</TabsTrigger>
           </TabsList>
+          <TabsContent value="series">
+            <SeriesList />
+          </TabsContent>
           <TabsContent
             value="settings"
             className="flex min-h-64 flex-col gap-4"

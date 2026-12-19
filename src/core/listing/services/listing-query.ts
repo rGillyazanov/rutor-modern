@@ -3,6 +3,8 @@ import { columnHeadings } from "@/core/listing/contents/column-headings";
 import { defaultSort } from "@/core/listing/contents/default-sort";
 import type { ListingState } from "@/core/listing/types/listing-state.types";
 
+import { facets } from "@/core/listing/contents/facets";
+
 const keys = {
   text: "rm_text",
   kind: "rm_kind",
@@ -11,7 +13,10 @@ const keys = {
   direction: "rm_dir",
 };
 
-const localKeys = new Set(Object.values(keys));
+const localKeys = new Set([
+  ...Object.values(keys),
+  ...facets.map(([key]) => "rm_" + key),
+]);
 
 function isSiteParameter(pair: string): boolean {
   const [name] = new URLSearchParams(pair).keys();
@@ -28,6 +33,8 @@ export class ListingQuery {
     if (filter.kind) params.set(keys.kind, filter.kind);
     if (filter.alive) params.set(keys.alive, "1");
 
+    for (const [key] of facets)
+      if (filter[key]) params.set("rm_" + key, filter[key]);
     if (sort.key) {
       params.set(keys.sort, sort.key);
       params.set(keys.direction, sort.dir === 1 ? "asc" : "desc");
@@ -46,6 +53,11 @@ export class ListingQuery {
 
     return {
       filter: {
+        ...Object.fromEntries(
+          facets
+            .map(([field]) => [field, params.get("rm_" + field)])
+            .filter(([, v]) => v && v.length <= 48)
+        ),
         text: params.get(keys.text) ?? "",
         kind: Object.hasOwn(categoryPresentation, kind) ? kind : "",
         alive: params.get(keys.alive) === "1",

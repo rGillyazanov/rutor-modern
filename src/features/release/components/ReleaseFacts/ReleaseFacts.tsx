@@ -3,6 +3,8 @@ import { useState } from "react";
 import type { JSX } from "react";
 
 import { LaterButton } from "@/core/later/components/LaterButton";
+import { TrailerDialog } from "@/features/release/components/Trailer/TrailerDialog";
+import { SeriesButton } from "@/core/series/components/SeriesButton";
 import { BookmarkAction } from "@/features/release/components/BookmarkAction";
 import { DownloadLinks } from "@/features/release/components/DownloadLinks";
 import { FileList } from "@/features/release/components/FileList";
@@ -126,6 +128,11 @@ export function ReleaseFacts({ info, title }: ReleaseFactsProps): JSX.Element {
           fallback={info.download}
           title={title}
           withText
+        />
+        {!info.poster && info.trailer && <TrailerDialog movie={info.trailer} />}
+        <SeriesButton
+          id={location.pathname.split("/")[2]}
+          title={title}
         />
       </DownloadTools>
     </Card>

@@ -1,4 +1,7 @@
-import { Star } from "lucide-react";
+import { Star, Clock3, Quote, Pencil, Trash2 } from "lucide-react";
+import { ReplyContext } from "@/features/release/components/Comments/ReplyContext";
+import { Hint } from "@/shared/components/Hint";
+import { Button } from "@/shared/ui/button";
 import React from "react";
 import type { JSX } from "react";
 
@@ -14,6 +17,7 @@ export const Comment = React.memo(function Comment({
   comment,
   position,
 }: CommentProps): JSX.Element {
+  const reply = React.useContext(ReplyContext);
   return (
     <React.Fragment key={comment.id || position}>
       {position > 0 && <Separator />}
@@ -36,25 +40,87 @@ export const Comment = React.memo(function Comment({
             </ItemTitle>
           )}
           <div className="byline">
-            <strong>
-              {comment.authorURL ? (
-                <a href={comment.authorURL}>{comment.author}</a>
-              ) : (
-                comment.author
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+              <strong>
+                {comment.authorURL ? (
+                  <a href={comment.authorURL}>{comment.author}</a>
+                ) : (
+                  comment.author
+                )}
+              </strong>
+              <span className="caption">
+                <DateStamp value={comment.date} />
+              </span>
+              {comment.rating && (
+                <Badge
+                  variant="secondary"
+                  aria-label={"Оценка " + comment.rating + " из 10"}
+                  className="tabular-nums"
+                >
+                  <Star data-icon="inline-start" />
+                  {comment.rating}
+                </Badge>
               )}
-            </strong>
-            <span className="caption">
-              <DateStamp value={comment.date} />
-            </span>
-            {comment.rating && (
-              <Badge variant="secondary">
-                <Star data-icon="inline-start" />
-                {comment.rating}
-              </Badge>
-            )}
-            {comment.extras && <slot name={comment.extras} />}
+              {comment.pending && (
+                <Badge
+                  variant="outline"
+                  className="moderation"
+                >
+                  <Clock3 />
+                  На проверке
+                </Badge>
+              )}
+            </div>
+            <div className="ms-auto flex items-center gap-0.5 text-muted-foreground">
+              {comment.extras && <slot name={comment.extras} />}
+              {reply && !comment.pending && (
+                <Hint label="Ответить с цитатой">
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={"Цитировать " + comment.author}
+                    onClick={() => reply(comment.quote())}
+                  >
+                    <Quote />
+                  </Button>
+                </Hint>
+              )}
+              {comment.edit && (
+                <Hint label="Редактировать">
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    nativeButton={false}
+                    role="link"
+                    aria-label="Редактировать комментарий"
+                    render={<a href={comment.edit} />}
+                  >
+                    <Pencil />
+                  </Button>
+                </Hint>
+              )}
+              {comment.remove && (
+                <Hint label="Удалить">
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Удалить комментарий"
+                    className="hover:text-destructive"
+                    onClick={comment.remove}
+                  >
+                    <Trash2 />
+                  </Button>
+                </Hint>
+              )}
+            </div>
           </div>
-          <RichSlot name={comment.body} />
+          {comment.pending ? (
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              Комментарий появится после одобрения модератором.
+            </p>
+          ) : (
+            <RichSlot name={comment.body} />
+          )}
         </ItemContent>
       </Item>
     </React.Fragment>

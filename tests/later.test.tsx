@@ -28,6 +28,7 @@ it("rejects foreign, corrupt or oversized backups before any storage update", as
   for (const data of [
     file(valid, 13 * 1024 * 1024),
     file({ ...valid, version: 2 }),
+    file({ ...valid, series: [{ id: "bad" }] }),
     file({ ...valid, settings: { ...defaultPreferences, theme: "red" } }),
     ...[
       null,
@@ -45,6 +46,7 @@ it("keeps only supported fields and one copy of each release", async () => {
   const contents = await profileFile.read(
     file({
       ...valid,
+      series: [{ id: "17", title: "Тест [S01]" }],
       settings: { ...defaultPreferences, cookie: "private" },
       later: [item, { ...item, url: "https://invalid.example/" }],
     })
@@ -75,7 +77,9 @@ it("reports a failed import without announcing a successful restore", async () =
   });
   const ui = render(<ProfileTransfer preferences={defaultPreferences} />);
   fireEvent.change(ui.getByLabelText("Файл профиля"), {
-    target: { files: [file(valid)] },
+    target: {
+      files: [file({ ...valid, series: [{ id: "777", title: "Test [S01]" }] })],
+    },
   });
   fireEvent.click(await ui.findByText("Применить"));
   await ui.findByText(/Не удалось сохранить профиль/);

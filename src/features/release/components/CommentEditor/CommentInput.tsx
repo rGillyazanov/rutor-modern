@@ -8,6 +8,7 @@ import { Textarea } from "@/shared/ui/textarea";
 
 export function CommentInput({
   initial,
+  reply,
   update,
 }: CommentBodyProps): JSX.Element {
   const [failed, setFailed] = useState(false);
@@ -32,7 +33,10 @@ export function CommentInput({
         },
       }}
     >
-      <CommentBody update={update} />
+      <CommentBody
+        update={update}
+        reply={reply}
+      />
     </LexicalComposer>
   );
 }
