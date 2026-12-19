@@ -164,11 +164,43 @@ export function attachContent(page, host) {
       const rows = [...details.rows];
       const first = rows.shift();
       for (const a of links.filter((a) => a !== main && a !== magnet)) {
+        if (/addEngine\(/.test(a.getAttribute("onclick") || "")) {
+          info.extras.push({ label: "Поиск из адресной строки", search: true });
+          continue;
+        }
         if (a.hasAttribute("onclick"))
           info.extras.push({ label: text(a), invoke: () => a.click() });
         else if (ref(a)) info.extras.push({ label: text(a), href: a.href });
       }
       const desc = first.cells[1];
+      if (/^\/torrent\/145012(?:\/|$)/.test(path)) {
+        const guide = [];
+        for (const el of desc.querySelectorAll(
+          'img[src*="information.gif"],a[href]',
+        )) {
+          if (el.localName === "img") {
+            const label = text(el.nextElementSibling).replace(/:$/, "");
+            guide.push({ title: label.split(" и всё что")[0], links: [] });
+          } else if (guide.length && ref(el)) {
+            guide
+              .at(-1)
+              .links.push({
+                title: text(el),
+                href:
+                  el.hostname === "rutor.info"
+                    ? el.pathname + el.search + el.hash
+                    : el.href,
+              });
+          }
+        }
+        if (
+          guide.length === 3 &&
+          guide.every((g) => g.title && g.links.length) &&
+          guide.flatMap((g) => g.links).length ===
+            desc.querySelectorAll("a[href]").length
+        )
+          info.guide = guide;
+      }
       const firstMedia = desc.querySelector(":scope > :not(br)");
       const poster =
         desc.querySelector('img[style*="float"][src]') ||

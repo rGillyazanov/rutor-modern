@@ -306,3 +306,25 @@ html[data-rm]
 html[data-rm] #ws #down {
   display: none !important;
 }
+
+html[data-rm],
+html[data-rm] #rm-root * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--input) transparent;
+}
+html[data-rm] #rm-root .rm-prose .rm-accordion {
+  display: block;
+  margin: 6px 0;
+  min-width: 0;
+  max-width: 100%;
+  text-indent: 0;
+}
+html[data-rm]
+  #rm-root
+  .rm-prose
+  :is(br:has(+ .rm-accordion), .hidewrap[data-rm-hidden] + br) {
+  display: none;
+}
+html[data-rm] #rm-root .rm-prose hr {
+  margin-block: 12px;
+}

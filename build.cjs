@@ -19,10 +19,16 @@ const tw = fs
     "@layer properties{@media all{",
   );
 fs.writeFileSync("tw-out.css", tw);
-for (const file of ["manifest.json", "rules.json", "popup.html", "start.js"])
+for (const file of [
+  "manifest.json",
+  "rules.json",
+  "popup.html",
+  "start.js",
+  "navigation.js",
+])
   fs.copyFileSync(file, dir + file);
 for (const n of [16, 32, 48, 128])
-  sharp("logo.svg", { density: 384 })
+  sharp("logo.png")
     .resize(n, n)
     .png()
     .toFile(dir + n + ".png");
@@ -57,7 +63,7 @@ esbuild.buildSync({
   outfile: dir + "modern.js",
   minify: true,
   define: { "process.env.NODE_ENV": '"production"' },
-  loader: { ".css": "text", ".svg": "text" },
+  loader: { ".css": "text", ".png": "dataurl" },
   legalComments: "inline",
   target: "chrome116",
 });

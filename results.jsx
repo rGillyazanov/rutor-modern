@@ -1,3 +1,4 @@
+import { Hint, Stamp } from "./components/hints";
 import React, {
   useState,
   useCallback,
@@ -53,28 +54,32 @@ export function Actions({ r }) {
   return (
     <div className="flex items-center justify-end gap-1">
       {r.magnet && (
-        <Button
-          nativeButton={false}
-          render={<a href={r.magnet} />}
-          size="icon-sm"
-          variant="ghost"
-          title="Открыть magnet-ссылку"
-          aria-label={"Открыть magnet-ссылку «" + r.title + "»"}
-        >
-          <Magnet />
-        </Button>
+        <Hint label="Открыть magnet-ссылку">
+          <Button
+            nativeButton={false}
+            render={<a href={r.magnet} />}
+            size="icon-sm"
+            variant="ghost"
+
+            aria-label={"Открыть magnet-ссылку «" + r.title + "»"}
+          >
+            <Magnet />
+          </Button>
+        </Hint>
       )}
       {r.download && (
-        <Button
-          nativeButton={false}
-          render={<a href={r.download} />}
-          size="icon-sm"
-          variant="outline"
-          title="Скачать торрент"
-          aria-label={"Скачать торрент «" + r.title + "»"}
-        >
-          <Download />
-        </Button>
+        <Hint label="Скачать торрент">
+          <Button
+            nativeButton={false}
+            render={<a href={r.download} />}
+            size="icon-sm"
+            variant="outline"
+
+            aria-label={"Скачать торрент «" + r.title + "»"}
+          >
+            <Download />
+          </Button>
+        </Hint>
       )}
     </div>
   );
@@ -142,7 +147,9 @@ const Entry = memo(function Entry({ r, card, index }) {
           <span>{r.size}</span>
           <Peers r={r} up />
           <Peers r={r} />
-          <span className="caption">{r.date.toLowerCase()}</span>
+          <span className="caption">
+            <Stamp value={r.date} />
+          </span>
           <div className="ms-auto">
             <Actions r={r} />
           </div>
@@ -161,7 +168,9 @@ const Entry = memo(function Entry({ r, card, index }) {
       <TableCell>
         <Peers r={r} />
       </TableCell>
-      <TableCell className="caption">{r.date.toLowerCase()}</TableCell>
+      <TableCell className="caption">
+        <Stamp value={r.date} />
+      </TableCell>
       <TableCell>
         <Actions r={r} />
       </TableCell>

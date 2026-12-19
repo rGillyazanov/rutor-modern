@@ -1,3 +1,4 @@
+import { parseStamp } from "./dates";
 import {
   Film,
   Tv,
@@ -54,13 +55,6 @@ export const types = {
 };
 const txt = (node) => node?.textContent.replace(/\s+/g, " ").trim() || "";
 const catOf = (href) => categories.find(([, slug]) => href === "/" + slug);
-const parseDate = (text) => {
-  const [day, mon, year] = text.toLowerCase().split(" ");
-  const month = "янв фев мар апр май июн июл авг сен окт ноя дек"
-    .split(" ")
-    .indexOf(mon?.slice(0, 3));
-  return month < 0 ? 0 : Date.UTC(+year + 2000, month, +day);
-};
 function describe(name, known) {
   const quality = name.match(
     /\b(?:2160|1080|720|576|480)[piр](?![a-z])|\b(?:4K|8K)\b/i,
@@ -133,7 +127,7 @@ export function readRow(row, known) {
     magnet: magnet?.href,
     comments: cells.length === 5 ? txt(cells[2]) : "",
     date,
-    time: parseDate(date),
+    time: parseStamp(date)?.time || 0,
     size,
     bytes:
       parseFloat(size.replace(",", ".")) *

@@ -270,17 +270,16 @@ it("keeps form actions, method and names without sending credentials", async () 
     await form.getByRole("button", { name: action, exact: true }).click();
   }
 });
-it("supports theme, inline settings and popup disable/restore", async () => {
+it("supports theme, popup settings and popup disable/restore", async () => {
   await go("/");
   await click("Включить тёмную тему");
   await pg.locator("html[data-rm=dark]").waitFor();
-  await btn("Настройки").click();
-  await pg.getByText("Компактные строки").click();
-  await btn("Закрыть").click();
+  expect(await pg.getByText("Настройки", { exact: true }).count()).toBe(0);
   const popup = await ctx.newPage();
   popup.setDefaultTimeout(2400);
   try {
     await popup.goto(popupURL);
+    await popup.getByText("Компактные строки").click();
     const toggle = popup.getByRole("switch").first();
     await toggle.click();
     await pg.locator("#rm-root").waitFor({ state: "detached" });
@@ -338,4 +337,69 @@ it("scopes network rules to Rutor and excludes site libraries", () => {
     rules.find((r) => r.condition.resourceTypes.includes("script")).condition
       .excludedRequestDomains,
   ).toContain("cdnbunny.org");
+});
+
+it("opens legacy target links in this tab and suppresses window.open", async () => {
+  pages["/popup-test"] =
+    '<a href="/kino" target="_blank" id="new" onmousedown="window.open(&quot;/other&quot;)" onclick="window.open(&quot;/other&quot;);return false">Переход</a>';
+  await go("/popup-test");
+  const popups = [];
+  const onPage = (p) => popups.push(p);
+  ctx.on("page", onPage);
+  try {
+    await pg.locator("#new").click();
+    await pg.waitForURL("**/kino");
+    expect(popups).toHaveLength(0);
+  } finally {
+    ctx.off("page", onPage);
+  }
+});
+it("shows full dates via shadcn tooltip and keeps the visible date short", async () => {
+  await go("/");
+  const date = pg.locator(".listing time").first();
+  expect(await date.innerText()).toBe("12 дек 2025");
+  await date.hover();
+  await pg
+    .getByRole("tooltip")
+    .filter({ hasText: "12 декабря 2025" })
+    .waitFor();
+});
+it("opens an accessible accordion, renders readable fields and preserves safe links", async () => {
+  pages["/accordion"] = detail.replace(
+    "и архитектура",
+    '<div class="hidewrap"><div class="hidehead">MediaInfo:</div><div class="hidebody"></div><textarea class="hidearea">General<br />Format : MP4<br />ID : ' +
+      "1234567890".repeat(12) +
+      '</textarea></div><div class="hidewrap"><div class="hidehead">Ссылки</div><div class="hidebody"></div><textarea class="hidearea"><a href="/kino" target="_blank">Кино</a><script>window.open("/other")</script></textarea></div>',
+  );
+  await go("/accordion", 375);
+  await btn("MediaInfo").focus();
+  await pg.keyboard.press("Enter");
+  await pg.locator(".media-report").getByText("MP4").waitFor();
+  expect(await btn("MediaInfo").getAttribute("aria-expanded")).toBe("true");
+  await fits();
+  await btn("MediaInfo").click();
+  await btn("Ссылки").click();
+  await pg.locator(".spoiler-prose a").click();
+  await pg.waitForURL("**/kino");
+  expect(ctx.pages()).toHaveLength(1);
+});
+it("keeps the release menu labels on a single line", async () => {
+  pages["/menu-test"] = detail.replace(
+    ">Файл</a>",
+    '>Файл</a><a href="/help">Как тут качать?</a><a href="#" onclick="addEngine()">Добавить rutor.info в поисковую строку</a>',
+  );
+  await go("/menu-test", 375);
+  await click("Ещё действия");
+  await pg.getByRole("menuitem").first().waitFor();
+  expect(
+    await pg.getByRole("menuitem").evaluateAll((items) =>
+      items.map((item) => {
+        const r = document.createRange();
+        r.selectNodeContents(item);
+        return r.getClientRects().length;
+      }),
+    ),
+  ).toEqual([1, 1]);
+  await pg.getByRole("menuitem", { name: "Поиск из адресной строки" }).click();
+  await pg.getByText("https://rutor.info/search/%s").waitFor();
 });

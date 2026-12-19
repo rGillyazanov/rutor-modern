@@ -1,3 +1,5 @@
+import { Hint, Stamp } from "./hints";
+import { parseStamp } from "../dates";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import {
@@ -87,11 +89,7 @@ const fields = {
   Качают: ArrowDown,
   Оценка: Star,
 };
-const dateFmt = new Intl.DateTimeFormat("ru", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-});
+
 export function ReleaseFacts({ info }) {
   const [open, toggle] = useState(false);
   const stats = Object.keys(fields)
@@ -118,34 +116,36 @@ export function ReleaseFacts({ info }) {
                 val = display.split(" (")[0],
                 rating = display.match(/^([\d.,]+) из 10\s*\((\d+)/);
               return (
-                <div key={label} title={display}>
-                  <dt>
-                    <Icon
-                      className={
-                        label === "Раздают"
-                          ? "seeds"
-                          : label === "Качают"
-                            ? "leeches"
-                            : ""
-                      }
-                    />
-                    {label}
-                  </dt>
-                  <dd>
-                    {rating ? (
-                      <>
-                        {rating[1]}{" "}
-                        <span>
-                          из 10 ·{" "}
-                          {new Intl.NumberFormat("ru").format(+rating[2])}{" "}
-                          {plural(+rating[2])}
-                        </span>
-                      </>
-                    ) : (
-                      val
-                    )}
-                  </dd>
-                </div>
+                <Hint key={label} label={display}>
+                  <div>
+                    <dt>
+                      <Icon
+                        className={
+                          label === "Раздают"
+                            ? "seeds"
+                            : label === "Качают"
+                              ? "leeches"
+                              : ""
+                        }
+                      />
+                      {label}
+                    </dt>
+                    <dd>
+                      {rating ? (
+                        <>
+                          {rating[1]}{" "}
+                          <span>
+                            из 10 ·{" "}
+                            {new Intl.NumberFormat("ru").format(+rating[2])}{" "}
+                            {plural(+rating[2])}
+                          </span>
+                        </>
+                      ) : (
+                        val
+                      )}
+                    </dd>
+                  </div>
+                </Hint>
               );
             })}
           </dl>
@@ -153,20 +153,13 @@ export function ReleaseFacts({ info }) {
         {!!rest.length && (
           <dl className="metadata">
             {rest.map((f) => {
-              const date =
-                !f.interactive &&
-                f.display?.match(/^(\d\d)-(\d\d)-(\d{4}) (\d{1,2}:\d\d):\d\d/);
+              const date = !f.interactive && parseStamp(f.display);
               return (
                 <div key={f.slot}>
                   <dt>{f.label === "Залил" ? "Автор" : f.label}</dt>
                   <dd>
                     {date ? (
-                      <time title={date[0]}>
-                        {dateFmt.format(
-                          new Date(+date[3], +date[2] - 1, +date[1]),
-                        )}
-                        , {date[4]}
-                      </time>
+                      <Stamp value={f.display} />
                     ) : (
                       <slot name={f.slot} />
                     )}

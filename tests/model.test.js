@@ -125,3 +125,36 @@ it("recognizes a leading poster without float and restores it on disable", () =>
     document.querySelector("#details img").hasAttribute("data-rm-hidden"),
   ).toBe(false);
 });
+
+import { parseStamp } from "../dates";
+import { readReport } from "../report";
+it.each([
+  [
+    "14-11-2026 11:19:18 (1 месяц назад)",
+    "14 ноя 2026, 11:19",
+    "2026-11-14T11:19:18",
+  ],
+  [
+    "19-01-2038 6:14:07 (-349794595 секунд назад)",
+    "19 янв 2038, 06:14",
+    "2038-01-19T06:14:07",
+  ],
+  ["29-Ноя", "29 ноя", "11-29"],
+  ["09 май 24", "9 мая 2024", "2024-05-09"],
+  ["02.01.2026", "2 янв 2026", "2026-01-02"],
+])("normalizes site date %s", (input, label, iso) => {
+  expect(parseStamp(input)).toMatchObject({ label, iso });
+});
+it.each(["31.02.2026", "note", "23-11-2026 31:04:00"])(
+  "preserves unknown date %s",
+  (s) => expect(parseStamp(s)).toBeNull(),
+);
+it("retains the original values and sections of MediaInfo", () => {
+  const report = readReport(
+    "General<br />\nDuration   : 01:23:45<br /><br />Video<br />Width : 1 920 pixels<br />",
+  );
+  expect(report.groups).toEqual([
+    { name: "General", fields: [["Duration", "01:23:45"]] },
+    { name: "Video", fields: [["Width", "1 920 pixels"]] },
+  ]);
+});

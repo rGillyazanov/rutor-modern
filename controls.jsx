@@ -1,3 +1,5 @@
+import { Hint } from "./components/hints";
+import { parseStamp } from "./dates";
 import React, { useState, useRef, useId } from "react";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { ru } from "react-day-picker/locale";
@@ -223,15 +225,17 @@ export function QuickSearch({ page }) {
           placeholder="Поиск раздач…"
           error={error}
         >
-          <InputGroupButton
-            size="icon-xs"
-            nativeButton={false}
-            render={<a href="/search/" />}
-            title="Расширенный поиск"
-            aria-label="Расширенный поиск"
-          >
-            <SlidersHorizontal />
-          </InputGroupButton>
+          <Hint label="Расширенный поиск" side="bottom">
+            <InputGroupButton
+              size="icon-xs"
+              nativeButton={false}
+              render={<a href="/search/" />}
+
+              aria-label="Расширенный поиск"
+            >
+              <SlidersHorizontal />
+            </InputGroupButton>
+          </Hint>
         </Query>
         {error && <FieldError role="alert">{error}</FieldError>}
       </Field>
@@ -356,13 +360,15 @@ function DatePicker({ label, value, update }) {
       <FieldLabel>{label}</FieldLabel>
       <Popover open={open} onOpenChange={set}>
         <PopoverTrigger
-          aria-label={label + " " + (fromDate(value) || "Любая дата")}
+          aria-label={
+            label + " " + (parseStamp(fromDate(value))?.label || "Любая дата")
+          }
           render={
             <Button type="button" variant="outline" className="justify-start" />
           }
         >
           <CalendarDays data-icon="inline-start" />
-          {fromDate(value) || "Любая дата"}
+          {parseStamp(fromDate(value))?.label || "Любая дата"}
         </PopoverTrigger>
         <PopoverContent align="start" className="w-auto p-0">
           <Calendar

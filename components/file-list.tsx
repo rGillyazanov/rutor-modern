@@ -1,3 +1,5 @@
+import { File as FileIcon } from "lucide-react";
+import { Hint } from "./hints";
 import { useQuery } from "@tanstack/react-query";
 import {
   Button,
@@ -72,14 +74,25 @@ export function FileList({ path, open }: { path: string; open: boolean }) {
       </Empty>
     );
   return (
-    <div className="max-h-96 overflow-auto">
+    <div className="file-browser">
       <Table aria-label="Файлы раздачи">
         <TableBody>
           {query.data.map((row, i) => (
             <TableRow key={i}>
               {row.map((cell, j) => (
-                <TableCell className="whitespace-normal wrap-anywhere" key={j}>
-                  {cell}
+                <TableCell key={j}>
+                  {j === 0 ? (
+                    <div className="file-name">
+                      <FileIcon />
+                      <span>{cell}</span>
+                    </div>
+                  ) : (
+                    <Hint label={cell}>
+                      <span className="file-size">
+                        {cell.replace(/\s*\([\d\s]+(?:Bytes)?\)$/i, "")}
+                      </span>
+                    </Hint>
+                  )}
                 </TableCell>
               ))}
             </TableRow>

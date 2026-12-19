@@ -36,7 +36,6 @@ import {
   Search,
   MessageCircle,
   CircleHelp,
-  Settings,
   ChevronRight,
   Ellipsis,
   ChevronsUpDown,
@@ -48,12 +47,11 @@ import {
 } from "lucide-react";
 import { categories, types } from "../data";
 import { NavMain } from "./nav-main";
-import logo from "../logo.svg";
-export const logoURL =
-  "data:image/svg+xml;charset=utf-8," + encodeURIComponent(logo);
-export function AppSidebar({ page, account, settings }) {
+import logo from "../logo.png";
+export const logoURL = logo;
+export function AppSidebar({ page, account }) {
   const { path, category } = page;
-  const { isMobile, setOpenMobile } = useSidebar();
+  const { isMobile } = useSidebar();
   const active = (href) =>
     href === "/"
       ? page.home
@@ -93,17 +91,14 @@ export function AppSidebar({ page, account, settings }) {
   );
   const single = ([id, slug, label, kind]) =>
     navLink(["/" + slug, label, types[kind][0]]);
-  const configure = () => {
-    setOpenMobile(false);
-    settings();
-  };
+
   return (
     <Sidebar variant="inset">
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" render={<a href="/" />}>
-              <img src={logoURL} alt="" width="32" height="32" />
+              <img src={logoURL} alt="" width="30" height="30" />
               <div className="grid flex-1 text-left leading-tight">
                 <span className="font-semibold">Rutor</span>
                 <span className="caption">rutor.info</span>
@@ -145,12 +140,6 @@ export function AppSidebar({ page, account, settings }) {
             {isMobile && navLink(["/upload.php", "Залить раздачу", Plus])}
             {navLink(["/jabber.php", "Чат", MessageCircle])}
             {navLink(["/torrent/145012", "Помощь", CircleHelp])}
-            <SidebarMenuItem>
-              <SidebarMenuButton onClick={configure}>
-                <Settings />
-                <span>Настройки</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
           </SidebarMenu>
         </SidebarGroup>
       </SidebarContent>
@@ -190,10 +179,7 @@ export function AppSidebar({ page, account, settings }) {
                     <LogIn />
                     {account ? "Профиль" : "Войти"}
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={configure}>
-                    <Settings />
-                    Настройки
-                  </DropdownMenuItem>
+
                   {account && (
                     <DropdownMenuItem
                       render={<a href="/users.php?logout" />}

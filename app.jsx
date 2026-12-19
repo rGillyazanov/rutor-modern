@@ -1,3 +1,4 @@
+import { Hint, Stamp } from "./components/hints";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 const queryClient = new QueryClient();
 import React, { useEffect, useRef, useState, memo } from "react";
@@ -97,11 +98,6 @@ function Options({ p }) {
         value={p.compact}
         update={(compact) => save({ compact })}
       />
-      {!popup && (
-        <FieldDescription>
-          Вернуть исходное оформление можно через значок расширения в Chrome.
-        </FieldDescription>
-      )}
     </FieldGroup>
   );
 }
@@ -140,7 +136,9 @@ function Header({ p, account, open }) {
   const dark = p.theme === "dark";
   return (
     <header className="page-bar">
-      <SidebarTrigger aria-label="Переключить меню" />
+      <Hint side="bottom" label="Переключить меню">
+        <SidebarTrigger aria-label="Переключить меню" />
+      </Hint>
       <Separator orientation="vertical" className="hidden sm:block" />
       <QuickSearch page={page} />
       <div className="ms-auto flex items-center gap-1">
@@ -153,31 +151,35 @@ function Header({ p, account, open }) {
           <Plus data-icon="inline-start" />
           Залить
         </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={dark ? "Включить светлую тему" : "Включить тёмную тему"}
-          onClick={() => save({ theme: dark ? "light" : "dark" })}
-        >
-          <Fade change={p.theme}>{dark ? <Sun /> : <Moon />}</Fade>
-        </Button>
-        {!!page.news.length && (
+        <Hint side="bottom" label={dark ? "Светлая тема" : "Тёмная тема"}>
           <Button
             variant="ghost"
             size="icon"
-            aria-label="Новости трекера"
-            className="relative"
-            onClick={() => {
-              window.scrollTo(0, 0);
-              open(modal === "news" ? "" : "news");
-              save({ readNews: page.news[0].url });
-            }}
+            aria-label={dark ? "Включить светлую тему" : "Включить тёмную тему"}
+            onClick={() => save({ theme: dark ? "light" : "dark" })}
           >
-            <Bell />
-            {p.readNews !== page.news[0].url && (
-              <span className="notification" />
-            )}
+            <Fade change={p.theme}>{dark ? <Sun /> : <Moon />}</Fade>
           </Button>
+        </Hint>
+        {!!page.news.length && (
+          <Hint side="bottom" label="Новости трекера">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Новости трекера"
+              className="relative"
+              onClick={() => {
+                window.scrollTo(0, 0);
+                open((previous) => (previous ? "" : "news"));
+                save({ readNews: page.news[0].url });
+              }}
+            >
+              <Bell />
+              {p.readNews !== page.news[0].url && (
+                <span className="notification" />
+              )}
+            </Button>
+          </Hint>
         )}
         <Button
           nativeButton={false}
@@ -321,7 +323,7 @@ const Content = memo(function Content({ view, compact }) {
           <AlertTitle>Чат работает на отдельном сайте</AlertTitle>
           <AlertDescription>
             Если браузер не загрузил чат, откройте его по{" "}
-            <a href={page.chat} target="_blank" rel="noopener noreferrer">
+            <a href={page.chat} rel="noopener noreferrer">
               ссылке Rutor
             </a>
             .
@@ -367,14 +369,7 @@ function App({ p }) {
       >
         К содержимому
       </Button>
-      <AppSidebar
-        page={page}
-        account={account}
-        settings={() => {
-          window.scrollTo(0, 0);
-          open(modal === "settings" ? "" : "settings");
-        }}
-      />
+      <AppSidebar page={page} account={account} />
       <SidebarInset className="min-w-0">
         <Header p={p} account={account} open={open} />
         <div id="rm-main" tabIndex={-1} className="frame">
@@ -383,29 +378,25 @@ function App({ p }) {
             {modal && (
               <Card size="sm">
                 <CardHeader className="flex items-center justify-between">
-                  <CardTitle>
-                    {modal === "news" ? "Новости трекера" : "Настройки"}
-                  </CardTitle>
+                  <CardTitle>Новости трекера</CardTitle>
                   <Button size="sm" variant="ghost" onClick={() => open("")}>
                     Закрыть
                   </Button>
                 </CardHeader>
                 <CardContent>
-                  {modal === "news" ? (
-                    <ItemGroup>
-                      {page.news.map((n) => (
-                        <Item key={n.url} render={<a href={n.url} />}>
-                          <ItemContent>
-                            <ItemTitle>{n.title}</ItemTitle>
-                            <ItemDescription>{n.date}</ItemDescription>
-                          </ItemContent>
-                          <ArrowRight />
-                        </Item>
-                      ))}
-                    </ItemGroup>
-                  ) : (
-                    <Options p={p} />
-                  )}
+                  <ItemGroup>
+                    {page.news.map((n) => (
+                      <Item key={n.url} render={<a href={n.url} />}>
+                        <ItemContent>
+                          <ItemTitle>{n.title}</ItemTitle>
+                          <ItemDescription>
+                            <Stamp value={n.date} />
+                          </ItemDescription>
+                        </ItemContent>
+                        <ArrowRight />
+                      </Item>
+                    ))}
+                  </ItemGroup>
                 </CardContent>
               </Card>
             )}
@@ -481,7 +472,7 @@ function render() {
     <QueryClientProvider client={queryClient}>
       <LazyMotion features={domAnimation}>
         <MotionConfig reducedMotion="user">
-          <TooltipProvider>
+          <TooltipProvider delay={350}>
             {popup ? <Popup p={prefs} /> : <App p={prefs} />}
           </TooltipProvider>
         </MotionConfig>

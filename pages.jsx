@@ -1,3 +1,5 @@
+import { RichSlot, Guide } from "./components/spoilers";
+import { Hint, Stamp } from "./components/hints";
 import { ReleaseFacts } from "./components/release-facts";
 import { LoginForm } from "./components/login-form";
 import { SignupForm } from "./components/signup-form";
@@ -314,6 +316,7 @@ export function Contact({ notes }) {
   );
 }
 export function Detail({ info, title }) {
+  const [showSearch, toggleSearch] = useState(false);
   return (
     <article className="release flex flex-col gap-4">
       <div className="release-heading">
@@ -352,18 +355,20 @@ export function Detail({ info, title }) {
           )}
           {info.extras.length > 0 && (
             <DropdownMenu modal={false}>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Ещё действия"
-                  />
-                }
-              >
-                <Ellipsis />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent>
+              <Hint label="Ещё действия">
+                <DropdownMenuTrigger
+                  render={
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label="Ещё действия"
+                    />
+                  }
+                >
+                  <Ellipsis />
+                </DropdownMenuTrigger>
+              </Hint>
+              <DropdownMenuContent align="start" className="actions-menu">
                 <DropdownMenuGroup>
                   {info.extras.map((a, i) =>
                     a.href ? (
@@ -375,7 +380,12 @@ export function Detail({ info, title }) {
                         {a.label}
                       </DropdownMenuItem>
                     ) : (
-                      <DropdownMenuItem key={i} onClick={a.invoke}>
+                      <DropdownMenuItem
+                        key={i}
+                        onClick={
+                          a.search ? () => toggleSearch((v) => !v) : a.invoke
+                        }
+                      >
                         {a.label}
                       </DropdownMenuItem>
                     ),
@@ -385,22 +395,45 @@ export function Detail({ info, title }) {
             </DropdownMenu>
           )}
         </CardHeader>
+        {showSearch && (
+          <CardContent>
+            <Alert>
+              <AlertTitle>Поиск из адресной строки</AlertTitle>
+              <AlertDescription>
+                В Chrome откройте «Настройки» → «Поисковая система» →
+                «Управление поисковыми системами и поиском по сайту». Добавьте
+                Rutor с адресом <code>https://rutor.info/search/%s</code>.
+              </AlertDescription>
+              <Button
+                size="sm"
+                variant="link"
+                onClick={() => toggleSearch(false)}
+              >
+                Закрыть
+              </Button>
+            </Alert>
+          </CardContent>
+        )}
         <Separator />
         <CardContent>
-          <div className="release-body">
-            {info.poster && (
-              <Avatar className="poster">
-                <AvatarImage alt="" src={info.poster} />
-                <AvatarFallback>
-                  <Folder />
-                </AvatarFallback>
-              </Avatar>
-            )}
-            <div className="min-w-0">
-              {info.leading && <slot name={info.leading} />}
-              <slot name={info.description} />
+          {info.guide ? (
+            <Guide groups={info.guide} />
+          ) : (
+            <div className="release-body">
+              {info.poster && (
+                <Avatar className="poster">
+                  <AvatarImage alt="" src={info.poster} />
+                  <AvatarFallback>
+                    <Folder />
+                  </AvatarFallback>
+                </Avatar>
+              )}
+              <div className="min-w-0">
+                {info.leading && <slot name={info.leading} />}
+                <RichSlot name={info.description} />
+              </div>
             </div>
-          </div>
+          )}
         </CardContent>
       </Card>
       <ReleaseFacts info={info} />
@@ -438,7 +471,9 @@ const Message = React.memo(function Message({ c, i }) {
             <strong>
               {c.authorURL ? <a href={c.authorURL}>{c.author}</a> : c.author}
             </strong>
-            <span className="caption">{c.date}</span>
+            <span className="caption">
+              <Stamp value={c.date} />
+            </span>
             {c.rating && (
               <Badge variant="secondary">
                 <Star data-icon="inline-start" />
@@ -447,7 +482,7 @@ const Message = React.memo(function Message({ c, i }) {
             )}
             {c.extras && <slot name={c.extras} />}
           </div>
-          <slot name={c.body} />
+          <RichSlot name={c.body} />
         </ItemContent>
       </Item>
     </React.Fragment>
