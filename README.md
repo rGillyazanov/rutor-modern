@@ -2,10 +2,10 @@
 
 <!-- release-badges:start -->
 
-[![Скачать Rutor Modern](https://img.shields.io/badge/Скачать-v1.1.9-2563eb?logo=googlechrome&logoColor=white)](https://github.com/rGillyazanov/rutor-modern/releases/download/v1.1.9/Rutor-Modern.zip)
+[![Скачать Rutor Modern](https://img.shields.io/badge/Скачать-v1.0-2563eb?logo=googlechrome&logoColor=white)](https://github.com/rGillyazanov/rutor-modern/releases/download/v1.0/Rutor-Modern.zip)
 [![Тесты Vitest](https://img.shields.io/badge/Vitest-211_тестов-31783e?logo=vitest)](#разработка)
 [![Покрытие строк](https://img.shields.io/badge/Покрытие_строк-100%25-31783e)](#разработка)
-[![Отчёт VirusTotal для Rutor-Modern.zip v1.1.9 — 0 из 64](https://img.shields.io/badge/VirusTotal-0%2F64-31783e?logo=virustotal&logoColor=white)](https://www.virustotal.com/gui/file/d472413a8fa552b1cc39f27144a14dac47fc4ecd7986548aa2d7697c9ef20f08/detection)
+[![Отчёт VirusTotal для Rutor-Modern.zip v1.0 — 0 из 62](https://img.shields.io/badge/VirusTotal-0%2F62-31783e?logo=virustotal&logoColor=white)](https://www.virustotal.com/gui/file/e23cb2791d3f1c1cffe5c7f9586ccd7d0d5551dcaa053f2ab74868e0c21ef978/detection)
 
 <!-- release-badges:end -->
 
@@ -21,7 +21,7 @@
 
 Расширение для Chrome меняет оформление [rutor.info](https://rutor.info/). В компактной таблице видны формат, размер, дата и число участников. Можно переключиться на карточки, раскрыть фильтры или выбрать тёмную тему.
 
-[Релизы](https://github.com/rGillyazanov/rutor-modern/releases) · [Отчёт VirusTotal для v1.1.9](https://www.virustotal.com/gui/file/d472413a8fa552b1cc39f27144a14dac47fc4ecd7986548aa2d7697c9ef20f08/detection) · [Что изменилось](CHANGELOG.md) · [Сообщить об ошибке](https://github.com/rGillyazanov/rutor-modern/issues)
+[Релизы](https://github.com/rGillyazanov/rutor-modern/releases) · [Отчёт VirusTotal для v1.0](https://www.virustotal.com/gui/file/e23cb2791d3f1c1cffe5c7f9586ccd7d0d5551dcaa053f2ab74868e0c21ef978/detection) · [Что изменилось](CHANGELOG.md) · [Сообщить об ошибке](https://github.com/rGillyazanov/rutor-modern/issues)
 
 ![Главная страница в светлой теме](screenshots/preview.png)
 
