@@ -81,3 +81,48 @@ it("only accepts viewer requests from top-level Rutor tabs, and bounds response 
     vi.unstubAllGlobals();
   }
 });
+
+it("calls the native worker fetch with its global receiver and returns the signed original", async () => {
+  vi.stubGlobal("chrome", {
+    runtime: { id: "test", onMessage: { addListener: vi.fn() } },
+  });
+  const name = "_a95d2fcb4dd800f17029fe9ac93054cf.png";
+  const viewer = "https://fastpic.org/view/129/2026/1219/" + name + ".html";
+  const signed =
+    "https://i129.fastpic.org/big/2026/1219/cf/" +
+    name +
+    "?md5=test&expires=1900000000";
+  const request = vi.fn(async function (this: unknown) {
+    if (this !== globalThis) throw new TypeError("Illegal invocation");
+    return new Response(
+      '<a id="imga" href="' + signed.replace("&", "&amp;") + '"></a>',
+      { headers: { "content-type": "text/html; charset=UTF-8" } },
+    );
+  });
+  vi.stubGlobal("fetch", request);
+  try {
+    const { OriginalImageLoader } = await import("../worker");
+    const loader = new OriginalImageLoader();
+    const result = await new Promise((resolve) => {
+      expect(
+        loader.handle(
+          { type: "viewer-original", viewer },
+          {
+            id: "test",
+            tab: {} as chrome.tabs.Tab,
+            frameId: 0,
+            url: "https://rutor.info/torrent/581356",
+          },
+          resolve,
+        ),
+      ).toBe(true);
+    });
+    expect(result).toBe(signed);
+    expect(request).toHaveBeenCalledWith(
+      viewer.replace("/view/", "/fullview/"),
+      expect.objectContaining({ credentials: "omit" }),
+    );
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

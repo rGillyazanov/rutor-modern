@@ -235,6 +235,56 @@ it("limits background lookups to known viewer URLs and validates the image ident
     expect(viewerAddress(path)).toBeUndefined();
 });
 
+it("resolves signed FastPic originals from public fullview links without using thumbnails or download links", () => {
+  const name = "_e7e0f2e98487a133f6ec5936c9e80118";
+  const viewer = "https://fastpic.org/view/129/2026/1218/" + name + ".png.html";
+  const thumb = "https://i129.fastpic.org/thumb/2026/1218/18/" + name + ".jpeg";
+  const big = thumb.replace("/thumb/", "/big/").replace(".jpeg", ".png");
+  const signed = big + "?md5=test&amp;expires=1900000000";
+  const url = signed.replace("&amp;", "&");
+  expect(viewerAddress(viewer)).toBe(viewer.replace("/view/", "/fullview/"));
+  expect(resolveImage(thumb, viewer)).toEqual({
+    thumb,
+    full: thumb,
+    original: viewer.replace("/view/", "/fullview/"),
+  });
+  const html =
+    '<meta property="og:image" content="' +
+    thumb +
+    '"><img src="' +
+    big +
+    '"><a id="imga" href="' +
+    signed +
+    '"></a>';
+  expect(findOriginal(viewer, html)).toBe(url);
+  expect(findOriginal(viewer, '<img class="image" src="' + signed + '">')).toBe(
+    url,
+  );
+  for (const other of [
+    signed + "&amp;dl=1",
+    signed.replace("i129.", "i128."),
+    signed.replace("/18/", "/19/"),
+    thumb,
+  ]) {
+    expect(findOriginal(viewer, '<img src="' + other + '">')).toBeUndefined();
+  }
+});
+it("resolves FastPic when a different image is used as the preview", () => {
+  const base = "https://i129.fastpic.org/big/2026/1219/";
+  const thumb = base + "16/dcc88a409bea5324b685534855bd5516.png";
+  const name = "_a95d2fcb4dd800f17029fe9ac93054cf.png";
+  const link = base + "cf/" + name;
+  const viewer = "https://fastpic.org/fullview/129/2026/1219/" + name + ".html";
+  expect(resolveImage(thumb, link)).toEqual({
+    thumb,
+    full: thumb,
+    original: viewer,
+  });
+  expect(viewerAddress(link.replace("/cf/", "/ac/"))).toBeUndefined();
+  expect(
+    viewerAddress(link.replace("i129.fastpic.org", "evil.example")),
+  ).toBeUndefined();
+});
 it("checks malformed metadata and rejects insecure image addresses", () => {
   expect(viewerAddress("not a URL")).toBeUndefined();
   expect(

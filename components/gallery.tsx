@@ -158,7 +158,7 @@ function Slide({
     },
     enabled: !!viewer && active && (!direct || failed.includes(item.full)),
     retry: false,
-    staleTime: Infinity,
+    staleTime: viewer?.startsWith("https://fastpic.org/") ? 0 : Infinity,
     refetchOnWindowFocus: false,
   });
   const src =

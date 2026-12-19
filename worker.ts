@@ -1,7 +1,7 @@
 import { viewerAddress, findOriginal } from "./metadata";
 export class OriginalImageLoader {
   constructor(
-    private readonly request: typeof fetch = fetch,
+    private readonly request: typeof fetch = fetch.bind(globalThis),
     private readonly maxBytes = 768 * 1024,
   ) {}
   private async load(url: string) {

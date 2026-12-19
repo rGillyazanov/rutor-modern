@@ -24,6 +24,10 @@ class ImageResolver {
   resolve(): Picture {
     const thumb = this.preview.href;
     const link = this.target?.href;
+    // A linked FastPic original can have a different identifier from the inline image.
+    const viewer = viewerAddress(link || thumb);
+    if (viewer?.includes("/fullview/") && viewer.includes("/_"))
+      return { thumb, full: thumb, original: viewer };
     const file =
       this.target &&
       direct.test(this.target.pathname) &&
