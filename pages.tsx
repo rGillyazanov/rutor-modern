@@ -503,14 +503,19 @@ function Thread({ messages }: { messages: CommentEntry[] }) {
       ?.shadowRoot?.querySelector(
         '[data-comment="' + messages[target].id + '"]',
       );
+    if (!comment) return;
     // Off-screen comments use estimated heights until the browser lays them out.
     const align = () =>
-      comment?.scrollIntoView({ block: "center", behavior: "instant" });
+      comment.scrollIntoView({ block: "center", behavior: "instant" });
+    const observer = new ResizeObserver(align);
+    observer.observe(comment.parentElement);
     align();
-    let frame = requestAnimationFrame(() => {
-      frame = requestAnimationFrame(align);
-    });
-    return () => cancelAnimationFrame(frame);
+    // Stop following layout changes before later user scrolling or media loads.
+    const timer = window.setTimeout(() => observer.disconnect(), 250);
+    return () => {
+      clearTimeout(timer);
+      observer.disconnect();
+    };
   }, [messages, target]);
   const more = React.useCallback(() => show((current) => current + batch), []);
   React.useEffect(() => {
