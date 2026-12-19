@@ -1,821 +1,435 @@
-import React, {
-  useState,
-  useRef,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  memo,
-} from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+const queryClient = new QueryClient();
+import React, { useEffect, useRef, useState, memo } from "react";
 import { createRoot } from "react-dom/client";
-import { Button } from "./button";
-import { Badge } from "./badge";
-import { Input } from "./input";
 import {
-  Table,
-  TableBody,
-  TableHead,
-  TableHeader,
-  TableRow,
-  TableCell,
-} from "./table";
-import { collect, categories, types } from "./data";
-import tw from "./tw-out.css";
-import css from "./ui.css";
-import logo from "./logo.svg";
+  LazyMotion,
+  domAnimation,
+  MotionConfig,
+  m,
+  AnimatePresence,
+} from "motion/react";
 import {
-  House,
-  Flame,
-  Layers,
-  MessagesSquare,
-  ChevronDown,
-  ChevronRight,
-  ChevronUp,
-  Ellipsis,
-  Settings,
-  CircleHelp,
   Moon,
   Sun,
   LogIn,
-  LogOut,
-  UserRound,
-  Plus,
-  Menu,
   Bell,
-  Search,
-  SlidersHorizontal,
-  X,
-  Magnet,
-  Download,
+  Plus,
   ArrowUp,
-  ArrowDown,
-  List,
-  LayoutGrid,
-  MessageSquare,
-  Clock3,
-  ListFilter,
   ExternalLink,
-  MessageCircle,
-  ArrowUpToLine,
+  ArrowRight,
+  UserRound,
 } from "lucide-react";
+import {
+  SidebarProvider,
+  SidebarInset,
+  SidebarTrigger,
+  SidebarMenuButton,
+  TooltipProvider,
+  Button,
+  Separator,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  FieldGroup,
+  FieldDescription,
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+  CardFooter,
+  ItemGroup,
+  Item,
+  ItemContent,
+  ItemTitle,
+  ItemDescription,
+  Alert,
+  AlertTitle,
+  AlertDescription,
+  Avatar,
+  AvatarImage,
+  AvatarFallback,
+} from "./components/index";
+import { AppSidebar, logoURL } from "./components/app-sidebar";
+import { Setting, QuickSearch, Advanced, NoRows, Fade } from "./controls";
+import { Account, Directory, Contact, Detail, Comments } from "./pages";
+import { Results } from "./results";
+import { collect } from "./data";
+import { attachContent } from "./bridge";
+import styles from "./tw-out.css";
+
 const popup = location.protocol === "chrome-extension:";
 const doc = document.documentElement;
 const initial = {
   enabled: true,
   theme: "light",
-  compact: false,
+  compact: true,
   view: "list",
   readNews: "",
+  sidebar: true,
 };
-let prefs = { ...initial };
-let page, root, host, marker, viewport, oldLang;
 const save = (patch) => chrome.storage.local.set(patch);
-const logoURL = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(logo);
-const Brand = () => (
-  <a
-    className="brand"
-    href={popup ? "https://rutor.info/" : "/"}
-    target={popup ? "_blank" : undefined}
-  >
-    <img alt="" width="36" height="36" src={logoURL} />
-    Rutor{popup && <small>Modern</small>}
-  </a>
-);
-function IconBtn({ label, children, ...rest }) {
-  return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon"
-      title={label}
-      aria-label={label}
-      {...rest}
-    >
-      {children}
-    </Button>
-  );
-}
-function Switch({ label, checked, change }) {
-  return (
-    <label className="option">
-      <span>{label}</span>
-      <input
-        type="checkbox"
-        role="switch"
-        checked={checked}
-        onChange={(e) => change(e.target.checked)}
-      />
-    </label>
-  );
-}
+let host,
+  root,
+  page,
+  oldLang,
+  viewport,
+  prefs = { ...initial };
 function Options({ p }) {
   return (
-    <div className="options">
+    <FieldGroup>
       {popup && (
-        <Switch
+        <Setting
           label="Новое оформление"
-          checked={p.enabled}
-          change={(enabled) => save({ enabled })}
+          value={p.enabled}
+          update={(enabled) => save({ enabled })}
         />
       )}
-      <Switch
+      <Setting
         label="Тёмная тема"
-        checked={p.theme === "dark"}
-        change={(v) => save({ theme: v ? "dark" : "light" })}
+        value={p.theme === "dark"}
+        update={(dark) => save({ theme: dark ? "dark" : "light" })}
       />
-      <Switch
+      <Setting
         label="Компактные строки"
-        checked={p.compact}
-        change={(compact) => save({ compact })}
+        value={p.compact}
+        update={(compact) => save({ compact })}
       />
-      {popup ? (
-        <a
-          className="wide"
-          href="https://rutor.info/"
-          target="_blank"
-          rel="noopener"
-        >
-          Открыть Rutor <ExternalLink />
-        </a>
-      ) : (
-        <p>
+      {!popup && (
+        <FieldDescription>
           Вернуть исходное оформление можно через значок расширения в Chrome.
-        </p>
+        </FieldDescription>
       )}
-    </div>
+    </FieldGroup>
   );
 }
-function Modal({ title, close, children, drawer = false }) {
-  const ref = useRef();
-  useLayoutEffect(() => {
-    const d = ref.current;
-    host.setAttribute("data-modal", "");
-    d.showModal();
-    return () => {
-      d.close();
-      host.removeAttribute("data-modal");
-    };
-  }, []);
+function Popup({ p }) {
   return (
-    <dialog
-      ref={ref}
-      aria-label={title}
-      className={drawer ? "drawer" : ""}
-      onCancel={close}
-      onClick={(e) => {
-        if (e.target === ref.current) close();
-      }}
-    >
-      <div className="dialogbody">
-        <div className="dialogtitle">
-          <h2>{drawer ? <Brand /> : title}</h2>
-          <IconBtn label="Закрыть" onClick={close}>
-            <X />
-          </IconBtn>
-        </div>
-        {children}
-      </div>
-    </dialog>
+    <Card className="popup">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Avatar>
+            <AvatarImage src={logoURL} />
+            <AvatarFallback>R</AvatarFallback>
+          </Avatar>
+          Rutor Modern
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <Options p={p} />
+      </CardContent>
+      <CardFooter>
+        <Button
+          className="w-full"
+          variant="outline"
+          nativeButton={false}
+          render={
+            <a href="https://rutor.info/" target="_blank" rel="noopener" />
+          }
+        >
+          Открыть Rutor
+          <ExternalLink data-icon="inline-end" />
+        </Button>
+      </CardFooter>
+    </Card>
   );
 }
-function Rail({ open }) {
-  const { path, category } = page;
-  const current = (yes) => (yes ? "page" : undefined);
-  const [more, setMore] = useState(categories.slice(12).includes(category));
-  const item = ([id, slug, label, kind], sub = false) => {
-    const I = types[kind][0];
-    return (
-      <a
-        key={id}
-        href={"/" + slug}
-        aria-current={current(category?.[0] === id)}
-      >
-        {!sub && <I />}
-        {label}
-      </a>
-    );
-  };
-  return (
-    <nav aria-label="Разделы сайта">
-      <div className="navscroll">
-        <div className="links">
-          <a href="/" aria-current={current(page.home)}>
-            <House />
-            Главная
-          </a>
-          <a href="/top" aria-current={current(path === "/top")}>
-            <Flame />
-            Топ раздач
-          </a>
-          <a
-            href="/browse/"
-            aria-current={current(path.startsWith("/browse") && !category)}
-          >
-            <Layers />
-            Все раздачи
-          </a>
-          <a
-            href="/latest_comments"
-            aria-current={current(path === "/latest_comments")}
-          >
-            <MessagesSquare />
-            Комментарии
-          </a>
-          <a className="draweronly" href="/search/">
-            <Search />
-            Расширенный поиск
-          </a>
-          <a className="draweronly" href="/upload.php">
-            <Plus />
-            Залить раздачу
-          </a>
-          {!!page.news.length && (
-            <button
-              className="draweronly"
-              onClick={() => {
-                open("news");
-                save({ readNews: page.news[0].url });
-              }}
-            >
-              <Bell />
-              Новости трекера
-            </button>
-          )}
-        </div>
-        <div className="navlabel">
-          <a href="/categories" aria-current={current(path === "/categories")}>
-            Категории <ChevronRight />
-          </a>
-        </div>
-        <div className="links">
-          {[
-            ["film", 0, 3],
-            ["series", 3, 5],
-          ].map(([k, a, b]) => {
-            const I = types[k][0],
-              list = categories.slice(a, b);
-            return (
-              <details key={k} open={list.includes(category) || undefined}>
-                <summary>
-                  <I />
-                  {types[k][1]}
-                  <ChevronDown />
-                </summary>
-                <div className="sub">{list.map((c) => item(c, true))}</div>
-              </details>
-            );
-          })}
-          {[8, 9, 10, 11, 6, 7, 5].map((i) => item(categories[i]))}
-          <button aria-expanded={more} onClick={() => setMore(!more)}>
-            <Ellipsis />
-            {more ? "Свернуть" : "Ещё"}
-            {more ? <ChevronUp /> : <ChevronDown />}
-          </button>
-          {more && categories.slice(12).map((c) => item(c))}
-        </div>
-      </div>
-      <div className="links foot">
-        <a href="/jabber.php">
-          <MessageCircle />
-          Чат
-        </a>
-        <a href="/torrent/145012">
-          <CircleHelp />
-          Помощь
-        </a>
-        <button onClick={() => open("settings")}>
-          <Settings />
-          Настройки
-        </button>
-      </div>
-    </nav>
-  );
-}
-function Header({ p, open, account }) {
-  const input = useRef();
-  const [value, setValue] = useState(page.search || "");
-  useEffect(() => {
-    function key(e) {
-      if (
-        e.key === "/" &&
-        !e.ctrlKey &&
-        !e.metaKey &&
-        !e.altKey &&
-        !e.defaultPrevented &&
-        !host.shadowRoot.querySelector("dialog[open]")
-      ) {
-        const node = e.composedPath()[0];
-        if (node.isContentEditable || node.matches("input, textarea, select"))
-          return;
-        e.preventDefault();
-        input.current.focus();
-        input.current.select();
-      }
-    }
-    document.addEventListener("keydown", key);
-    return () => document.removeEventListener("keydown", key);
-  }, []);
+function Header({ p, account, open }) {
   const dark = p.theme === "dark";
   return (
-    <header>
-      <div className="headerin">
-        <IconBtn
-          label="Открыть меню"
-          className="mobile"
-          onClick={() => open("menu")}
+    <header className="page-bar">
+      <SidebarTrigger aria-label="Переключить меню" />
+      <Separator orientation="vertical" className="hidden sm:block" />
+      <QuickSearch page={page} />
+      <div className="ms-auto flex items-center gap-1">
+        <Button
+          className="hidden md:inline-flex"
+          variant="ghost"
+          nativeButton={false}
+          render={<a href="/upload.php" />}
         >
-          <Menu />
-        </IconBtn>
-        <form
-          role="search"
-          className="search"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const q = value.trim();
-            if (q.length >= 3)
-              location.assign("/search/" + encodeURIComponent(q));
-            else {
-              input.current.setCustomValidity("Введите не менее трёх символов");
-              input.current.reportValidity();
-            }
-          }}
+          <Plus data-icon="inline-start" />
+          Залить
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={dark ? "Включить светлую тему" : "Включить тёмную тему"}
+          onClick={() => save({ theme: dark ? "light" : "dark" })}
         >
-          <IconBtn type="submit" label="Найти">
-            <Search />
-          </IconBtn>
-          <Input
-            type="search"
-            ref={input}
-            aria-label="Поиск раздач"
-            value={value}
-            onChange={(e) => {
-              e.target.setCustomValidity("");
-              setValue(e.target.value);
+          <Fade change={p.theme}>{dark ? <Sun /> : <Moon />}</Fade>
+        </Button>
+        {!!page.news.length && (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Новости трекера"
+            className="relative"
+            onClick={() => {
+              window.scrollTo(0, 0);
+              open(modal === "news" ? "" : "news");
+              save({ readNews: page.news[0].url });
             }}
-            placeholder="Поиск раздач…"
-          />
-          {!value && <kbd>/</kbd>}
-          <a
-            className="adv"
-            title="Расширенный поиск"
-            aria-label="Расширенный поиск"
-            href="/search/"
           >
-            <SlidersHorizontal />
-          </a>
-        </form>
-        <div className="tools">
-          <a className="upload" href="/upload.php" title="Залить раздачу">
-            <Plus />
-            Залить
-          </a>
-          <IconBtn
-            label={dark ? "Включить светлую тему" : "Включить тёмную тему"}
-            onClick={() => save({ theme: dark ? "light" : "dark" })}
-          >
-            {dark ? <Sun /> : <Moon />}
-          </IconBtn>
-          {page.news.length > 0 && (
-            <IconBtn
-              label="Новости трекера"
-              className={
-                "bell " + (p.readNews !== page.news[0].url ? "unread" : "")
-              }
-              onClick={() => {
-                open("news");
-                save({ readNews: page.news[0].url });
-              }}
-            >
-              <Bell />
-            </IconBtn>
-          )}
-          <div className="vline" />
-          <Button asChild className="signin">
-            <a
-              href={account ? "/profile.php" : "/users.php"}
-              aria-label={account ? "Профиль" : "Войти"}
-            >
-              {account ? <UserRound /> : <LogIn />}
-              <span>{account ? "Профиль" : "Войти"}</span>
-            </a>
+            <Bell />
+            {p.readNews !== page.news[0].url && (
+              <span className="notification" />
+            )}
           </Button>
-          {account && (
-            <a href="/users.php?logout" aria-label="Выйти" title="Выйти">
-              <LogOut />
-            </a>
+        )}
+        <Button
+          nativeButton={false}
+          variant="outline"
+          className="ms-2 hidden sm:inline-flex"
+          render={<a href={account ? "/profile.php" : "/users.php"} />}
+        >
+          {account ? (
+            <UserRound data-icon="inline-start" />
+          ) : (
+            <LogIn data-icon="inline-start" />
           )}
-        </div>
+          {account ? "Профиль" : "Войти"}
+        </Button>
       </div>
     </header>
   );
 }
-const sortOptions = {
-  time: "По дате",
-  bytes: "По размеру",
-  seeds: "По сидам",
-  leeches: "По личам",
-  name: "По названию",
-};
-const Entry = memo(function Entry({ r }) {
-  const [Icon, label, color] = types[r.type];
+function Footer() {
   return (
-    <TableRow>
-      <TableCell className="namecell">
-        <div className="identity">
-          <span className={"tile " + color}>
-            <Icon />
-          </span>
-          <div className="text">
-            <a
-              className="entrytitle"
-              href={r.url}
-              title={r.name}
-              aria-label={r.name}
+    <footer className="site-end">
+      <Separator />
+      <div className="flex items-center flex-wrap gap-x-4 gap-y-1">
+        <Button
+          size="sm"
+          className="px-0"
+          variant="link"
+          nativeButton={false}
+          render={<a href="/" />}
+        >
+          <img src={logoURL} alt="" width="20" height="20" />
+          Rutor
+        </Button>
+        <nav
+          className="flex flex-wrap gap-x-4"
+          aria-label="Ссылки внизу страницы"
+        >
+          {[
+            ["Категории", "/categories"],
+            ["Поиск", "/search/"],
+            ["Помощь", "/torrent/145012"],
+            ["Контакты", "/advertise.php"],
+          ].map(([label, url]) => (
+            <Button
+              key={url}
+              className="px-0 text-muted-foreground"
+              size="sm"
+              variant="link"
+              nativeButton={false}
+              render={<a href={url} />}
             >
-              {r.title}
-            </a>
-            <div className="meta">
-              <span>{label}</span>
-              {r.year && (
-                <>
-                  <i />
-                  {r.year}
-                </>
-              )}
-              {r.badges.map((b) => (
-                <Badge key={b} variant="secondary">
-                  {b}
-                </Badge>
-              ))}
-              {r.detail && <span className="extra">{r.detail}</span>}
-              {r.comments && (
-                <span className="comments" title="Комментарии">
-                  <MessageSquare />
-                  {r.comments}
-                </span>
-              )}
-            </div>
-          </div>
-        </div>
-      </TableCell>
-      <TableCell className="bytes">{r.size}</TableCell>
-      <TableCell className="seeds" aria-label={"Сиды " + r.seeds}>
-        <span>
+              {label}
+            </Button>
+          ))}
+        </nav>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="ms-auto"
+          onClick={() => window.scrollTo(0, 0)}
+        >
+          Наверх
+          <ArrowUp data-icon="inline-end" />
+        </Button>
+      </div>
+      <p className="caption">
+        Файлы предоставляют пользователи. Администрация не отвечает за их
+        содержание. На сервере хранятся только торрент-файлы.
+      </p>
+    </footer>
+  );
+}
+function BackTop() {
+  const [show, set] = useState(false),
+    [bottom, atEnd] = useState(false);
+  useEffect(() => {
+    const sentinel = host.shadowRoot.querySelector("[data-slot=sidebar-inset]");
+    const observer = new IntersectionObserver(
+      ([entry]) =>
+        set(!entry.isIntersecting && entry.boundingClientRect.top < 0),
+      { rootMargin: "620px 0px 0px 0px" },
+    );
+    observer.observe(sentinel.querySelector("#page-start"));
+    const foot = new IntersectionObserver(([entry]) =>
+      atEnd(entry.isIntersecting),
+    );
+    foot.observe(sentinel.querySelector("footer.site-end"));
+    return () => {
+      observer.disconnect();
+      foot.disconnect();
+    };
+  }, []);
+  return (
+    <Fade>
+      {show && !bottom && (
+        <Button
+          aria-label="Наверх"
+          title="Наверх"
+          className="back-top"
+          variant="outline"
+          size="icon"
+          onClick={() => window.scrollTo(0, 0)}
+        >
           <ArrowUp />
-          {r.seeds}
-        </span>
-      </TableCell>
-      <TableCell className="leeches" aria-label={"Личи " + r.leeches}>
-        <span>
-          <ArrowDown />
-          {r.leeches}
-        </span>
-      </TableCell>
-      <TableCell className="time">{r.date.toLowerCase()}</TableCell>
-      <TableCell className="actions">
-        <div>
-          {r.magnet && (
-            <a
-              href={r.magnet}
-              className="mag"
-              aria-label={"Открыть magnet-ссылку «" + r.title + "»"}
-              title="Открыть magnet-ссылку"
-            >
-              <Magnet />
+        </Button>
+      )}
+    </Fade>
+  );
+}
+const Content = memo(function Content({ view, compact }) {
+  if (page.groups.length)
+    return <Results page={page} view={view} compact={compact} save={save} />;
+  if (page.catalog) return <Directory catalog={page.catalog} />;
+  if (page.auth) return <Account forms={page.auth} />;
+  if (page.contact) return <Contact notes={page.contact} />;
+  if (page.filter)
+    return (
+      <>
+        <h1>{page.search != null ? "Расширенный поиск" : "Все раздачи"}</h1>
+        <Advanced page={page} />
+        {page.empty && (
+          <NoRows
+            title="Раздач не найдено"
+            note="Попробуйте другие слова или измените категорию."
+          />
+        )}
+      </>
+    );
+  if (page.info || page.messages)
+    return (
+      <>
+        {page.info && <Detail info={page.info} title={page.title} />}
+        {page.messages && <Comments page={page} />}
+      </>
+    );
+  return (
+    <>
+      <h1>{page.title}</h1>
+      {page.chat && (
+        <Alert>
+          <AlertTitle>Чат работает на отдельном сайте</AlertTitle>
+          <AlertDescription>
+            Если браузер не загрузил чат, откройте его по{" "}
+            <a href={page.chat} target="_blank" rel="noopener noreferrer">
+              ссылке Rutor
             </a>
-          )}
-          {r.download && (
-            <a
-              href={r.download}
-              className="dl"
-              aria-label={"Скачать торрент «" + r.title + "»"}
-              title="Скачать торрент"
-            >
-              <Download />
-            </a>
-          )}
-        </div>
-      </TableCell>
-    </TableRow>
+            .
+          </AlertDescription>
+        </Alert>
+      )}
+    </>
   );
 });
-function Results({ p, groups, sort, setSort }) {
-  function column(k, name) {
-    const active = sort.key === k;
-    return (
-      <TableHead
-        className={k}
-        scope="col"
-        aria-sort={
-          active ? (sort.dir > 0 ? "ascending" : "descending") : undefined
-        }
-      >
-        <button
-          onClick={() =>
-            setSort({ key: k, dir: active ? -sort.dir : k === "name" ? 1 : -1 })
-          }
-        >
-          {name}
-          {active && (sort.dir > 0 ? <ArrowUp /> : <ArrowDown />)}
-        </button>
-      </TableHead>
-    );
-  }
-  return (
-    <div className={"results " + p.view + (p.compact ? " compact" : "")}>
-      {groups.map((g, i) => (
-        <section key={i}>
-          {page.groups.length > 1 && g.label && (
-            <h2>
-              {g.href ? (
-                <a href={g.href}>
-                  {g.label}
-                  <ChevronRight />
-                </a>
-              ) : (
-                g.label
-              )}
-            </h2>
-          )}
-          <Table aria-label={g.label || page.title}>
-            <TableHeader>
-              <TableRow>
-                {column("name", "Название")}
-                {column("bytes", "Размер")}
-                {column("seeds", "Сиды")}
-                {column("leeches", "Личи")}
-                {column("time", "Дата")}
-                <TableHead className="actions">Действия</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {g.rows.map((r) => (
-                <Entry key={r.url} r={r} />
-              ))}
-            </TableBody>
-          </Table>
-        </section>
-      ))}
-    </div>
-  );
-}
-const defaultFilter = { kind: "", alive: false };
-const defaultSort = { key: "", dir: -1 };
-function Main({ p }) {
-  const [filter, setFilter] = useState(defaultFilter),
-    [sort, setSort] = useState(defaultSort),
-    [show, setShow] = useState(false);
-  const { title, groups, home, filter: advanced, mode } = page;
-  const kinds = useMemo(
-    () => [...new Set(groups.flatMap((g) => g.rows.map((r) => r.type)))],
-    [],
-  );
-  const shown = useMemo(
-    () =>
-      groups
-        .map((g) => {
-          const rows = g.rows.filter(
-            (r) =>
-              (!filter.alive || r.seeds > 0) &&
-              (!filter.kind || r.type === filter.kind),
-          );
-          if (sort.key)
-            rows.sort(
-              (a, b) =>
-                sort.dir *
-                (sort.key === "name"
-                  ? a.name.localeCompare(b.name, "ru")
-                  : a[sort.key] - b[sort.key]),
-            );
-          return { ...g, rows };
-        })
-        .filter((g) => g.rows.length),
-    [filter, sort],
-  );
-  const active =
-    Number(filter.alive) + Number(!!filter.kind) + Number(!!sort.key);
-  return (
-    <main id="main" tabIndex="-1">
-      <div className="toolbar">
-        <div className="heading">
-          <h1>{title}</h1>
-          {(home || page.path === "/top") && (
-            <span className="period">
-              <Clock3 />
-              За 24 часа
-            </span>
-          )}
-        </div>
-        {!!groups.length && (
-          <div className="controls">
-            <Button
-              variant="outline"
-              aria-expanded={show}
-              onClick={() => setShow(!show)}
-            >
-              <ListFilter />
-              Фильтры{active > 0 && <b>{active}</b>}
-              <ChevronDown />
-            </Button>
-            <div className="segment" role="group" aria-label="Вид раздач">
-              {[
-                ["list", List, "Список"],
-                ["cards", LayoutGrid, "Карточки"],
-              ].map(([view, I, label]) => (
-                <IconBtn
-                  key={view}
-                  label={label}
-                  aria-pressed={p.view === view}
-                  onClick={() => save({ view })}
-                >
-                  <I />
-                </IconBtn>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-      {show && (
-        <div className="filters">
-          <div className="filterline">
-            <label>
-              Тип на странице
-              <select
-                value={filter.kind}
-                onChange={(e) => setFilter({ ...filter, kind: e.target.value })}
-              >
-                <option value="">Все типы</option>
-                {kinds.map((k) => (
-                  <option key={k} value={k}>
-                    {types[k][1]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Сортировка
-              <select
-                value={sort.key}
-                onChange={(e) =>
-                  setSort({
-                    key: e.target.value,
-                    dir: e.target.value === "name" ? 1 : -1,
-                  })
-                }
-              >
-                <option value="">Как на сайте</option>
-                {Object.entries(sortOptions).map(([v, s]) => (
-                  <option key={v} value={v}>
-                    {s}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {sort.key && (
-              <IconBtn
-                label={sort.dir === 1 ? "По убыванию" : "По возрастанию"}
-                onClick={() => setSort({ ...sort, dir: -sort.dir })}
-              >
-                {sort.dir === 1 ? <ArrowUp /> : <ArrowDown />}
-              </IconBtn>
-            )}
-            <label className="alive">
-              <input
-                type="checkbox"
-                checked={filter.alive}
-                onChange={(e) =>
-                  setFilter({ ...filter, alive: e.target.checked })
-                }
-              />
-              Только с сидами
-            </label>
-            <Button
-              variant="ghost"
-              onClick={() => {
-                setFilter(defaultFilter);
-                setSort(defaultSort);
-              }}
-            >
-              Сбросить
-            </Button>
-          </div>
-          {mode && (
-            <a className="modelink" href={mode}>
-              {groups.length > 1
-                ? "Показывать общим списком"
-                : "Группировать по категориям"}
-            </a>
-          )}
-          {advanced && <slot name="advanced" />}
-          <p role="status">
-            На странице показано {shown.reduce((n, g) => n + g.rows.length, 0)}{" "}
-            из {groups.reduce((n, g) => n + g.rows.length, 0)}
-          </p>
-        </div>
-      )}
-      {!!groups.length &&
-        (!shown.length ? (
-          <div className="empty">
-            <h2>Нет раздач с такими фильтрами</h2>
-            <Button onClick={() => setFilter(defaultFilter)}>
-              Сбросить фильтры
-            </Button>
-          </div>
-        ) : (
-          <Results p={p} groups={shown} sort={sort} setSort={setSort} />
-        ))}
-    </main>
-  );
-}
 function App({ p }) {
   const [modal, open] = useState(""),
     [account, setAccount] = useState(
       !!document.querySelector('#menu_right_side a[href*="profile"]'),
     );
-  const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     const menu = document.querySelector("#menu_right_side");
-    const update = () =>
-      setAccount(!!menu?.querySelector('a[href*="profile"]'));
-    const observer = new MutationObserver(update);
+    const sync = () => setAccount(!!menu?.querySelector('a[href*="profile"]'));
+    const observer = new MutationObserver(sync);
     if (menu) observer.observe(menu, { childList: true, subtree: true });
-    update();
-    const scroll = () => setScrolled(window.scrollY > 640);
-    window.addEventListener("scroll", scroll, { passive: true });
+    sync();
+    const jump = () => {
+      const name = location.hash.slice(1);
+      if (/^c_\d+$/.test(name))
+        host.shadowRoot
+          .querySelector('[data-comment="' + name + '"]')
+          ?.scrollIntoView();
+    };
+    jump();
+    window.addEventListener("hashchange", jump);
     return () => {
       observer.disconnect();
-      window.removeEventListener("scroll", scroll);
+      window.removeEventListener("hashchange", jump);
     };
   }, []);
   return (
-    <div className="shell">
-      <a
+    <SidebarProvider
+      open={p.sidebar}
+      onOpenChange={(sidebar) => save({ sidebar })}
+    >
+      <Button
         className="skip"
-        href="#main"
-        onClick={(e) => {
-          e.preventDefault();
-          host.shadowRoot.querySelector("main").focus();
-        }}
+        onClick={() => host.shadowRoot.getElementById("rm-main").focus()}
       >
         К содержимому
-      </a>
-      <aside>
-        <div className="brandrow">
-          <Brand />
+      </Button>
+      <AppSidebar
+        page={page}
+        account={account}
+        settings={() => {
+          window.scrollTo(0, 0);
+          open(modal === "settings" ? "" : "settings");
+        }}
+      />
+      <SidebarInset className="min-w-0">
+        <Header p={p} account={account} open={open} />
+        <div id="rm-main" tabIndex={-1} className="frame">
+          <div id="page-start" aria-hidden="true" />
+          <Fade change={modal}>
+            {modal && (
+              <Card size="sm">
+                <CardHeader className="flex items-center justify-between">
+                  <CardTitle>
+                    {modal === "news" ? "Новости трекера" : "Настройки"}
+                  </CardTitle>
+                  <Button size="sm" variant="ghost" onClick={() => open("")}>
+                    Закрыть
+                  </Button>
+                </CardHeader>
+                <CardContent>
+                  {modal === "news" ? (
+                    <ItemGroup>
+                      {page.news.map((n) => (
+                        <Item key={n.url} render={<a href={n.url} />}>
+                          <ItemContent>
+                            <ItemTitle>{n.title}</ItemTitle>
+                            <ItemDescription>{n.date}</ItemDescription>
+                          </ItemContent>
+                          <ArrowRight />
+                        </Item>
+                      ))}
+                    </ItemGroup>
+                  ) : (
+                    <Options p={p} />
+                  )}
+                </CardContent>
+              </Card>
+            )}
+          </Fade>
+          <Content view={p.view} compact={p.compact} />
+          <slot name="site" />
         </div>
-        <Rail open={open} />
-      </aside>
-      <Header p={p} open={open} account={account} />
-      <Main p={p} />
-      {modal && (
-        <Modal
-          key={modal}
-          title={
-            { menu: "Меню", settings: "Настройки", news: "Новости трекера" }[
-              modal
-            ]
-          }
-          close={() => open("")}
-          drawer={modal === "menu"}
-        >
-          {modal === "menu" ? (
-            <Rail open={open} />
-          ) : modal === "settings" ? (
-            <Options p={p} />
-          ) : (
-            page.news.map((n) => (
-              <a className="news" key={n.url} href={n.url}>
-                <small>{n.date}</small>
-                {n.title}
-              </a>
-            ))
-          )}
-        </Modal>
-      )}
-      {scrolled && (
-        <IconBtn
-          label="Наверх"
-          className="up"
-          onClick={() => window.scrollTo(0, 0)}
-        >
-          <ArrowUpToLine />
-        </IconBtn>
-      )}
-    </div>
+        <Footer />
+        <BackTop />
+      </SidebarInset>
+    </SidebarProvider>
   );
 }
 function stop() {
   if (!host) return;
   root?.unmount();
-  if (marker?.isConnected) {
-    page.filter.removeAttribute("slot");
-    marker.replaceWith(page.filter);
-  }
+  page?.detach?.();
   host.remove();
-  root = null;
   host = null;
+  root = null;
+  page = null;
   viewport?.remove();
+  viewport = null;
   doc.removeAttribute("data-rm");
-  doc.removeAttribute("data-rm-list");
   if (!oldLang) doc.removeAttribute("lang");
 }
 function render() {
@@ -838,102 +452,42 @@ function render() {
     doc.lang = oldLang || "ru";
     host = document.createElement("div");
     host.id = "rm-root";
-    const shadow = host.attachShadow({ mode: "open" });
-    const sheet = new CSSStyleSheet();
-    sheet.replaceSync(tw + "\n" + css);
+    const shadow = host.attachShadow({ mode: "open" }),
+      sheet = new CSSStyleSheet();
+    sheet.replaceSync(styles);
     shadow.adoptedStyleSheets = [sheet];
     const container = document.createElement("div");
     shadow.append(container);
     root = createRoot(container, {
-      onUncaughtError(err) {
-        console.error("Rutor Modern", err);
+      onUncaughtError(e) {
+        console.error("Rutor Modern", e);
         queueMicrotask(stop);
       },
     });
-    if (!popup && page.groups.length) {
-      doc.setAttribute("data-rm-list", "");
-      if (page.filter) {
-        marker = document.createComment("rm-advanced");
-        page.filter.replaceWith(marker);
-        page.filter.slot = "advanced";
-        host.append(page.filter);
-      }
-    }
-    if (!popup) prepareLegacy();
     document.body.prepend(host);
+    if (!popup) attachContent(page, host);
   }
   if (doc.dataset.rm && doc.dataset.rm !== prefs.theme) {
     const el = host;
-    el.setAttribute("data-theme-swap", "");
+    el.toggleAttribute("data-theme-swap", true);
     requestAnimationFrame(() => {
       void el.offsetWidth;
       requestAnimationFrame(() => el.removeAttribute("data-theme-swap"));
     });
   }
   doc.dataset.rm = prefs.theme;
+  host.classList.toggle("dark", prefs.theme === "dark");
   root.render(
-    popup ? (
-      <div className="popup">
-        <Brand />
-        <Options p={prefs} />
-      </div>
-    ) : (
-      <App p={prefs} />
-    ),
+    <QueryClientProvider client={queryClient}>
+      <LazyMotion features={domAnimation}>
+        <MotionConfig reducedMotion="user">
+          <TooltipProvider>
+            {popup ? <Popup p={prefs} /> : <App p={prefs} />}
+          </TooltipProvider>
+        </MotionConfig>
+      </LazyMotion>
+    </QueryClientProvider>,
   );
-}
-function prepareLegacy() {
-  const content = page.content;
-  if (
-    page.filter &&
-    page.category &&
-    page.filter.querySelector("#category_id")?.value === "0"
-  ) {
-    page.filter.querySelector("#category_id").value = page.category[0];
-  }
-  for (const s of content.querySelectorAll(".hidehead[onclick]")) {
-    if (s.hasAttribute("data-rm-access")) continue;
-    s.setAttribute("data-rm-access", "");
-    s.setAttribute("role", "button");
-    s.tabIndex = 0;
-    const expanded = () =>
-      s.setAttribute(
-        "aria-expanded",
-        getComputedStyle(s.nextElementSibling).display !== "none",
-      );
-    s.addEventListener("keydown", (e) => {
-      if (e.key === " " || e.key === "Enter") {
-        e.preventDefault();
-        s.click();
-      }
-    });
-    s.addEventListener("click", () => queueMicrotask(expanded));
-    expanded();
-  }
-  const labels = {
-    inputtext_id: "Поисковый запрос",
-    search_method: "Способ поиска",
-    search_in: "Область поиска",
-    category_id: "Категория",
-    sort_id: "Сортировать по",
-    datepicker1: "Дата начала",
-    datepicker2: "Дата окончания",
-  };
-  for (const [id, label] of Object.entries(labels))
-    document.getElementById(id)?.setAttribute("aria-label", label);
-  for (const field of content.querySelectorAll(
-    'table:has(form[action*="users.php"]) input:not([type="submit"])',
-  )) {
-    const label = field
-      .closest("td")
-      ?.previousElementSibling?.textContent.trim();
-    if (label && !field.hasAttribute("aria-label"))
-      field.setAttribute("aria-label", label);
-  }
-  for (const a of content.querySelectorAll('#download a[href^="magnet:"]'))
-    a.setAttribute("aria-label", "Открыть magnet-ссылку");
-  for (const img of content.querySelectorAll("h3 a img:not([alt])"))
-    img.alt = img.parentNode.href.split("/").pop();
 }
 async function start() {
   try {

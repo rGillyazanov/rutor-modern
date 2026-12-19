@@ -115,7 +115,7 @@ function describe(name, known) {
   }
   return { type, title, year: year?.[1], badges, detail };
 }
-function readRow(row, known) {
+export function readRow(row, known) {
   const cells = Array.from(row.cells);
   const link = row.querySelector('a[href*="/torrent/"]');
   const download = row.querySelector('a.downgif,a[href*="/download/"]');
@@ -146,11 +146,12 @@ export function collect() {
   const path = location.pathname.replace(/\/$/, "") || "/";
   const content = document.querySelector("#ws #content");
   if (!content || !document.querySelector('#menu a[href="/top"]')) return;
-  const index = content.querySelector("#index");
+  const index = content.querySelector(":scope > #index");
   const search = content.querySelector("#inputtext_id")?.value;
   const filter = content.querySelector("#category_id")?.closest("fieldset");
   const category =
     catOf(path) ||
+    categories.find((c) => c[0] === Number(path.match(/^\/tag\/(\d+)/)?.[1])) ||
     categories.find(
       (c) =>
         c[0] === Number(path.match(/^\/(?:browse|search)\/\d+\/(\d+)/)?.[1]),

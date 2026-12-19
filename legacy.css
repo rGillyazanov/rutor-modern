@@ -6,469 +6,303 @@ html[data-rm-loading][data-rm-night-start] {
 }
 html[data-rm] {
   --background: #fff;
-  --foreground: #191a1e;
-  --muted: #f6f7f9;
-  --rail: #fafafb;
-  --sub: #61656f;
-  --info: #444851;
-  --border: #e5e6ea;
-  --line: #eeeef0;
-  --accent: #fff0e8;
-  --accent-fg: #bc3a08;
-  --primary: #202126;
-  --primary-fg: white;
-  --ring: #b63b0e;
-  --hover: #f8f9fb;
-  --link: #245db1;
-  --up: #087854;
-  --down: #bf4040;
-  --field: #82858e;
-  --logo: #fa5b21;
-  --side: 15rem;
-  --gutter: clamp(22px, 3vw, 54px);
-  --head: 4.75rem;
-  --limit: 1550px;
+  --card: #fff;
+  --foreground: #1a1b1e;
+  --muted: #f6f6f7;
+  --muted-foreground: #62656d;
+  --border: #e6e6e8;
+  --input: #d5d6da;
+  --accent: #f1f1f3;
+  --primary: #1d1e21;
+  --primary-foreground: #fff;
+  --sidebar: #f8f8f9;
+  --sidebar-accent: #e9e9eb;
+  --ring: #75767d;
+  --positive: #087653;
+  --negative: #b34142;
+  --destructive: #bb3535;
+  --brand: #f55b22;
+  --radius: 0.53rem;
   --face: "Rutor Inter", system-ui, sans-serif;
+  --font-sans: var(--face);
+  --font-heading: var(--face);
+  --font-mono: ui-monospace, monospace;
   font: 100%/1.5 var(--face) !important;
-  scroll-padding-block-start: calc(var(--head) + 1rem);
+  scroll-padding-block-start: 5rem;
   color-scheme: light;
 }
 html[data-rm="dark"] {
   color-scheme: dark;
-  --background: #141416;
-  --foreground: #f6f6f8;
-  --muted: #252529;
-  --rail: #19191c;
-  --sub: #a7a9b5;
-  --info: #c9cbd5;
-  --border: #35353c;
-  --line: #2c2c32;
-  --accent: #40271c;
-  --accent-fg: #ff9869;
-  --primary: #f2f2f4;
-  --primary-fg: #161619;
-  --ring: #ff935c;
-  --hover: #202024;
-  --link: #95bdff;
-  --up: #54dcae;
-  --down: #ff8885;
-  --field: #848591;
+  --background: #171719;
+  --card: #171719;
+  --foreground: #f2f2f4;
+  --muted: #252528;
+  --muted-foreground: #adaeb5;
+  --border: #333338;
+  --input: #44454c;
+  --accent: #2d2e31;
+  --primary: #f1f1f3;
+  --primary-foreground: #18181b;
+  --sidebar: #101012;
+  --sidebar-accent: #2a2a2e;
+  --ring: #b2b4be;
+  --positive: #65ddae;
+  --negative: #ff9797;
+  --destructive: #ff9898;
 }
 html[data-rm],
 html[data-rm] body {
   margin: 0 !important;
   padding: 0 !important;
-  background: var(--background) !important;
+  background: var(--sidebar) !important;
   color: var(--foreground) !important;
   min-width: 0 !important;
 }
 html[data-rm] body {
-  font: 0.9375rem/1.55 var(--face) !important;
-}
-html[data-rm] body:has(#rm-root[data-modal]) {
-  overflow: hidden;
+  font: 0.875rem/1.6 var(--face) !important;
 }
 html[data-rm] #all,
 html[data-rm] #sidebar,
 html[data-rm] #content > center:has(a[href="#up"]),
-html[data-rm-list] #index > table,
-html[data-rm-list] #index > h2,
-html[data-rm-list] #content > p:has(+ #index) {
+html[data-rm] [data-rm-hidden],
+html[data-rm] #content > center:has(#movie_video:empty) {
   display: none !important;
 }
 html[data-rm] #rm-root {
   display: block;
-  position: relative;
   min-width: 0;
+  isolation: isolate;
 }
-html[data-rm] div#ws {
-  width: auto;
-  margin-inline-start: var(--side);
-  padding-inline: var(--gutter);
-  box-sizing: border-box;
-}
+html[data-rm] div#ws,
 html[data-rm] div#ws div#content {
   position: static;
   width: auto;
-  max-width: var(--limit);
-  margin: 0 auto;
-  padding: 0;
-  overflow-wrap: anywhere;
-  line-height: 1.6;
-}
-html[data-rm] :is(#ws, #rm-root) :is(input, textarea, select, button) {
-  box-sizing: border-box;
   max-width: 100%;
-  padding: 7px 10px;
-  margin: 3px;
-  border: 1px solid var(--field);
-  border-radius: 8px;
-  background: var(--background);
-  color: var(--foreground);
-  font: 0.875rem/1.5 var(--face);
-  min-width: 0;
-}
-html[data-rm]
-  :is(#ws, #rm-root)
-  :is(input[type="submit"], button, input[type="button"]) {
-  color: var(--primary-fg);
-  background: var(--primary);
-  cursor: pointer;
-  padding-inline: 16px;
-}
-html[data-rm]
-  :is(#ws, #rm-root)
-  :is(a, button, input, textarea, select, summary):focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-html[data-rm] :is(#ws, #rm-root) table {
-  font: inherit;
-  color: inherit;
-  max-width: 100%;
-  border-spacing: 0;
-  border-collapse: separate;
-}
-html[data-rm] :is(#ws, #rm-root) td {
-  padding: 7px;
-  vertical-align: top;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-html[data-rm] :is(#ws, #rm-root) fieldset {
-  margin: 1rem 0;
-  min-inline-size: 0;
-  padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-}
-html[data-rm] :is(#ws, #rm-root) legend {
-  font-weight: 600;
-  padding: 0 6px;
-}
-html[data-rm] #ws :is(h1, h2, h3) {
-  font: 600 1.125rem/1.45 var(--face);
-  color: var(--foreground);
+  margin: 0;
   padding: 0;
-  text-align: start;
-  margin: 1.5rem 0 0.75rem;
-}
-html[data-rm] #ws :is(h1, h3) {
-  font-size: 0.9375rem;
-  font-weight: 450;
-}
-html[data-rm] div#ws #content a {
-  color: var(--link);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  background-image: none;
-}
-html[data-rm] #content :is(img, iframe, video) {
-  max-inline-size: 100%;
-  height: auto;
-}
-html[data-rm] #content img[style*="float"] {
-  max-width: min(36%, 360px);
-  margin: 0 0 1rem 1rem;
-  border-radius: 10px;
-  outline: 1px solid #0002;
-  outline-offset: -1px;
-}
-html[data-rm] #content pre {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-html[data-rm] #content :is(#download, #details, #bolder > table, fieldset) {
-  width: 100%;
-  border: 1px solid var(--border);
-  border-radius: 14px;
   box-sizing: border-box;
-  margin: 0 0 1rem;
-  background: var(--background);
-  font: inherit;
-  color: inherit;
-  padding: clamp(10px, 2vw, 28px);
+  overflow-wrap: break-word;
+  word-break: normal;
+  line-height: 1.55;
 }
-html[data-rm] #content #download {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 16px;
-}
-html[data-rm] #content #download a:not(.d_small) {
-  background: var(--primary);
-  color: var(--primary-fg);
-  border-radius: 8px;
-  font-size: 0.875rem;
-  font-weight: 550;
-  padding: 9px 14px;
-  text-decoration: none;
-}
-html[data-rm] #content #download :is(img, br) {
-  display: none;
-}
-html[data-rm] #content #download a[href^="magnet:"]::before {
-  content: "Magnet";
-}
-html[data-rm] #content #download .d_small {
-  font-size: 0.8125rem;
-}
-html[data-rm] #ws #content h3 {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  flex-wrap: wrap;
-}
-html[data-rm] #ws #content h3 a {
-  background: var(--muted);
-  padding: 5px 9px;
-  border-radius: 6px;
-  color: var(--info);
-  text-decoration: none;
-  font-size: 0.875rem;
-}
-html[data-rm]
-  #content
-  :is(.c_h, .backgr, .quote, .spoiler, .spoiler_head, blockquote) {
-  background: var(--muted);
-  color: var(--info);
-  font-size: 0.875rem;
-}
-html[data-rm] #content .hidewrap {
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  overflow: clip;
-  margin: 8px 0;
-}
-html[data-rm] #content .hidehead {
-  background-color: var(--muted);
-  background-position: 12px center;
-  padding: 9px 12px 9px 32px;
-  color: var(--foreground);
-  font-weight: 550;
-  cursor: pointer;
-}
-html[data-rm] #content .hidehead:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: -2px;
-}
-html[data-rm] #content .hidebody {
-  padding: 14px;
-  border-color: var(--border);
-  color: var(--info);
-  background: var(--background);
-  min-width: 0;
-  max-height: 65dvh;
-  overflow: auto;
-}
-html[data-rm] #content #details td.header {
-  color: var(--sub);
-  font-weight: 550;
-}
-html[data-rm] #content #details img[style*="float"] + br,
-html[data-rm] #content #details img[style*="float"] + br + br,
-html[data-rm] #content #details tr:first-child > td > br:first-child {
-  display: none;
-}
-html[data-rm="dark"] #details :is(font[color], span[style*="color"]) {
-  color: var(--info) !important;
-}
-html[data-rm] #content .c_t {
-  padding-block: 14px 20px;
-}
-html[data-rm] #content > table:has(form[action*="users.php"]) > tbody > tr {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr));
-  gap: 20px;
-  align-items: start;
-}
-html[data-rm]
-  #content
-  > table:has(form[action*="users.php"])
-  > tbody
-  > tr
-  > td {
-  display: block;
-  width: auto;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: clamp(14px, 2vw, 28px);
-  min-width: 0;
-}
-html[data-rm] #content table:has(form[action*="users.php"]) h3 {
-  font-size: 1.125rem;
-  font-weight: 625;
-  margin: 0 0 12px;
-}
-html[data-rm] #content table:has(form[action*="users.php"]) ul {
-  padding-inline-start: 1.25rem;
-}
-html[data-rm] #content table:has(> form[action*="users.php"]) {
-  margin-block: 12px 24px;
-  width: 100%;
-}
-html[data-rm]
-  #content
-  table:has(> form[action*="users.php"])
-  :is(tbody, tr, td) {
-  display: block;
+html[data-rm] #content {
+  font: 400 0.875rem/1.6 var(--face);
+  color: var(--muted-foreground);
   text-align: start;
-  padding: 0;
-  width: 100%;
-}
-html[data-rm] #content table:has(> form[action*="users.php"]) td {
-  font-size: 0.875rem;
-  font-weight: 550;
-}
-html[data-rm] #content table:has(> form[action*="users.php"]) input {
-  margin: 4px 0 12px;
-}
-html[data-rm]
-  #content
-  table:has(> form[action*="users.php"])
-  input:not([type="submit"]) {
-  width: 100%;
-}
-html[data-rm] #content .green {
-  color: var(--up);
-}
-html[data-rm] #content .red {
-  color: var(--down);
-}
-html[data-rm] #content > p[align],
-html[data-rm-list] #index {
-  font-size: 0.875rem;
-  color: var(--sub);
-  text-align: center;
-  line-height: 2.4;
-}
-html[data-rm] #content > p[align] a,
-html[data-rm-list] #index a {
-  display: inline-block;
-  padding-inline: 8px;
 }
 html[data-rm] #content #down {
   background: none;
-  font: 0.8125rem/1.6 var(--face);
-  padding: 18px 0;
-  margin-block: 28px 8px;
+  font: 0.75rem/1.6 var(--face);
+  padding: 16px 0 0;
+  margin: 16px 0 4px;
   border: 0;
   border-top: 1px solid var(--border);
-  color: var(--sub);
+  text-align: start;
+  color: var(--muted-foreground);
+}
+html[data-rm] #content :is(#index, p[align="center"]) {
+  max-width: 100%;
+  font-size: 0.875rem;
+  text-align: center;
+  line-height: 2.5;
+}
+html[data-rm] #content :is(#index, p[align="center"]) a {
+  display: inline-block;
+  margin: 2px 3px;
+  padding: 0 6px;
+  border-radius: 6px;
+  color: var(--foreground);
+  text-decoration: none;
+  background: var(--muted);
+}
+html[data-rm] #content > b {
+  font-weight: 550;
+}
+html[data-rm] #content iframe {
+  max-width: 100%;
+  border-radius: var(--radius);
+}
+html[data-rm] #rm-root .typeset.rm-prose {
+  --typeset-size: 0.875rem;
+  --typeset-font-body: var(--face);
+  --typeset-font-heading: var(--face);
+  --typeset-leading: 1.57;
+  --typeset-flow: 1em;
+  display: block;
+  font: 400 var(--typeset-size)/var(--typeset-leading) var(--face);
+  color: var(--foreground);
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: break-word;
+  word-break: normal;
+  white-space: normal;
   text-align: start;
 }
-@media (hover: hover) {
-  html[data-rm] #ws #content a:hover {
-    color: var(--accent-fg);
-    text-decoration: underline;
-  }
+html[data-rm] #rm-root .typeset:is(.rm-message, .rm-value, .rm-actions) {
+  --typeset-size: 0.875rem;
+  --typeset-leading: 1.65;
 }
-@media (max-width: 76rem) {
-  html[data-rm] {
-    --side: 13.5rem;
-    --gutter: 24px;
-  }
-}
-@media (max-width: 64rem) {
-  html[data-rm] {
-    --side: 0px;
-    --head: 4.25rem;
-  }
-}
-@media (max-width: 44rem) {
-  html[data-rm] {
-    --gutter: 16px;
-    --head: 4rem;
-  }
-  html[data-rm] :is(#ws, #rm-root) :is(input, select, textarea) {
-    font-size: 1rem;
-    margin-inline: 0;
-    max-width: 100%;
-  }
-  html[data-rm]
-    :is(#ws, #rm-root)
-    :is(fieldset, #details, #bolder)
-    :is(table, tbody, tr, td) {
-    display: block;
-    width: auto !important;
-    max-width: 100%;
-    padding-inline: 0;
-    box-sizing: border-box;
-  }
-  html[data-rm] #content table {
-    table-layout: fixed;
-    width: 100%;
-  }
-  html[data-rm] :is(#ws, #rm-root) td:empty {
-    display: none;
-  }
-  html[data-rm] #content img[style*="float"] {
-    float: none !important;
-    display: block;
-    margin: auto;
-    max-width: min(100%, 300px);
-  }
-}
-html[data-rm] #ui-datepicker-div {
-  background: var(--background);
-  color: var(--foreground);
-  font: 0.875rem/1.5 var(--face);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 8px;
-  box-shadow: 0 12px 30px #0002;
-  z-index: 20 !important;
-  width: min(19rem, 94%);
-}
-html[data-rm] #ui-datepicker-div .ui-datepicker-header {
-  background: var(--muted);
-  color: var(--foreground);
-  border: 0;
-  border-radius: 7px;
-}
-html[data-rm] #ui-datepicker-div select {
-  color: inherit;
-  background: var(--background);
-  border: 1px solid var(--field);
-  border-radius: 5px;
-}
-html[data-rm] #ui-datepicker-div .ui-datepicker-header a {
-  color: var(--foreground);
-  background: var(--muted);
-  border: 0;
-  border-radius: 6px;
-  cursor: pointer;
-  display: grid;
-  place-items: center;
-}
-html[data-rm] #ui-datepicker-div .ui-datepicker-header a span {
-  display: none;
-}
-html[data-rm] #ui-datepicker-div .ui-datepicker-prev::after {
-  content: "‹";
-  font-size: 1.25rem;
-  line-height: 1;
-}
-html[data-rm] #ui-datepicker-div .ui-datepicker-next::after {
-  content: "›";
-  font-size: 1.25rem;
-  line-height: 1;
-}
-html[data-rm] #ui-datepicker-div td a {
-  background: var(--background);
-  color: var(--foreground);
-  text-align: center;
-  border-radius: 6px;
-  border: 0;
-  padding: 6px;
-  font-weight: 475;
+html[data-rm] #rm-root .typeset.rm-message {
+  max-width: 86ch;
 }
 html[data-rm]
-  #ui-datepicker-div
-  td
-  a:is(.ui-state-highlight, .ui-state-hover, .ui-state-active) {
-  background: var(--accent);
-  color: var(--accent-fg);
-  font-weight: 650;
+  #rm-root
+  .rm-prose
+  :is(font, span, b, strong, i, em, u, small, a, div, p, td, li) {
+  font-family: inherit !important;
+  font-size: inherit !important;
+  color: inherit !important;
+  line-height: inherit !important;
+  word-break: normal !important;
+  overflow-wrap: break-word !important;
+  max-inline-size: 100%;
+  white-space: normal !important;
+  letter-spacing: normal;
+}
+html[data-rm] #rm-root .rm-prose :is(b, strong) {
+  font-weight: 600;
+}
+html[data-rm] #rm-root .rm-prose :is(span, font, b, strong, div, p) {
+  background-color: transparent !important;
+}
+html[data-rm] #rm-root .rm-prose :is(u, legend) {
+  font-weight: 600;
+  text-decoration: none;
+}
+html[data-rm] #rm-root .rm-prose :is(img, iframe, video) {
+  max-width: 100% !important;
+  max-height: 70vh;
+  object-fit: contain;
+  float: none !important;
+  height: auto;
+  vertical-align: middle;
+  border-radius: 5px;
+}
+html[data-rm] #rm-root .rm-prose img:not([src]),
+html[data-rm] #rm-root .rm-prose img[data-broken] {
+  display: none;
+}
+html[data-rm]
+  #rm-root
+  .rm-prose
+  :is(
+    br:first-child,
+    br:last-child,
+    br:has(+ br + br),
+    img[data-rm-hidden] + br,
+    img[data-rm-hidden] + br + br
+  ) {
+  display: none;
+}
+html[data-rm] #rm-root .rm-prose :is(fieldset, blockquote, .quote, .hidewrap) {
+  min-width: 0;
+  margin: 12px 0;
+  border: 1px solid var(--border) !important;
+  background: var(--muted) !important;
+  color: var(--foreground);
+  border-radius: var(--radius);
+  padding: 12px;
+  box-sizing: border-box;
+  overflow-wrap: break-word;
+}
+html[data-rm] #rm-root .rm-prose .hidewrap {
+  padding: 0;
+  overflow: clip;
+}
+html[data-rm] #rm-root .rm-prose .hidehead {
+  background: none !important;
+  color: var(--foreground);
+  font-weight: 550;
+  font-size: 0.875rem !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 13px;
+  cursor: pointer;
+}
+html[data-rm] #rm-root .hidehead::after {
+  content: "＋";
+  color: var(--muted-foreground);
+}
+html[data-rm] #rm-root .hidehead[aria-expanded="true"]::after {
+  content: "−";
+}
+html[data-rm] #rm-root .rm-prose .hidebody {
+  padding: 14px;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: var(--card) !important;
+  overflow: auto;
+  max-height: 65vh;
+  overscroll-behavior: contain;
+}
+html[data-rm] #rm-root .hidearea {
+  display: none !important;
+}
+html[data-rm] #rm-root :is(.fake_link, .button[onclick], a[href]) {
+  color: inherit;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--muted-foreground);
+}
+html[data-rm]
+  #rm-root
+  :is(a, [role="button"], input, textarea, select):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+html[data-rm] #rm-root .hidehead:focus-visible {
+  outline-offset: -2px;
+}
+html[data-rm] #rm-root :is(#files, .rm-prose table) {
+  width: 100%;
+  max-width: 100%;
+  border-spacing: 0;
+  border-collapse: collapse;
+  table-layout: auto;
+  font: inherit;
+  color: inherit;
+}
+html[data-rm] #rm-root :is(#files, .rm-prose) td {
+  padding: 6px 9px;
+  border-bottom: 1px solid var(--border);
+}
+html[data-rm] #rm-root #displayfiles {
+  font: 400 0.875rem/1.55 var(--face);
+  margin-top: 12px;
+  max-width: 100%;
+  overscroll-behavior: contain;
+}
+html[data-rm] #rm-root #files td:first-child {
+  overflow-wrap: anywhere;
+}
+html[data-rm] #rm-root .rm-prose pre {
+  white-space: pre-wrap;
+  overflow: auto;
+}
+html[data-rm] #rm-root .rm-prose :is(hr) {
+  border-color: var(--border);
+}
+@media (hover: hover) {
+  html[data-rm] #rm-root a:hover {
+    text-decoration: underline;
+    text-decoration-color: currentColor;
+  }
+}
+
+html[data-rm] body > :is(iframe, ins, [id^="ad_"], [class^="ad-"]),
+html[data-rm]
+  #rm-root
+  :is(
+    iframe[src*="vak345"],
+    [href*="liveinternet.ru/click"],
+    [href*="deltarockme.com"]
+  ) {
+  display: none !important;
+}
+
+html[data-rm] #ws #down {
+  display: none !important;
 }

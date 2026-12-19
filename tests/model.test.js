@@ -1,0 +1,127 @@
+// @vitest-environment jsdom
+import { it, expect, afterEach } from "vitest";
+import { readRow, categories, collect } from "../data";
+import { attachContent } from "../bridge";
+import {
+  buildURL,
+  readOptions,
+  queryError,
+  fromDate,
+  toDate,
+  filterGroups,
+  defaults,
+  original,
+  catalog,
+} from "../model";
+afterEach(() => document.body.replaceChildren());
+it.each(categories)("category %i resolves to /%s", (id, slug, label) => {
+  const { rows } = catalog(document.body);
+  expect(rows.find((r) => r.id === id)).toMatchObject({
+    label,
+    href: "/" + slug,
+  });
+  expect(
+    buildURL(readOptions({ path: "/browse/0/" + id + "/9/3", category: [id] })),
+  ).toBe("/browse/0/" + id + "/9/3");
+});
+it("retains the page order and does not mutate rows", () => {
+  const rows = [
+    { name: "Кино 10", seeds: 0, type: "film" },
+    { name: "Кино 2", seeds: 9, type: "film" },
+    { name: "А", type: "book", seeds: 1 },
+  ];
+  const g = [{ rows }];
+  expect(filterGroups(g, defaults, original)).toBe(g);
+  expect(
+    filterGroups(g, { text: " КИнО ", kind: "film", alive: true }, original)[0]
+      .rows,
+  ).toEqual([rows[1]]);
+  expect(filterGroups(g, defaults, { key: "name", dir: 1 })[0].rows).toEqual([
+    rows[2],
+    rows[1],
+    rows[0],
+  ]);
+  expect(filterGroups(g, defaults, { key: "seeds", dir: -1 })[0].rows).toEqual([
+    rows[1],
+    rows[2],
+    rows[0],
+  ]);
+  expect(filterGroups(g, { ...defaults, text: "нет" }, original)).toEqual([]);
+});
+it("round trips options and safely encodes a query", () => {
+  const v = readOptions({
+    path: "/search/0/1/210/3/abc",
+    category: [1],
+    search: " abc /?& ",
+  });
+  expect(buildURL(v)).toBe("/search/0/1/210/3/abc%20%2F%3FAND");
+  expect(queryError({ ...v, query: " юя " })).toContain("3");
+});
+it("validates leap days, partial dates, and reversed dates", () => {
+  expect(toDate("29.02.2025")).toBeUndefined();
+  expect(fromDate(toDate("29.02.2024"))).toBe("29.02.2024");
+  const v = readOptions({ path: "/browse/0/0/1/4;31.12.2025;" });
+  expect(buildURL(v)).toBe("/browse/0/0/1/4;31.12.2025;");
+  expect(queryError({ ...v, end: toDate("01.02.2025") })).toBeTruthy();
+});
+it.each([
+  ["FLAC", "audio"],
+  ["1080p", "film"],
+  ["PDF", "book"],
+  ["Linux", "soft"],
+  ["PC", "game"],
+  ["S01", "series"],
+])("parses %s and metadata", (tag, type) => {
+  document.body.innerHTML =
+    '<table><tr><td>12 дек 25</td><td><a href="/torrent/1">Название (2025) ' +
+    tag +
+    '</a><a href="/download/1"></a></td><td>3</td><td>1,5 GB</td><td><span class="green">8</span></td></tr></table>';
+  const row = document.querySelector("tr");
+  expect(readRow(row)).toMatchObject({
+    type,
+    year: "2025",
+    comments: "3",
+    time: Date.UTC(2025, 11, 12),
+    bytes: 1.5 * 1024 ** 3,
+    seeds: 8,
+    leeches: 0,
+  });
+  row.cells[2].remove();
+  expect(readRow(row).comments).toBe("");
+  row.querySelector("a").remove();
+  expect(readRow(row)).toBeNull();
+});
+it("keeps tag URLs, rejects cross-site links and derives missing names", () => {
+  document.body.innerHTML =
+    '<h2><a href="/kino">Кино</a></h2><h3>Жанр: <a href="/tag/1/Drama"></a><a href="https://invalid.example/">реклама</a></h3>';
+  expect(catalog(document.body).rows[0].items).toEqual([
+    { label: "Drama", group: "Жанр", href: "/tag/1/Drama" },
+  ]);
+});
+it("skips foreign markup and reverses the bridge without cloning rich content", () => {
+  expect(collect()).toBeUndefined();
+  document.body.innerHTML =
+    '<div id="menu"><a href="/top">Топ</a></div><div id="ws"><div id="content"><div id="index"><table><tr><td><a href="/torrent/2">Unknown</a></td></tr></table></div><div id="bolder"><table><tr class="c_h"><td>Автор</td></tr><tr><td class="c_t"><b>Комментарий</b></td></tr></table></div></div></div>';
+  const before = document.body.innerHTML,
+    b = document.querySelector("b"),
+    p = collect();
+  expect(p.groups).toHaveLength(0);
+  const host = document.createElement("div");
+  attachContent(p, host);
+  expect(host.querySelector(".rm-message b")).toBe(b);
+  p.detach();
+  expect(document.body.innerHTML).toBe(before);
+  expect(document.querySelector("b")).toBe(b);
+});
+
+it("recognizes a leading poster without float and restores it on disable", () => {
+  document.body.innerHTML =
+    '<div id="menu"><a href="/top">Топ</a></div><div id="ws"><div id="content"><div id="download"><a href="/download/1">Скачать</a></div><table id="details"><tr><td></td><td><br><img src="https://example.org/poster.jpg"><br><b>Год выпуска</b> 2026</td></tr></table></div></div>';
+  const p = collect();
+  attachContent(p, document.createElement("div"));
+  expect(p.info.poster).toBe("https://example.org/poster.jpg");
+  p.detach();
+  expect(
+    document.querySelector("#details img").hasAttribute("data-rm-hidden"),
+  ).toBe(false);
+});

@@ -1,0 +1,47 @@
+[
+  {
+    "id": 1,
+    "priority": 1,
+    "action": {
+      "type": "block"
+    },
+    "condition": {
+      "initiatorDomains": [
+        "rutor.info"
+      ],
+      "domainType": "thirdParty",
+      "excludedRequestDomains": [
+        "ajax.googleapis.com",
+        "cdnbunny.org"
+      ],
+      "resourceTypes": [
+        "script"
+      ]
+    }
+  },
+  {
+    "id": 2,
+    "priority": 1,
+    "action": {
+      "type": "block"
+    },
+    "condition": {
+      "initiatorDomains": [
+        "rutor.info"
+      ],
+      "requestDomains": [
+        "deltarockme.com",
+        "vak345.com",
+        "liveinternet.ru"
+      ],
+      "resourceTypes": [
+        "image",
+        "sub_frame",
+        "xmlhttprequest",
+        "ping",
+        "media",
+        "other"
+      ]
+    }
+  }
+]

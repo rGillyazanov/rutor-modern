@@ -2,24 +2,53 @@
   "manifest_version": 3,
   "name": "Rutor Modern",
   "description": "Светлая и тёмная темы, удобный поиск, фильтры и компактный список раздач на rutor.info.",
-  "version": "1.0.0",
-  "permissions": ["storage"],
-  "icons": { "16": "16.png", "32": "32.png", "48": "48.png", "128": "128.png" },
+  "version": "1.1.0",
+  "permissions": [
+    "storage",
+    "declarativeNetRequest"
+  ],
+  "icons": {
+    "16": "16.png",
+    "32": "32.png",
+    "48": "48.png",
+    "128": "128.png"
+  },
   "action": {
     "default_title": "Оформление Rutor",
     "default_popup": "popup.html"
   },
   "content_scripts": [
     {
-      "matches": ["*://rutor.info/*", "*://www.rutor.info/*"],
+      "matches": [
+        "*://rutor.info/*",
+        "*://www.rutor.info/*"
+      ],
       "run_at": "document_start",
-      "js": ["start.js"],
-      "css": ["site-modern.css"]
+      "js": [
+        "start.js"
+      ],
+      "css": [
+        "site-modern.css"
+      ]
     },
     {
-      "matches": ["*://rutor.info/*", "*://www.rutor.info/*"],
+      "matches": [
+        "*://rutor.info/*",
+        "*://www.rutor.info/*"
+      ],
       "run_at": "document_end",
-      "js": ["modern.js"]
+      "js": [
+        "modern.js"
+      ]
     }
-  ]
+  ],
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "rutor_ads",
+        "enabled": true,
+        "path": "rules.json"
+      }
+    ]
+  }
 }

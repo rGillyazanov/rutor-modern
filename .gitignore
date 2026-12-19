@@ -1,8 +1,5 @@
 node_modules/
 dist/
-*.tsx
-cn.ts
-tw.css
 tw-out.css
-.DS_Store
 *.log
+.DS_Store
