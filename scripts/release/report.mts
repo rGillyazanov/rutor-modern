@@ -21,7 +21,7 @@ export function report(
     const start = "<!-- release-badges:start -->";
     const end = "<!-- release-badges:end -->";
     const pattern =
-      /\[Отчёт VirusTotal для v\d+\.\d+\.\d+\]\(https:\/\/www\.virustotal\.com\/gui\/file\/[a-f0-9]{64}\/detection\)/g;
+      /\[Отчёт VirusTotal для v\d+\.\d+(?:\.\d+)?\]\(https:\/\/www\.virustotal\.com\/gui\/file\/[a-f0-9]{64}\/detection\)/g;
     assert.equal(readme.split(start).length, 2);
     assert.equal(readme.split(end).length, 2);
     assert(readme.indexOf(start) < readme.indexOf(end));

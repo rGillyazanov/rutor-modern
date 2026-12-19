@@ -3,7 +3,7 @@ import { strict as assert } from "node:assert";
 import { versionPattern } from "./config.mts";
 
 export function changelog(tag: string, text: string): string {
-  assert(versionPattern.test(tag), "Ожидается тег vX.Y.Z");
+  assert(versionPattern.test(tag), "Ожидается тег vX.Y или vX.Y.Z");
   const entries = text
     .split(/^## +/m)
     .slice(1)

@@ -18,7 +18,12 @@ const decode = (file: { content: string }) =>
 
 export function newer(tag: string, current: string) {
   assert(versionPattern.test(tag) && versionPattern.test(current));
-  return tag.localeCompare(current, "en", { numeric: true }) > 0;
+  const normalize = (value: string) =>
+    value.split(".").length === 2 ? `${value}.0` : value;
+  return (
+    normalize(tag).localeCompare(normalize(current), "en", { numeric: true }) >
+    0
+  );
 }
 
 if (import.meta.main) {
