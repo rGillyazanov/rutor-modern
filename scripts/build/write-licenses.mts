@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 const dependencies = [
   "@fontsource-variable/inter",
   "react",
+  "hls.js",
   "lexical",
   ...readdirSync("node_modules/@lexical")
     .sort()

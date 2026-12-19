@@ -1,8 +1,10 @@
 import { OriginalImageLoader } from "@/core/media/original-image-loader";
 
 import { EpisodeMonitor } from "@/core/series/episode-monitor";
+import { trailerCatalog } from "@/core/trailers/trailer-catalog";
 
 chrome.runtime.onMessage.addListener(new OriginalImageLoader().handle);
+chrome.runtime.onMessage.addListener(trailerCatalog.handle);
 const monitor = new EpisodeMonitor();
 const alarm = "rutor-series";
 

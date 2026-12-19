@@ -11,7 +11,12 @@ mkdirSync("dist", { recursive: true });
 // Older versions shipped a separate parser. It is now bundled into the worker.
 rmSync("dist/metadata.js", { force: true });
 
-for (const file of ["manifest.json", "rules.json", "popup.html"]) {
+for (const file of [
+  "manifest.json",
+  "rules.json",
+  "popup.html",
+  "player.html",
+]) {
   copyFileSync("src/static/" + file, "dist/" + file);
 }
 
@@ -27,6 +32,15 @@ await build({
   target: "chrome116",
   bundle: true,
   outdir: "dist",
+});
+
+await build({
+  entryPoints: ["src/entries/player.ts"],
+  target: "chrome116",
+  bundle: true,
+  minify: true,
+  outfile: "dist/player.js",
+  legalComments: "inline",
 });
 
 await build({

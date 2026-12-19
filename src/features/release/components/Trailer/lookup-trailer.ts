@@ -1,15 +1,15 @@
 import type { Trailer } from "@/core/models/types/trailer.types";
 
 export async function lookupTrailer(
-  { name, kind, year, imdb, embed }: Trailer,
+  { name, kind, year, imdb }: Trailer,
   signal: AbortSignal
 ) {
-  if (embed) return embed;
+  if (!imdb && !year) return null;
   async function get(path: string) {
     const response = await fetch(
       "https://v3-cinemeta.strem.io/" + path + ".json",
       {
-        signal: AbortSignal.any([signal, AbortSignal.timeout(8500)]),
+        signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
         credentials: "omit",
         referrerPolicy: "no-referrer",
       }

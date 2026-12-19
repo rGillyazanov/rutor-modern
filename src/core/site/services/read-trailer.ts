@@ -1,5 +1,7 @@
 import type { Trailer } from "@/core/models/types/trailer.types";
 import { describeRelease } from "@/core/site/services/describe-release";
+import { kinopoiskId } from "@/core/trailers/kinopoisk-id";
+import { readEpisode } from "@/core/series/read-episode";
 
 function player(url: URL) {
   if (
@@ -24,12 +26,12 @@ export function readTrailer(
   description: Element
 ): Trailer | undefined {
   const { type, year, title: heading } = describeRelease(title);
-  const name = heading
-    .split(" / ")
-    .at(-1)
-    .split(/[[(](?:S\d|\d+[-xх]|сезон)/i)[0]
-    .trim();
-  const kind = type === "series" ? "series" : "movie";
+  const kinopoisk = kinopoiskId(description);
+  const episode = readEpisode(heading);
+  const titles = (episode?.name ?? heading).split(" / ");
+  const name = titles.at(-1).trim();
+  const localized = titles[0].trim();
+  const kind = type === "series" || episode ? "series" : "movie";
   let imdb: string;
   let embed: string;
   for (const link of description.querySelectorAll<
@@ -52,6 +54,21 @@ export function readTrailer(
     )
       embed ??= player(url);
   }
-  if (!embed && !imdb && (!year || !["film", "series"].includes(type))) return;
-  return { name, year: year?.slice(0, 4), kind, imdb, embed };
+  if (
+    !kinopoisk &&
+    !embed &&
+    !imdb &&
+    (!year || !["film", "series"].includes(type))
+  )
+    return;
+  return {
+    name,
+    localized,
+    kinopoisk,
+    season: episode?.season,
+    year: year?.slice(0, 4),
+    kind,
+    imdb,
+    embed,
+  };
 }

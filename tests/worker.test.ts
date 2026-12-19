@@ -30,7 +30,7 @@ it("only accepts viewer requests from top-level Rutor tabs, and bounds response 
     };
     const message = { type: "viewer-original", viewer };
     const reply = vi.fn();
-    expect(register).toHaveBeenCalledOnce();
+    expect(register).toHaveBeenCalledTimes(2);
     expect(
       loader.handle(message, { ...sender, frameId: 1 }, reply)
     ).toBeUndefined();

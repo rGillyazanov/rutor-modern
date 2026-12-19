@@ -3,5 +3,8 @@ export type Trailer = {
   name: string;
   year: string;
   imdb?: string;
+  kinopoisk?: string;
+  localized?: string;
+  season?: number;
   embed?: string;
 };

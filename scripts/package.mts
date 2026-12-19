@@ -35,6 +35,8 @@ assert.deepEqual(names, [
   "manifest.json",
   "modern.js",
   "navigation.js",
+  "player.html",
+  "player.js",
   "popup.html",
   "rules.json",
   "site-modern.css",

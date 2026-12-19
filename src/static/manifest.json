@@ -50,7 +50,18 @@
   "host_permissions": [
     "https://postimg.cc/*",
     "https://fastpic.org/*",
-    "https://rutor.info/*"
+    "https://rutor.info/*",
+    "https://www.kinopoisk.ru/*",
+    "https://widgets.kinopoisk.ru/*",
+    "https://strm.yandex.ru/*",
+    "https://*.strm.yandex.net/*",
+    "https://www.youtube.com/*"
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["player.html"],
+      "matches": ["*://rutor.info/*", "*://www.rutor.info/*"]
+    }
   ],
   "background": {
     "service_worker": "worker.js",

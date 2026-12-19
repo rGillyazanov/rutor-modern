@@ -1823,6 +1823,10 @@ it("series subscriptions and accent sync across popup and page, trailer loads on
         "</div></div></body>",
     });
   });
+  const searchYoutube = "https://www.youtube.com/results**";
+  await ctx.route(searchYoutube, (r) =>
+    r.fulfill({ body: "No matching videos" })
+  );
   const cinema = "https://v3-cinemeta.strem.io/**";
   let requests = 0;
   await pg.route(cinema, (r) => {
@@ -1869,12 +1873,66 @@ it("series subscriptions and accent sync across popup and page, trailer loads on
       )
       .waitFor();
     expect(requests).toBe(2);
+    await btn("Искать на YouTube").click();
+    await pg.getByText("Трейлер не найден.").waitFor();
     await pg.keyboard.press("Escape");
     await pg.locator("iframe").waitFor({ state: "detached" });
   } finally {
     await popup.close();
     await pg.unroute(url);
     await pg.unroute(cinema);
+    await ctx.unroute(searchYoutube);
     await pg.unroute("https://www.youtube-nocookie.com/**");
+  }
+});
+it("loads the dubbed Kinopoisk player first and switches to Cinemeta if playback fails", async () => {
+  const catalog = "https://www.kinopoisk.ru/film/9834156/video/";
+  const widgets = "https://widgets.kinopoisk.ru/**";
+  const cinema = "https://v3-cinemeta.strem.io/**";
+  const youtube = "https://www.youtube-nocookie.com/**";
+  const calls: string[] = [];
+  pages["/torrent/894"] = detail.replace(
+    "Кинематограф",
+    '<a href="https://www.kinopoisk.ru/film/9834156/">KP</a> <a href="https://www.imdb.com/title/tt38773219/">IMDb</a>'
+  );
+  await ctx.route(catalog, (r) => {
+    calls.push("kp");
+    return r.fulfill({
+      contentType: "text/html; charset=utf-8",
+      body: '<a href="/film/9834156/video/111/">Трейлер</a><a href="/film/9834156/video/214616/">Трейлер (дублированный)</a>',
+    });
+  });
+  await ctx.route(widgets, async (r) => {
+    calls.push("player");
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    return r.fulfill({ status: 404 });
+  });
+  await pg.route(cinema, (r) => {
+    calls.push("cinemeta");
+    return r.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: { meta: { trailerStreams: [{ ytId: "VFkjBy2b50Q" }] } },
+    });
+  });
+  await pg.route(youtube, (r) => r.fulfill({ body: "Video" }));
+  try {
+    await go("/torrent/894");
+    expect(calls).toEqual([]);
+    await btn("Трейлер").click();
+    const player = pg.locator('iframe[title="Трейлер с Кинопоиска"]');
+    await player.waitFor();
+    expect(await player.getAttribute("src")).toContain(
+      "player.html#9834156/214616"
+    );
+    await pg
+      .locator('iframe[src*="youtube-nocookie"]')
+      .waitFor({ timeout: 6000 });
+    expect(calls).toEqual(["kp", "player", "cinemeta"]);
+    await pg.keyboard.press("Escape");
+  } finally {
+    await ctx.unroute(catalog);
+    await ctx.unroute(widgets);
+    await pg.unroute(cinema);
+    await pg.unroute(youtube);
   }
 });

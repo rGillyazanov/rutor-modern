@@ -56,7 +56,7 @@ it("only embeds supported player IDs and matches exact Cinemeta title and year",
     return readTrailer("Матрица / The Matrix (1999) 1080p", el);
   };
   const direct = from("https://youtu.be/FVI84Dfx2-I");
-  expect(await lookupTrailer(direct, signal)).toBe(
+  expect(direct.embed).toBe(
     "https://www.youtube-nocookie.com/embed/FVI84Dfx2-I"
   );
   const id = "a".repeat(32);
