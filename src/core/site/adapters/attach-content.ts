@@ -4,6 +4,7 @@ import { attachDetails } from "@/core/site/adapters/attach-details";
 import { attachForms } from "@/core/site/adapters/attach-forms";
 import { attachListing } from "@/core/site/adapters/attach-listing";
 import { attachProfile } from "@/core/site/adapters/attach-profile";
+import { attachUpload } from "@/core/site/adapters/attach-upload";
 import { createDomBridge } from "@/core/site/adapters/create-dom-bridge";
 import { enableKeyboard } from "@/core/site/adapters/enable-keyboard";
 import { readBbExamples } from "@/core/site/services/read-bb-examples";
@@ -24,6 +25,10 @@ export function attachContent(page: TrackerPage, host: HTMLElement): void {
   }
 
   enableKeyboard(page, bridge);
+  if (path === "/upload.php") {
+    attachUpload(page, bridge);
+    if (page.upload) return;
+  }
   attachListing(page, bridge);
   attachForms(page, bridge);
   // Moving the site's table resets the form owner of the comment fields.

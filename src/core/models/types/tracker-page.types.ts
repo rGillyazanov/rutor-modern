@@ -8,6 +8,7 @@ import type { ReleaseRow } from "@/core/models/types/release-row.types";
 import type { Catalog } from "@/core/models/types/catalog.types";
 import type { ProfileSection } from "@/core/models/types/profile-section.types";
 import type { UserProfile } from "@/core/models/types/user-profile.types";
+import type { UploadModel } from "@/core/models/types/upload-model.types";
 
 export type TrackerPage = {
   content: Element;
@@ -35,6 +36,7 @@ export type TrackerPage = {
   empty?: boolean;
   catalog?: Catalog;
   profile?: UserProfile;
+  upload?: UploadModel;
   section?: ProfileSection;
   sectionPager?: { previous?: string; next?: string };
   auth?: {

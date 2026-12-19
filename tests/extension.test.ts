@@ -962,6 +962,153 @@ it("offers retry and login without linking to a separate comment editor", async 
   expect(await pg.locator('.discussion a[href*="/comment/"]').count()).toBe(0);
 });
 
+it("keeps the login fallback on the upload page", async () => {
+  pages["/upload.php"] = login;
+  await go("/upload.php");
+  await pg.locator(".account").waitFor();
+  expect(await pg.locator(".upload-page").count()).toBe(0);
+});
+
+it("renders upload rules, switches templates and preserves file, BBCode and form ownership", async () => {
+  pages["/upload.php"] = `<section><h2>&lt;&lt;&lt; Правила</h2><div>
+  <p>На трекере действует система премодерации. <a href="/torrent/140886/">Как оформить раздачу</a></p>
+  <h3>Общие рекомендации</h3><div><ul><li>Проверьте название через поиск.</li></ul></div>
+  <h3>Запрещено к раздаче</h3><ul><li>Повторные раздачи</li></ul></div></section>
+  <div><div>Шаблон: <select id="u-type"><option value="">Выберите</option>
+  <option value="video">Видео</option><option value="music">Музыка</option>
+  <option value="soft">Софт</option><option value="game">Игра</option>
+  <option value="audio">Аудиокнига</option><option value="book">Электронная книга</option>
+  <option value="mag">Журнал</option><option value="any">Универсальный</option>
+  </select><label><input id="rememberIt" type="checkbox">Запомнить!</label></div>
+  <h2>Привет Демо!</h2><div id="template"></div></div>`;
+  await go("/upload.php");
+  await pg.getByRole("heading", { name: "Новая раздача" }).waitFor();
+  expect(await pg.getByText("Привет Демо!").isVisible()).toBe(false);
+  await btn("Правила трекера").click();
+  await pg.getByRole("link", { name: "Как оформить раздачу" }).waitFor();
+  await btn("Общие рекомендации").click();
+  await pg.getByText("Проверьте название через поиск.").waitFor();
+  await btn("Запрещено к раздаче").click();
+  await pg.getByText("Повторные раздачи").waitFor();
+  await pg.getByRole("switch", { name: "Запомнить выбор" }).click();
+  expect(await pg.locator("#rememberIt").isChecked()).toBe(true);
+  await pg.evaluate(
+    (html) => {
+      const target = document.getElementById("template");
+      const selector = document.getElementById("u-type") as HTMLSelectElement;
+      selector.onchange = () => {
+        target.innerHTML =
+          selector.value === "video"
+            ? "<table><tr><th>Постер</th><td><input id='poster'></td></tr></table>"
+            : html;
+        const form = target.querySelector("form");
+        if (!form) return;
+        for (const link of form.querySelectorAll("a")) {
+          link.onclick = () => {
+            form.querySelector("textarea").value = link.textContent;
+            form.querySelector<HTMLElement>("#undo").style.display =
+              link.id === "undo" ? "none" : "inline";
+          };
+        }
+        form.onsubmit = (e) => {
+          e.preventDefault();
+          const data = new FormData(form);
+          target.dataset.result = JSON.stringify([
+            data.get("token"),
+            (data.get("file") as File).name,
+            data.get("name"),
+            data.get("descr"),
+            data.get("category"),
+            data.get("owner"),
+          ]);
+        };
+        form.querySelector<HTMLInputElement>("[value=B]").onclick = () => {
+          form.querySelector("textarea").value += "[b][/b]";
+        };
+        form.querySelector<HTMLInputElement>("[value=Просмотр]").onclick =
+          () => {
+            target.dataset.preview = "yes";
+          };
+      };
+    },
+    `<form id="upload" method="post" enctype="multipart/form-data">
+  <div>Вставить новую <b>пустую</b> заготовку <a id="undo" style="display:none">отменить вставку заготовки</a><br><span><a>Для Видео</a> <a>Для Музыки</a> <a>Для Игр</a> <a>Для Аудиокниг</a> <a>Для Софта</a> <a>Для Журналов</a>.</span></div>
+  <input type="hidden" name="token" value="keep">
+  <table><tr><th>Файл</th><td><input id="file" type="file" name="file" required></td></tr>
+  <tr><th>Название</th><td><input name="name" id="name" placeholder="Русское / Оригинальное (год)"></td></tr>
+  <tr><th>Описание</th><td><input type="button" value="B"><button type="button">I</button><textarea id="descr" name="descr"></textarea></td></tr>
+  <tr><th>Категория</th><td><select id="category_id" name="category"><option value="0">Любая категория</option><option value="1">Наши фильмы</option></select></td></tr>
+  <tr><th>Анонимность</th><td><label><input id="show_owner" type="checkbox" name="owner" checked>Показывать ваш ник в деталях раздачи</label></td></tr>
+  <tr><td colspan="2"><input type="button" value="Просмотр"><input type="submit" value=":: Залить! ::"></td></tr>
+  <tr><td colspan="2"><input type="hidden" name="flag"><b>Если Вы копируете описание с другого сайта используйте опцию <a>ФОРМАТИРОВАТЬ</a>!</b><br>Если скриншоты "слиплись" вставьте между ними <a>ПРОБЕЛЫ</a>.</td></tr>
+  </table></form>`
+  );
+  const picker = pg.locator(".upload-templates");
+  await picker.getByText("Видео", { exact: true }).click();
+  await pg.getByRole("textbox", { name: "Постер" }).waitFor();
+  await picker.getByText("Универсальный").click();
+  const file = pg.waitForEvent("filechooser");
+  await btn("Выбрать файл").click();
+  await (
+    await file
+  ).setFiles({
+    name: "demo.torrent",
+    mimeType: "application/x-bittorrent",
+    buffer: Buffer.from("test"),
+  });
+  await pg.getByText("demo.torrent", { exact: true }).waitFor();
+  await pg.getByRole("textbox", { name: "Название" }).fill("Название");
+  expect(await pg.getByText(/Если Вы копируете описание/).isVisible()).toBe(
+    false
+  );
+  expect(await pg.getByText(/Вставить новую/).isVisible()).toBe(false);
+  expect(await btn("Отменить вставку").count()).toBe(0);
+  await pg
+    .locator("[data-upload-control=textarea]")
+    .getByRole("button", { name: "Видео", exact: true })
+    .click();
+  expect(await pg.locator("#descr").inputValue()).toBe("Для Видео");
+  await btn("Отменить вставку").click();
+  await btn("Форматировать").click();
+  expect(await pg.locator("#descr").inputValue()).toBe("ФОРМАТИРОВАТЬ");
+  await btn("Добавить пробелы").click();
+  expect(await pg.locator("#descr").inputValue()).toBe("ПРОБЕЛЫ");
+  await pg.locator("#descr").fill("");
+  await btn("B").click();
+  await pg.getByRole("combobox", { name: "Категория", exact: true }).click();
+  await pg.getByRole("option", { name: "Наши фильмы" }).click();
+  await pg.getByRole("switch", { name: "Показывать ник" }).click();
+  await btn("Предпросмотр").click();
+  expect(await pg.locator("#template").getAttribute("data-preview")).toBe(
+    "yes"
+  );
+  await btn("Залить раздачу").click();
+  expect(await pg.locator("#template").getAttribute("data-result")).toBe(
+    JSON.stringify(["keep", "demo.torrent", "Название", "[b][/b]", "1", null])
+  );
+  await pg.setViewportSize({ width: 320, height: 820 });
+  await expect
+    .poll(() =>
+      pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
+    )
+    .toBe(true);
+  await picker.getByText("Универсальный").click();
+  expect(await pg.locator("#name").inputValue()).toBe("Название");
+  const popup = await ctx.newPage();
+  try {
+    await popup.goto(popupURL);
+    await popup.evaluate(() => chrome.storage.local.set({ enabled: false }));
+    await pg.locator("#rm-root").waitFor({ state: "detached" });
+    expect(await pg.locator("[data-upload-control]").count()).toBe(0);
+    expect(await pg.locator("#upload #name").inputValue()).toBe("Название");
+    expect(await pg.locator("#content ul").count()).toBe(2);
+  } finally {
+    await popup.evaluate(() => chrome.storage.local.set({ enabled: true }));
+    await popup.close();
+    await pg.locator("#rm-main").waitFor();
+  }
+}, 25000);
+
 it("supports theme, popup settings and popup disable/restore", async () => {
   await go("/");
   await click("Включить тёмную тему");

@@ -5,6 +5,7 @@ import type { PageContentProps } from "@/app/components/PageContent/types/page-c
 import { savePreferences } from "@/core/preferences/save-preferences";
 import {
   AccountPage,
+  UploadPage,
   ProfilePage,
   ProfileActivity,
   profileSections,
@@ -30,6 +31,7 @@ export const PageContent = memo(function PageContent({
   view,
   compact,
 }: PageContentProps): JSX.Element {
+  if (page.upload) return <UploadPage model={page.upload} />;
   if (page.examples) return <BbGuide examples={page.examples} />;
   if (page.composer) return <CommentEditor model={page.composer} />;
   if (page.profile) return <ProfilePage profile={page.profile} />;

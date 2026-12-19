@@ -414,6 +414,217 @@ html[data-rm] #rm-root .rm-prose :is(td, th) {
   background: transparent !important;
 }
 
+/* Form markup and BB-code handlers are provided by Rutor after selecting a template. */
+html[data-rm] #rm-root #content[data-upload] [data-upload-source] {
+  display: none !important;
+}
+html[data-rm] #rm-root :is(ul, ol)[data-upload-rules] {
+  margin: 0;
+  padding: 0 0 0 1.125rem !important;
+  list-style: disc;
+}
+html[data-rm] #rm-root [data-upload-rules] :is(p, span, div, strong, b, font) {
+  font: inherit !important;
+  color: inherit !important;
+  text-align: left !important;
+  background: none !important;
+}
+html[data-rm] #rm-root [data-upload-rules] p {
+  margin: 0 0 0.5rem;
+}
+html[data-rm] #rm-root [data-upload-rules],
+html[data-rm]
+  #rm-root
+  #content[data-upload]
+  :is(div, form, fieldset, table, tbody, tr, td, th, center),
+html[data-rm]
+  #rm-root
+  [data-upload-rules]
+  :is(div, fieldset, table, tbody, tr, th, td, center) {
+  box-sizing: border-box;
+  min-width: 0 !important;
+  width: auto !important;
+  max-width: 100% !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  float: none !important;
+  border: 0 !important;
+  background: none !important;
+  color: inherit;
+  font: inherit;
+  text-align: left !important;
+  overflow-wrap: anywhere;
+}
+html[data-rm] #rm-root [data-upload-rules] {
+  font: 400 0.8125rem/1.55 var(--face);
+  color: var(--muted-foreground);
+}
+html[data-rm] #rm-root [data-upload-rules] :is(h2, h3, h4, b, strong, font) {
+  background: none !important;
+  color: var(--foreground) !important;
+  font: 550 0.8125rem/1.5 var(--face) !important;
+  text-align: left;
+  margin: 0.75rem 0 0.25rem;
+  padding: 0;
+}
+html[data-rm] #rm-root [data-upload-rules] ul {
+  margin: 0.5rem 0;
+  padding-left: 1.125rem;
+}
+html[data-rm] #rm-root [data-upload-rules] li {
+  margin: 0.375rem 0;
+}
+html[data-rm] #rm-root :is([data-upload-rules], [data-upload]) a {
+  font: inherit;
+  color: var(--foreground);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--ring);
+}
+html[data-rm] #rm-root #content[data-upload] {
+  font: 400 0.8125rem/1.55 var(--face);
+  color: var(--muted-foreground);
+  container-type: inline-size;
+}
+html[data-rm] #rm-root #content[data-upload][data-upload-ready] {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+html[data-rm] #rm-root #content[data-upload] :is(h1, h2, h3, h4, h5, h6) {
+  color: var(--foreground) !important;
+  font: 550 0.9375rem/1.5 var(--face) !important;
+  background: none !important;
+  padding: 0 !important;
+  margin: 0.75rem 0 !important;
+}
+html[data-rm] #rm-root #content[data-upload] > br,
+html[data-rm] #rm-root #content[data-upload] td > br:has(+ br),
+html[data-rm] #rm-root #content[data-upload] td > br:last-child {
+  display: none;
+}
+html[data-rm] #rm-root #content[data-upload] table:has([data-upload-control]) {
+  display: block;
+  width: 100% !important;
+  border-spacing: 0;
+}
+html[data-rm]
+  #rm-root
+  #content[data-upload]
+  tbody:has(> tr > th):has([data-upload-control]) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+html[data-rm]
+  #rm-root
+  #content[data-upload]
+  tbody:has([data-upload-control])
+  > tr {
+  display: block;
+  grid-column: 1/-1;
+}
+html[data-rm]
+  #rm-root
+  #content[data-upload]
+  tbody:has([data-upload-control])
+  > tr:has(> th):not(
+    :has(textarea, [type="file"], [type="button"], #name, #poster)
+  ) {
+  grid-column: auto;
+}
+@container (max-width: 37rem) {
+  html[data-rm]
+    #rm-root
+    #content[data-upload]
+    tbody:has(> tr > th):has([data-upload-control]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+html[data-rm]
+  #rm-root
+  #content[data-upload]
+  tr:has([data-upload-control])
+  > :is(td, th) {
+  display: block;
+  white-space: normal !important;
+  font: 400 0.75rem/1.5 var(--face) !important;
+}
+html[data-rm]
+  #rm-root
+  #content[data-upload]
+  tr:has([data-upload-control])
+  > th {
+  margin-bottom: 0.375rem !important;
+  color: var(--foreground) !important;
+  font: 550 0.875rem/1.4 var(--face) !important;
+}
+html[data-rm]
+  #rm-root
+  #content[data-upload]
+  td
+  :is(small, span:not([data-upload-control]), font) {
+  color: inherit;
+  font: inherit;
+  background: none;
+  margin: 0;
+}
+html[data-rm] #rm-root #content[data-upload] [data-upload-control] {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0 0 0.25rem;
+}
+html[data-rm]
+  #rm-root
+  #content[data-upload]
+  [data-upload-control]:is(
+    [data-upload-control="checkbox"],
+    [data-upload-control="button"],
+    [data-upload-control="submit"]
+  ) {
+  display: inline-flex;
+  vertical-align: middle;
+  margin: 0 0.25rem 0.25rem 0;
+}
+html[data-rm]
+  #rm-root
+  #content[data-upload]
+  [data-upload-control]
+  > :is(input, textarea) {
+  box-sizing: border-box;
+  font: 400 0.875rem/1.5 var(--face) !important;
+  padding: 0.375rem 0.625rem !important;
+  margin: 0 !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  width: 100% !important;
+  background: transparent !important;
+  border: 0 !important;
+  outline: none !important;
+  color: var(--foreground) !important;
+}
+html[data-rm] #rm-root #content[data-upload] [data-upload-control] > textarea {
+  min-height: 5rem;
+  max-height: 50vh;
+  resize: vertical;
+}
+html[data-rm]
+  #rm-root
+  #content[data-upload]
+  [data-upload-control]
+  > :is(#desc, #descr) {
+  min-height: 12rem;
+}
+html[data-rm] #rm-root #content[data-upload] [data-upload-control] + br {
+  display: none;
+}
+html[data-rm] #rm-root #content[data-upload] img {
+  max-width: 100%;
+  height: auto;
+}
+
 html[data-rm][data-rm-overlay] {
   scrollbar-gutter: auto !important;
   scrollbar-width: none !important;
