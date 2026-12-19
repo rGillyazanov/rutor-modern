@@ -495,6 +495,23 @@ function Thread({ messages }: { messages: CommentEntry[] }) {
     [messages],
   );
   const [count, show] = useState(() => Math.max(batch, hashIndex() + 1));
+  const [target, setTarget] = useState(hashIndex);
+  React.useLayoutEffect(() => {
+    if (target < 0) return;
+    const comment = document
+      .querySelector("#rm-root")
+      ?.shadowRoot?.querySelector(
+        '[data-comment="' + messages[target].id + '"]',
+      );
+    // Off-screen comments use estimated heights until the browser lays them out.
+    const align = () =>
+      comment?.scrollIntoView({ block: "center", behavior: "instant" });
+    align();
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(align);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [messages, target]);
   const more = React.useCallback(() => show((current) => current + batch), []);
   React.useEffect(() => {
     if (count >= messages.length || !anchor.current) return;
@@ -514,14 +531,8 @@ function Thread({ messages }: { messages: CommentEntry[] }) {
     };
     const jump = () => {
       const i = hashIndex();
-      if (i < 0) return;
-      show((current) => Math.max(current, i + 1));
-      requestAnimationFrame(() =>
-        document
-          .querySelector("#rm-root")
-          ?.shadowRoot?.querySelector('[data-comment="' + messages[i].id + '"]')
-          ?.scrollIntoView(),
-      );
+      setTarget(i);
+      if (i >= 0) show((current) => Math.max(current, i + 1));
     };
     window.addEventListener("keydown", find);
     window.addEventListener("hashchange", jump);

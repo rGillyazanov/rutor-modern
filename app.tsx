@@ -366,19 +366,7 @@ function App({ p }: { p: Preferences }) {
     const observer = new MutationObserver(sync);
     if (menu) observer.observe(menu, { childList: true, subtree: true });
     sync();
-    const jump = () => {
-      const name = location.hash.slice(1);
-      if (/^c_\d+$/.test(name))
-        host.shadowRoot
-          .querySelector('[data-comment="' + name + '"]')
-          ?.scrollIntoView();
-    };
-    jump();
-    window.addEventListener("hashchange", jump);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("hashchange", jump);
-    };
+    return () => observer.disconnect();
   }, []);
   return (
     <SidebarProvider

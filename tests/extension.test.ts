@@ -368,6 +368,10 @@ it("loads long threads in batches, expands on find and follows direct links", as
       { timeout: 3000 },
     )
     .toBe(true);
+  await pg.evaluate(() => {
+    location.hash = "c_2";
+  });
+  await expect.poll(() => pg.evaluate(() => scrollY)).toBeLessThan(800);
 });
 it("keeps the footer below short content and navigates to help", async () => {
   await go("/users.php");
