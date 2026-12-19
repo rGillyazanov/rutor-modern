@@ -353,8 +353,21 @@ it("loads long threads in batches, expands on find and follows direct links", as
   expect(await pg.locator(".message").count()).toBeLessThan(140);
   await pg.keyboard.press("Control+f");
   await pg.locator("[data-comment=c_139]").waitFor({ state: "attached" });
-  await go("/thread#c_110");
-  await pg.locator("[data-comment=c_110]").waitFor();
+  // The target already exists after Ctrl+F. Wait for the hash handler to scroll to it.
+  await pg.evaluate(() => {
+    location.hash = "c_110";
+  });
+  const target = pg.locator("[data-comment=c_110]");
+  await expect
+    .poll(
+      () =>
+        target.evaluate((node) => {
+          const rect = node.getBoundingClientRect();
+          return rect.top < innerHeight && rect.bottom > 0;
+        }),
+      { timeout: 3000 },
+    )
+    .toBe(true);
 });
 it("keeps the footer below short content and navigates to help", async () => {
   await go("/users.php");
