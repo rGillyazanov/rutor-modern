@@ -182,15 +182,13 @@ export function attachContent(page, host) {
             const label = text(el.nextElementSibling).replace(/:$/, "");
             guide.push({ title: label.split(" и всё что")[0], links: [] });
           } else if (guide.length && ref(el)) {
-            guide
-              .at(-1)
-              .links.push({
-                title: text(el),
-                href:
-                  el.hostname === "rutor.info"
-                    ? el.pathname + el.search + el.hash
-                    : el.href,
-              });
+            guide.at(-1).links.push({
+              title: text(el),
+              href:
+                el.hostname === "rutor.info"
+                  ? el.pathname + el.search + el.hash
+                  : el.href,
+            });
           }
         }
         if (
@@ -202,21 +200,25 @@ export function attachContent(page, host) {
           info.guide = guide;
       }
       const firstMedia = desc.querySelector(":scope > :not(br)");
+      const leadingImage = firstMedia?.matches("a,center")
+        ? firstMedia.querySelector("img[src]")
+        : firstMedia;
       const poster =
         desc.querySelector('img[style*="float"][src]') ||
-        (firstMedia?.matches("img[src]:not([width]):not([height])") &&
+        (leadingImage?.matches("img[src]:not([width]):not([height])") &&
         /год выпуска|оригинальное название|режисс[её]р|исполнитель|жанр/i.test(
           text(desc).slice(0, 480),
         )
-          ? firstMedia
+          ? leadingImage
           : null);
       if (
         poster &&
-        !poster.closest("a,.hidebody,.hidewrap") &&
+        !poster.closest(".hidebody,.hidewrap") &&
         /^https?:/.test(poster.src)
       ) {
         info.poster = poster.src;
-        hide(poster);
+        info.posterLink = ref(poster.closest("a"));
+        hide(poster.closest("a") || poster);
       }
       if (text(first.cells[0]) || first.cells[0].querySelector("img"))
         info.leading = move(first.cells[0], "leading", true);

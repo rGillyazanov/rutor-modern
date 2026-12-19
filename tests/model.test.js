@@ -158,3 +158,22 @@ it("retains the original values and sections of MediaInfo", () => {
     { name: "Video", fields: [["Width", "1 920 pixels"]] },
   ]);
 });
+
+import { resolveImage } from "../media";
+it("recognizes original files, viewer pages and matching FastPic or ImageBan thumbnails", () => {
+  const thumb = "https://i129.fastpic.org/thumb/2026/1107/ab/_01ab.jpeg";
+  const url = "https://fastpic.org/view/129/2026/1107/_01ab.png.html";
+  expect(resolveImage(thumb, url)).toEqual({
+    thumb,
+    original: url,
+    full: "https://i129.fastpic.org/big/2026/1107/ab/_01ab.png",
+  });
+  expect(resolveImage(thumb, "https://img.example/t.png").full).toBe(
+    "https://img.example/t.png",
+  );
+  expect(resolveImage(thumb, "https://img.example/t").full).toBe(thumb);
+  expect(
+    resolveImage("https://i1.imageban.ru/thumbs/2024.07.15/a.png").full,
+  ).toBe("https://i1.imageban.ru/out/2024/07/15/a.png");
+  expect(resolveImage("javascript:alert(0)")).toBeUndefined();
+});

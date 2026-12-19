@@ -1,3 +1,4 @@
+import { Poster } from "./components/gallery";
 import { RichSlot, Guide } from "./components/spoilers";
 import { Hint, Stamp } from "./components/hints";
 import { ReleaseFacts } from "./components/release-facts";
@@ -421,12 +422,7 @@ export function Detail({ info, title }) {
           ) : (
             <div className="release-body">
               {info.poster && (
-                <Avatar className="poster">
-                  <AvatarImage alt="" src={info.poster} />
-                  <AvatarFallback>
-                    <Folder />
-                  </AvatarFallback>
-                </Avatar>
+                <Poster src={info.poster} href={info.posterLink} />
               )}
               <div className="min-w-0">
                 {info.leading && <slot name={info.leading} />}

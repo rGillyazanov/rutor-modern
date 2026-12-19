@@ -1,3 +1,5 @@
+import { Preview, useGallery } from "./gallery";
+import { resolveImage, inlineScreen } from "../media";
 import { parseBody, readReport } from "../report";
 import React, { useState, useLayoutEffect, useRef, useMemo } from "react";
 import { createPortal } from "react-dom";
@@ -29,10 +31,14 @@ function safeLink(value) {
   } catch {}
 }
 // Copy only display elements into React, leaving site scripts, styles and event handlers behind.
-function renderBody(node) {
+function renderBody(node, album) {
   return Array.from(node.childNodes, (n, i) => {
     if (n.nodeType === 3) return n.nodeValue;
     const tag = n.localName;
+    if (album?.positions.has(n))
+      return (
+        <Preview key={i} items={album.items} index={album.positions.get(n)} />
+      );
     if (
       !tag ||
       ["script", "style", "iframe", "object", "embed", "template"].includes(tag)
@@ -56,7 +62,7 @@ function renderBody(node) {
           />
         );
     }
-    const children = renderBody(n);
+    const children = renderBody(n, album);
     if (tag === "a") {
       const url = safeLink(n.getAttribute("href"));
       if (url)
@@ -135,7 +141,33 @@ function Body({ raw, label }) {
     report.groups.some((g) => g.fields.filter(([k]) => k).length >= 5)
   )
     return <Report report={report} />;
-  return <div className="spoiler-prose">{renderBody(parseBody(raw))}</div>;
+
+  const doc = parseBody(raw);
+  const screenshots =
+    /скрин|кадр|screenshot|постер|сравнени|фотограф|обложк/i.test(label);
+  const album = { positions: new Map(), items: [] };
+  for (const img of doc.querySelectorAll("img[src]")) {
+    if (img.closest(".hidewrap") || (!screenshots && !inlineScreen(img)))
+      continue;
+    const link = img.closest("a");
+    const item = resolveImage(
+      img.getAttribute("src"),
+      link?.getAttribute("href"),
+    );
+    if (!item) continue;
+    album.positions.set(link || img, album.items.length);
+    album.items.push(item);
+  }
+  const onlyImages = album.items.length && !doc.textContent.trim();
+  if (onlyImages)
+    return (
+      <div className="screen-grid">
+        {album.items.map((item, i) => (
+          <Preview key={i} items={album.items} index={i} />
+        ))}
+      </div>
+    );
+  return <div className="spoiler-prose">{renderBody(doc, album)}</div>;
 }
 function Spoiler({ label, raw }) {
   return (
@@ -152,6 +184,7 @@ function Spoiler({ label, raw }) {
 // Separate portals keep each accordion at the exact position of the original spoiler.
 export function RichSlot({ name }) {
   const slot = useRef(null);
+  const open = useGallery();
   const [portals, set] = useState([]);
   useLayoutEffect(() => {
     const source = slot.current.assignedElements()[0];
@@ -175,13 +208,34 @@ export function RichSlot({ name }) {
         raw: area.value,
       });
     }
+
+    const images = Array.from(
+      source.querySelectorAll("a[href] img[src]"),
+    ).filter(inlineScreen);
+    const items = images.map((img) =>
+      resolveImage(img.src, img.closest("a").href),
+    );
+    const handle = (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      const link = e.target.closest("a");
+      if (!link) return;
+      const i = images.indexOf(link.querySelector("img"));
+      if (i < 0 || !items[i]) return;
+      e.preventDefault();
+      e.stopPropagation();
+      open(items, i, "Скриншоты", link);
+    };
+    if (images.length) source.addEventListener("click", handle, true);
     if (found.length) set(found);
-    return () =>
+
+    return () => {
+      source.removeEventListener("click", handle, true);
       found.forEach(({ mount, wrap }) => {
         mount.remove();
         wrap.removeAttribute("data-rm-hidden");
       });
-  }, [name]);
+    };
+  }, [name, open]);
   return (
     <>
       <slot ref={slot} name={name} />

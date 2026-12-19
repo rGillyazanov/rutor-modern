@@ -69,6 +69,7 @@ esbuild.buildSync({
 });
 const licenses = [
   "shadcn.txt",
+  "embla.txt",
   ...[
     "@fontsource-variable/inter",
     "react",

@@ -100,6 +100,15 @@ beforeAll(async () => {
   popupURL = "chrome-extension://" + id + "/popup.html";
   await ctx.route("https://rutor.info/**", async (r) => {
     const pathname = new URL(r.request().url()).pathname;
+    if (pathname.startsWith("/images/")) {
+      if (pathname.endsWith("missing.jpg")) return r.abort();
+      if (pathname.endsWith("poster.jpg"))
+        await new Promise((resolve) => setTimeout(resolve, 560));
+      return r.fulfill({
+        path: path.join(ext, "128.png"),
+        contentType: "image/png",
+      });
+    }
     if (pathname.endsWith(".files")) {
       files++;
       await new Promise((res) => setTimeout(res, 240));
@@ -127,7 +136,7 @@ afterAll(async () => ctx?.close());
 afterEach(() => expect(errors.splice(0)).toEqual([]));
 async function go(url = "/", width = 1366) {
   await pg.setViewportSize({ width, height: 820 });
-  await pg.goto("https://rutor.info" + url);
+  await pg.goto("https://rutor.info" + url, { waitUntil: "domcontentloaded" });
   await pg.locator("#rm-main").waitFor();
 }
 const btn = (name) => pg.getByRole("button", { name, exact: true });
@@ -403,3 +412,82 @@ it("keeps the release menu labels on a single line", async () => {
   await pg.getByRole("menuitem", { name: "Поиск из адресной строки" }).click();
   await pg.getByText("https://rutor.info/search/%s").waitFor();
 });
+const screens = Array.from(
+  { length: 5 },
+  (_, i) =>
+    '<a href="/images/' +
+    (i === 2 ? "missing" : i) +
+    '.jpg" target="_blank"><img src="/images/thumb-' +
+    i +
+    '.jpg"></a>',
+).join("");
+pages["/gallery"] = detail.replace(
+  "<b>Кинематограф</b>",
+  '<img src="/images/poster.jpg" style="float:right"><div class="hidewrap"><div class="hidehead">Скриншоты</div><div class="hidebody"></div><textarea class="hidearea">' +
+    screens +
+    "</textarea></div>",
+);
+it("aligns the header separator with search", async () => {
+  await go();
+  const center = async (sel) =>
+    pg.locator(sel).evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      return box.top + box.height / 2;
+    });
+  expect(
+    Math.abs(
+      (await center('.page-bar > [data-slot="separator"]')) -
+        (await center(".quick-search")),
+    ),
+  ).toBeLessThan(1);
+});
+it("reserves the poster size during loading and opens full screen", async () => {
+  await go("/gallery");
+  const placeholder = pg.locator(".poster-placeholder");
+  await placeholder.waitFor();
+  const start = await pg.locator(".poster").boundingBox();
+  await pg.locator(".poster-ready").waitFor();
+  expect(await pg.locator(".poster").boundingBox()).toEqual(start);
+  await click("Открыть постер");
+  const gallery = pg.locator(".gallery");
+  await gallery.waitFor();
+  expect(await gallery.boundingBox()).toEqual({
+    x: 0,
+    y: 0,
+    width: 1366,
+    height: 820,
+  });
+  expect(await pg.locator(".gallery a.original").getAttribute("href")).toBe(
+    "https://rutor.info/images/poster.jpg",
+  );
+  await click("Закрыть галерею");
+  await gallery.waitFor({ state: "detached" });
+});
+it.each([375, 1366])(
+  "starts on the selected screenshot, advances, shows a preview on error and closes at %i px",
+  async (width) => {
+    await go("/gallery", width);
+    await btn("Скриншоты").click();
+    await click("Открыть скриншот 2");
+    await pg.locator(".thumbs").waitFor();
+    expect(await pg.locator(".gallery").boundingBox()).toEqual({
+      x: 0,
+      y: 0,
+      width,
+      height: 820,
+    });
+    expect(await pg.locator(".thumbs button").count()).toBe(5);
+    await pg.locator(".gallery-bar").getByText("2 из 5").waitFor();
+    await pg.keyboard.press("ArrowRight");
+    await pg.locator(".gallery-bar").getByText("3 из 5").waitFor();
+    await pg.getByText("Доступно только превью").waitFor();
+    await click("Перейти к изображению 5");
+    await pg.locator(".gallery-bar").getByText("5 из 5").waitFor();
+    await click("Предыдущее изображение");
+    await pg.locator(".gallery-bar").getByText("4 из 5").waitFor();
+    await pg.keyboard.press("Escape");
+    await pg.locator(".gallery").waitFor({ state: "detached" });
+    expect(ctx.pages()).toHaveLength(1);
+    await fits();
+  },
+);

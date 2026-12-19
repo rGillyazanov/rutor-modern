@@ -1,3 +1,4 @@
+import { GalleryProvider } from "./components/gallery";
 import { Hint, Stamp } from "./components/hints";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 const queryClient = new QueryClient();
@@ -473,7 +474,13 @@ function render() {
       <LazyMotion features={domAnimation}>
         <MotionConfig reducedMotion="user">
           <TooltipProvider delay={350}>
-            {popup ? <Popup p={prefs} /> : <App p={prefs} />}
+            {popup ? (
+              <Popup p={prefs} />
+            ) : (
+              <GalleryProvider>
+                <App p={prefs} />
+              </GalleryProvider>
+            )}
           </TooltipProvider>
         </MotionConfig>
       </LazyMotion>
