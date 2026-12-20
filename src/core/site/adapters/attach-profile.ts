@@ -8,8 +8,9 @@ export function attachProfile(page: TrackerPage, bridge: DomBridge): void {
   const { path, content } = page;
   if (page.auth) return;
 
-  if (path === "/profile.php") {
-    page.profile = readProfile(content);
+  const publicPage = /^\/profile\/\d+$/.test(path);
+  if (path === "/profile.php" || publicPage) {
+    page.profile = readProfile(content, publicPage);
     if (page.profile) bridge.hide(content);
     return;
   }

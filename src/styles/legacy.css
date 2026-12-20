@@ -81,6 +81,16 @@ html[data-rm] #rm-root {
   isolation: isolate;
 }
 
+html[data-rm] #rm-root .rm-edit-info {
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+}
+html[data-rm] #rm-root .rm-edit-info legend,
+html[data-rm] #rm-root .rm-edit-info br + br {
+  display: none;
+}
+
 html[data-rm] div#ws,
 html[data-rm] div#ws div#content {
   position: static;

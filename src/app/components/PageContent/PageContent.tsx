@@ -16,6 +16,8 @@ import {
   BbGuide,
   CommentEditor,
   Comments,
+  ReleaseEditor,
+  WordFilter,
   ReleaseOverview,
 } from "@/features/release";
 import { EmptyState } from "@/shared/components/EmptyState";
@@ -32,6 +34,8 @@ export const PageContent = memo(function PageContent({
   compact,
 }: PageContentProps): JSX.Element {
   if (page.upload) return <UploadPage model={page.upload} />;
+  if (page.edit) return <ReleaseEditor model={page.edit} />;
+  if (page.words) return <WordFilter words={page.words} />;
   if (page.examples) return <BbGuide examples={page.examples} />;
   if (page.composer) return <CommentEditor model={page.composer} />;
   if (page.profile) return <ProfilePage profile={page.profile} />;

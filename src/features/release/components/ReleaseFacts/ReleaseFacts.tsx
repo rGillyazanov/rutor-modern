@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { JSX } from "react";
 
 import { LaterButton } from "@/core/later/components/LaterButton";
+import { EditAction } from "@/features/release/components/ReleaseEditor/EditAction";
 import { TrailerDialog } from "@/features/release/components/Trailer/TrailerDialog";
 import { SeriesButton } from "@/core/series/components/SeriesButton";
 import { BookmarkAction } from "@/features/release/components/BookmarkAction";
@@ -83,6 +84,7 @@ export function ReleaseFacts({ info, title }: ReleaseFactsProps): JSX.Element {
         )}
       </CardContent>
       <DownloadTools info={info}>
+        <EditAction />
         {files && (
           <Collapsible
             className="contents"

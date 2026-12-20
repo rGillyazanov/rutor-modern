@@ -15,7 +15,7 @@ function preview(text: string, smiles: BbExample[], depth = 0): ReactNode {
   const tokens: string[] = [];
   let offset = 0;
   for (const match of text.matchAll(
-    /\[(b|i|u|quote|url|img|ul|pre|hide|color)(?:=[^\]\n]{1,256})?\][\s\S]*?\[\/\1\]/gi
+    /\[(b|i|u|quote|url|img|ul|pre|hide|screens|color)(?:=[^\]\n]{1,256})?\][\s\S]*?\[\/\1\]/gi
   )) {
     tokens.push(text.slice(offset, match.index), match[0]);
     offset = match.index + match[0].length;
@@ -88,6 +88,7 @@ function preview(text: string, smiles: BbExample[], depth = 0): ReactNode {
             {children}
           </span>
         );
+      case "screens":
       case "hide":
         return (
           <Collapsible key={index}>
@@ -99,7 +100,8 @@ function preview(text: string, smiles: BbExample[], depth = 0): ReactNode {
                 />
               }
             >
-              {value || "Спойлер"}
+              {value ||
+                (tag.toLowerCase() === "screens" ? "Скриншоты" : "Спойлер")}
             </CollapsibleTrigger>
             <CollapsibleContent>{children}</CollapsibleContent>
           </Collapsible>
@@ -141,7 +143,13 @@ function preview(text: string, smiles: BbExample[], depth = 0): ReactNode {
   });
 }
 
-export function CommentPreview({ text }: { text: string }) {
+export function CommentPreview({
+  text,
+  label = "Предпросмотр комментария",
+}: {
+  text: string;
+  label?: string;
+}) {
   const { data = [] } = useQuery({
     queryKey: ["rutor-smiles"],
     queryFn: loadSmiles,
@@ -151,7 +159,7 @@ export function CommentPreview({ text }: { text: string }) {
   });
   return (
     <section
-      aria-label="Предпросмотр комментария"
+      aria-label={label}
       className="max-h-96 min-h-36 overflow-auto rounded-lg border p-3 text-sm leading-relaxed [overflow-wrap:anywhere] whitespace-pre-wrap"
     >
       {preview(text, data)}

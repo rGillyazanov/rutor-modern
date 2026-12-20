@@ -1,3 +1,4 @@
+import type { ReleaseEdit } from "@/core/models/types/release-edit.types";
 import type { BbExample } from "@/core/models/types/bb-example.types";
 import type { CategoryDefinition } from "@/core/models/types/category-definition.types";
 import type { CommentEntry } from "@/core/models/types/comment-entry.types";
@@ -37,6 +38,8 @@ export type TrackerPage = {
   catalog?: Catalog;
   profile?: UserProfile;
   upload?: UploadModel;
+  edit?: ReleaseEdit;
+  words?: string[];
   section?: ProfileSection;
   sectionPager?: { previous?: string; next?: string };
   auth?: {

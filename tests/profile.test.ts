@@ -26,6 +26,17 @@ it.each([
   page.detach();
 });
 
+it("preserves unexpected tables and release links in public profiles", () => {
+  const box = document.createElement("div");
+  const data = "Имя: User Ранг: Участник Дата регистрации: 01-01-2024";
+  const link = '<a href="/torrent/1">Раздача</a>';
+  box.innerHTML = data + link;
+  expect(readProfile(box, true)).toBeUndefined();
+  box.innerHTML =
+    data + "<h2>На модерации</h2><table><tr><td>" + link + "</td></tr></table>";
+  expect(readProfile(box, true)).toBeUndefined();
+});
+
 it("ignores external links, incomplete profiles and edit forms", () => {
   const box = document.createElement("div");
   expect(readProfile(box)).toBeUndefined();

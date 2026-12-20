@@ -16,7 +16,7 @@ export async function collectPage(): Promise<TrackerPage | undefined> {
     content.querySelector<HTMLInputElement>("#inputtext_id")?.value;
   const filter = content.querySelector("#category_id")?.closest("fieldset");
   const category = findCategory(path);
-  const home = path === "/" || path === "/index.php";
+  const home = path === "/" || path === "/index.php" || path === "/new";
   let title = home
     ? "Новые раздачи"
     : path === "/top"

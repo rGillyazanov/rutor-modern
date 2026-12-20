@@ -1,3 +1,5 @@
+export { ReleaseEditor } from "@/features/release/components/ReleaseEditor/ReleaseEditor";
+export { WordFilter } from "@/features/release/components/WordFilter/WordFilter";
 export { BbGuide } from "@/features/release/components/BbGuide/BbGuide";
 export { CommentEditor } from "@/features/release/components/CommentEditor/CommentEditor";
 export { Comments } from "@/features/release/components/Comments";

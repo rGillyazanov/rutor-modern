@@ -8,12 +8,32 @@ import { attachUpload } from "@/core/site/adapters/attach-upload";
 import { createDomBridge } from "@/core/site/adapters/create-dom-bridge";
 import { enableKeyboard } from "@/core/site/adapters/enable-keyboard";
 import { readBbExamples } from "@/core/site/services/read-bb-examples";
+import { readFilterWords } from "@/core/site/services/read-filter-words";
+import { readReleaseEdit } from "@/core/site/services/read-release-edit";
 
 // Keep site-owned rich text and event handlers in the light DOM. Each change has an inverse.
 export function attachContent(page: TrackerPage, host: HTMLElement): void {
   const { content, path } = page;
   const bridge = createDomBridge(page, host);
   const { move, hide } = bridge;
+
+  if (path === "/edit.php") {
+    page.edit = readReleaseEdit(content);
+    if (page.edit) {
+      if (page.edit.details)
+        move(page.edit.details, "torrent-info", true, "rm-edit-info");
+      hide(content);
+      return;
+    }
+  }
+  if (path === "/filter.php") {
+    const words = readFilterWords(content);
+    if (words.length) {
+      page.words = words;
+      hide(content);
+      return;
+    }
+  }
 
   if (path === "/bb.php") {
     const examples = readBbExamples(content, bridge);

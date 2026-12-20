@@ -204,6 +204,140 @@ const fits = async () =>
   expect(
     await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
   ).toBe(true);
+const editForm = `<form method="post" action="/edit.php" onsubmit="event.preventDefault();document.body.dataset.saved=new URLSearchParams(new FormData(this,event.submitter)).toString()">
+  <input type="hidden" name="token" value="keep">
+  <table>
+    <tr><td>Название</td><td><input name="name" value="Фильм"></td></tr>
+    <tr><td>Описание</td><td><textarea name="descr">Описание фильма</textarea>
+      <a href="#txt2format" onclick="this.closest('table').querySelector('textarea').value+='!';return false">Форматировать</a></td></tr>
+    <tr><td>Категория</td><td><select name="category" id="select_category"><option value="1">Фильмы</option><option value="2">Софт</option></select></td></tr>
+    <tr><td>Ник</td><td><input type="checkbox" name="owner"></td></tr>
+    <tr><td>Похожие раздачи</td><td><input name="similar"></td></tr>
+    <tr><td><input type="submit" name="send" value="Редактировать"></td></tr>
+  </table></form><fieldset><legend>Информация</legend>INFO-HASH: abcd</fieldset>`;
+
+it("edits a release only through its own Rutor action and preserves the original POST", async () => {
+  pages["/torrent/123456"] =
+    detail +
+    '<div id="cem"><a href="/edit.php?edit=42">Чужая</a><a href="https://example.org/edit.php?edit=123456">Внешняя</a></div>';
+  pages["/edit.php"] = editForm;
+  await go("/torrent/123456");
+  const edit = btn("Редактировать");
+  expect(await edit.count()).toBe(0);
+  await pg.locator("#cem").evaluate((actions) => {
+    const link = document.createElement("a");
+    link.href = "/edit.php?edit=123456";
+    actions.append(link);
+  });
+  await edit.click();
+  const title = pg.locator("#edit-title");
+  const body = pg.getByLabel("Описание раздачи", { exact: true });
+  const save = btn("Сохранить изменения");
+  expect(await title.inputValue()).toBe("Фильм");
+  expect(await btn("К раздаче").getAttribute("href")).toBe("/torrent/123456");
+  await title.fill(" ");
+  await save.click();
+  await pg.getByText("Укажите название раздачи.").waitFor();
+  await title.fill("Пример");
+  await body.fill("");
+  await save.click();
+  await pg.getByText("Добавьте описание раздачи.").waitFor();
+  await body.fill("Текст");
+  await body.selectText();
+  await btn("Жирный").click();
+  await btn("Форматировать").click();
+  await pg.getByRole("tab", { name: "Предпросмотр" }).click();
+  expect(
+    await pg.getByLabel("Предпросмотр раздачи").locator("strong").innerText()
+  ).toBe("Текст");
+  await pg.getByRole("tab", { name: "Описание" }).click();
+  expect(await body.inputValue()).toBe("[b]Текст[/b]!");
+  await pg.getByRole("combobox", { name: "Категория" }).click();
+  await pg.getByRole("option", { name: "Софт" }).click();
+  const owner = pg.getByRole("switch", { name: "Показывать ник" });
+  expect(await owner.getAttribute("aria-checked")).toBe("false");
+  await owner.click();
+  await pg.getByText("Ник виден в карточке раздачи.").waitFor();
+  await owner.click();
+  await pg.getByLabel("Похожие раздачи").fill("Программа");
+  await btn("Информация о торренте").click();
+  await pg.getByText("INFO-HASH: abcd").waitFor();
+  const original = pg.locator('input[name="name"]');
+  await original.evaluate((el: HTMLInputElement) =>
+    el.setCustomValidity("Ошибка")
+  );
+  await save.click();
+  await pg.getByText("Проверьте значения полей перед сохранением.").waitFor();
+  expect(await pg.locator("body").getAttribute("data-saved")).toBeNull();
+  await original.evaluate((el: HTMLInputElement) => el.setCustomValidity(""));
+  await save.click();
+  const data = new URLSearchParams(
+    await pg.locator("body").getAttribute("data-saved")
+  );
+  expect(Object.fromEntries(data)).toEqual({
+    token: "keep",
+    name: "Пример",
+    descr: "[b]Текст[/b]!",
+    category: "2",
+    similar: "Программа",
+    send: "Редактировать",
+  });
+  await pg.setViewportSize({ width: 320, height: 780 });
+  await fits();
+}, 20000);
+
+it("preserves unfamiliar release forms, server errors and verification fields", async () => {
+  for (const extra of [
+    '<textarea name="new"></textarea>',
+    '<input name="captcha">',
+    '<div class="error">Ошибка</div>',
+  ]) {
+    pages["/edit.php"] = editForm.replace("</form>", extra + "</form>");
+    await go("/edit.php?edit=123456");
+    expect(await pg.locator("#edit-title").count()).toBe(0);
+    expect(await pg.locator("#select_category").isVisible()).toBe(true);
+  }
+  pages["/edit.php"] = editForm.replace(
+    'name="send"',
+    'name="send" formaction="https://example.org/save"'
+  );
+  await go("/edit.php?edit=123456");
+  expect(await pg.locator("#select_category").isVisible()).toBe(true);
+  pages["/edit.php"] = editForm;
+});
+
+it("searches the word filter without duplicates or unrelated content", async () => {
+  pages["/filter.php"] =
+    "<h2>В описании запрещено использовать</h2>one<br>two<br>one<br><center>other</center>";
+  await go("/filter.php", 320);
+  const search = pg.getByLabel("Поиск по списку");
+  await search.fill("ONE");
+  await pg.getByText("1 из 2").waitFor();
+  await search.fill("other");
+  await btn("Сбросить фильтры").click();
+  await pg.getByText("2 из 2").waitFor();
+  await fits();
+});
+
+it("keeps local lists private and shows the release moderation queue", async () => {
+  pages["/profile/42"] = profile.split("</fieldset>")[0] + "</fieldset>";
+  await go("/profile/42");
+  await pg.getByText("Профиль пользователя").waitFor();
+  expect(await btn("Выйти").count()).toBe(0);
+  expect(await pg.locator("#rm-main").innerText()).not.toContain(
+    "Скачать позже"
+  );
+  const software = row(88).replace("MP3", "PC | Расширение для Google Chrome");
+  pages["/profile/42"] =
+    profile + "<h2>Торренты на модерации:</h2><table>" + software + "</table>";
+  await go("/profile/42");
+  expect(await pg.locator("#rm-main").innerText()).toContain("Софт");
+  await go("/profile/42", 375);
+  await pg.getByRole("heading", { name: /На модерации/ }).waitFor();
+  await pg.locator('#rm-main a[href*="/torrent/88"]').first().waitFor();
+  await fits();
+});
+
 it("shows the profile name without an avatar and links to six empty sections", async () => {
   await go("/profile.php");
   await pg.getByRole("heading", { name: "ТестовыйНик" }).waitFor();

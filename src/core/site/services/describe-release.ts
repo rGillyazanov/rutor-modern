@@ -27,6 +27,12 @@ export function describeRelease(
       type = "sport";
     } else if (/\b(?:MP3|FLAC|AAC|WAV|APE|OGG|M4A)\b/i.test(name) && !quality) {
       type = "audio";
+    } else if (
+      /расширение для (?:браузера|(?:google )?chrome|firefox|edge|opera)/i.test(
+        name
+      )
+    ) {
+      type = "soft";
     } else if (/\b(?:PC|DLCs?|GOG|PS[345]|XBOX|Nintendo)\b/i.test(name)) {
       type = "game";
     } else if (
