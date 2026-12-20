@@ -338,6 +338,23 @@ it("keeps local lists private and shows the release moderation queue", async () 
   await fits();
 });
 
+it.each(["/profile", "/profile/"])(
+  "shows personal lists and moderation on %s",
+  async (path) => {
+    pages[path] =
+      profile + "<h2>Торренты на модерации:</h2><table>" + row(88) + "</table>";
+    await go(path, 375);
+    const main = pg.locator("#rm-main");
+    await main.getByText("Мой профиль", { exact: true }).waitFor();
+    await main.getByRole("heading", { name: /На модерации/ }).waitFor();
+    await main.getByRole("heading", { name: "Отслеживание серий" }).waitFor();
+    await main.getByRole("heading", { name: "Скачать позже" }).waitFor();
+    expect(await main.locator("nav a").count()).toBe(6);
+    expect(await pg.locator("#content").isVisible()).toBe(false);
+    await fits();
+  }
+);
+
 it("shows the profile name without an avatar and links to six empty sections", async () => {
   await go("/profile.php");
   await pg.getByRole("heading", { name: "ТестовыйНик" }).waitFor();
