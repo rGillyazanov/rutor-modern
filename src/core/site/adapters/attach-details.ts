@@ -1,3 +1,4 @@
+import { alignDescription } from "@/core/site/adapters/align-description";
 import type { ReleaseDetails } from "@/core/models/types/release-details.types";
 import type { TrackerPage } from "@/core/models/types/tracker-page.types";
 import { attachDetailRows } from "@/core/site/adapters/attach-detail-rows";
@@ -59,6 +60,7 @@ export function attachDetails(page: TrackerPage, bridge: DomBridge): void {
 
       const description = descriptionRow.cells[1];
 
+      alignDescription(description, bridge);
       info.trailer = readTrailer(page.title, description);
       readGuide(info, description, path);
       attachPoster(info, description, bridge);

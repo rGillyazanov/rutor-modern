@@ -1,4 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
+import type { MovieMeta } from "@/core/movies/types/movie-meta.types";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Clapperboard, ExternalLink } from "lucide-react";
 import { useState, useCallback } from "react";
 import { Badge } from "@/shared/ui/badge";
@@ -16,12 +17,19 @@ import { Button } from "@/shared/ui/button";
 import { Skeleton } from "@/shared/ui/skeleton";
 
 export function TrailerDialog({ movie }: { movie: Trailer }) {
+  const client = useQueryClient();
   const [open, setOpen] = useState(false);
   const [start, setStart] = useState(0);
   const skipKinopoisk = useCallback(() => setStart(1), []);
   const { data, isPending, isError, refetch } = useQuery({
     queryKey: ["trailer", movie, start],
-    queryFn: ({ signal }) => resolveTrailer(movie, signal, start),
+    queryFn: ({ signal }) =>
+      resolveTrailer(
+        movie,
+        signal,
+        start,
+        client.getQueryData<MovieMeta>(["cinemeta", movie])
+      ),
     enabled: open,
     staleTime: 3600000,
     retry: false,

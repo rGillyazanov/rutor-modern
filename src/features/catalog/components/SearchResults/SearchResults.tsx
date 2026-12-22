@@ -16,7 +16,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 
 export const SearchResults = memo(function SearchResults({
   page,
-  view,
   compact,
   save,
 }: SearchResultsProps): JSX.Element {
@@ -62,7 +61,7 @@ export const SearchResults = memo(function SearchResults({
         filtersOpen={filtersOpen}
         setFiltersOpen={setFiltersOpen}
         hasFilters={hasFilters}
-        view={view}
+        compact={compact}
         save={save}
       />
       <Fade>
@@ -90,36 +89,34 @@ export const SearchResults = memo(function SearchResults({
           reset={reset}
         />
       ) : null}
-      <Fade change={view}>
-        <div className="result-stack">
-          {visibleGroups.map((group, index) => (
-            <section
-              key={group.href || group.label || index}
-              className={page.groups.length > 1 ? "grouped" : undefined}
-            >
-              {page.groups.length > 1 &&
-                group.label &&
-                (index !== 0 || group.href) && (
-                  <h2>
-                    {group.href ? (
-                      <a href={group.href}>{group.label} ›</a>
-                    ) : (
-                      group.label
-                    )}
-                  </h2>
-                )}
-              <ReleaseGroup
-                rows={group.rows}
-                label={group.label || page.title}
-                sort={sort}
-                setSort={setSort}
-                card={view === "cards"}
-                compact={compact}
-              />
-            </section>
-          ))}
-        </div>
-      </Fade>
+      <div className="result-stack">
+        {visibleGroups.map((group, index) => (
+          <section
+            key={group.href || group.label || index}
+            className={page.groups.length > 1 ? "grouped" : undefined}
+          >
+            {page.groups.length > 1 &&
+              group.label &&
+              (index !== 0 || group.href) && (
+                <h2>
+                  {group.href ? (
+                    <a href={group.href}>{group.label} ›</a>
+                  ) : (
+                    group.label
+                  )}
+                </h2>
+              )}
+            <ReleaseGroup
+              rows={group.rows}
+              label={group.label || page.title}
+              sort={sort}
+              setSort={setSort}
+
+              compact={compact}
+            />
+          </section>
+        ))}
+      </div>
       {pages?.length > 1 && <ResultPagination pages={pages} />}
     </>
   );

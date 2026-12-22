@@ -151,7 +151,10 @@ beforeAll(async () => {
       if (pathname.endsWith("poster.jpg"))
         await new Promise((resolve) => setTimeout(resolve, 560));
       return r.fulfill({
-        path: path.join(ext, "128.png"),
+        path: path.join(
+          ext,
+          pathname.endsWith("flag.png") ? "16.png" : "128.png"
+        ),
         contentType: "image/png",
       });
     }
@@ -170,6 +173,7 @@ beforeAll(async () => {
       });
     if (
       !r.request().isNavigationRequest() &&
+      pathname !== "/edit.php" &&
       pathname !== "/bb.php" &&
       !pathname.startsWith("/comment/")
     )
@@ -189,6 +193,13 @@ afterEach(async () => {
     await pg.evaluate(() => window.dispatchEvent(new Event("rm:collect")));
   expect(errors.splice(0)).toEqual([]);
 });
+async function expectBackdrop() {
+  expect(
+    await pg
+      .locator('[data-slot="dialog-overlay"],[data-slot="sheet-overlay"]')
+      .evaluate((el) => getComputedStyle(el).backgroundColor)
+  ).toBe("rgba(0, 0, 0, 0.85)");
+}
 async function go(url = "/", width = 1366) {
   await pg.setViewportSize({ width, height: 820 });
   await pg.goto("https://rutor.info" + url, { waitUntil: "domcontentloaded" });
@@ -548,7 +559,7 @@ it("virtualizes the full list and scrolls back up", async () => {
   await pg.locator(".site-end").getByRole("button", { name: "Наверх" }).click();
   await pg.locator('.entrytitle[href$="/0"]').waitFor();
 });
-it("sorts, filters, resets, switches to cards and back", async () => {
+it("sorts, filters, resets, switches table density and back", async () => {
   await go();
   await btn("Сиды").click();
   await pg.locator('.entrytitle[href$="/124"]').waitFor();
@@ -556,9 +567,9 @@ it("sorts, filters, resets, switches to cards and back", async () => {
   await pg.getByRole("switch").first().click();
   await pg.locator('input[aria-label="Название на странице"]').fill("xyz");
   await btn("Сбросить фильтры").click();
-  await click("Карточки");
-  await pg.locator(".entry-card").first().waitFor();
-  await click("Список");
+  await click("Обычный вид");
+  await pg.locator(".listing:not(.compact)").first().waitFor();
+  await click("Компактный вид");
   await pg.locator(".listing").first().waitFor();
 });
 it("restores table filters after reload and back from a release", async () => {
@@ -820,9 +831,9 @@ it("persists later marks across pages, updates open tabs and merges a profile ba
   await row.locator("[data-later=true]").waitFor();
   await pg.mouse.move(0, 0);
   await expect.poll(background).not.toBe(initial);
-  await click("Карточки");
-  await pg.locator(".entry-card [data-later=true]").waitFor();
-  await click("Список");
+  await click("Обычный вид");
+  await pg.locator(".listing:not(.compact) [data-later=true]").waitFor();
+  await click("Компактный вид");
   await go("/torrent/1");
   await btn("Убрать из отложенных").click();
   await btn("Скачать позже").click();
@@ -1003,12 +1014,22 @@ it("edits BBCode with Lexical and sends only the validated text and chosen vote 
   await pg.keyboard.insertText("Текст");
   await pg.keyboard.press("Control+a");
   await btn("Жирный").click();
-  await expect.poll(() => input.innerText()).toBe("[b]Текст[/b]");
+  await input.locator("[data-bb=b]").waitFor();
+  expect(await input.innerText()).toBe("Текст");
+  await btn("Жирный").click();
+  await input.locator("[data-bb=b]").waitFor({ state: "detached" });
+  await btn("Жирный").click();
+  await input.locator("[data-bb=b]").waitFor();
   await btn("Цвет текста").click();
   await pg.getByText("Синий", { exact: true }).click();
+  await btn("BB-код").click();
+  const code = pg.getByLabel("BB-код комментария");
   await expect
-    .poll(() => input.innerText())
+    .poll(() => code.inputValue())
     .toBe("[b][color=blue]Текст[/color][/b]");
+  await code.fill("[i]Проверка[/i]");
+  await btn("BB-код").click();
+  await input.locator("[data-bb=i]").waitFor();
   await input.focus();
   await pg.keyboard.press("Control+a");
   await pg.keyboard.insertText("аб");
@@ -1052,9 +1073,9 @@ it("edits BBCode with Lexical and sends only the validated text and chosen vote 
     );
     await btn("Отправить").click();
     const request = await submitted;
-    expect(checked).toEqual(["Спасибо!", "Спасибо!"]);
+    expect(checked).toEqual(["[i]Спасибо![/i]", "[i]Спасибо![/i]"]);
     expect(Object.fromEntries(new URLSearchParams(request.postData()))).toEqual(
-      { text: "Спасибо!", vote: "10", token: "keep" }
+      { text: "[i]Спасибо![/i]", vote: "10", token: "keep" }
     );
     await pg.waitForURL("https://rutor.info/comment/78/");
   } finally {
@@ -1070,7 +1091,7 @@ it("preserves the direct editor on a narrow phone and recovers from filter failu
   await go("/comment/79", 320);
   await btn("Список").click();
   const input = pg.locator("#comment-text");
-  await expect.poll(() => input.innerText()).toContain("[ul][*]");
+  await input.locator("[data-bb=ul]").waitFor({ state: "attached" });
   await input.click();
   await pg.keyboard.press("Control+a");
   await pg.keyboard.insertText("я".repeat(101));
@@ -1332,11 +1353,7 @@ it("supports theme, popup settings and popup disable/restore", async () => {
 it("opens mobile sidebar and navigates to films", async () => {
   await go("/", 375);
   await click("Переключить меню");
-  expect(
-    await pg
-      .locator('[data-slot="sheet-overlay"]')
-      .evaluate((el) => getComputedStyle(el).backgroundColor)
-  ).toBe("rgba(0, 0, 0, 0.95)");
+  await expectBackdrop();
   await pg.getByRole("link", { name: "Фильмы", exact: true }).click();
   await pg.waitForURL("**/kino");
 });
@@ -1605,36 +1622,26 @@ it("shows all 17 category links and vertically centers the sidebar logo", async 
     );
   expect(Math.max(...centers) - Math.min(...centers)).toBeLessThan(1);
 });
-it("keeps the edges of cards inside their bounds when the virtual grid scrolls", async () => {
+it("keeps plain category names and preview buttons when the virtual table scrolls", async () => {
   await go();
-  await click("Карточки");
+  await click("Обычный вид");
   try {
     for (const width of [1366, 920, 375]) {
       await pg.setViewportSize({ width, height: 820 });
       await pg.evaluate(() => window.scrollTo(0, innerHeight * 2));
-      await pg.locator(".entry-card").first().waitFor();
-      const borders = await pg.locator(".entry-card").evaluateAll((nodes) =>
-        nodes.every((el) => {
-          const css = getComputedStyle(el),
-            b = el.getBoundingClientRect(),
-            p = el.parentElement.getBoundingClientRect();
-          return (
-            css.borderWidth === "1px" &&
-            css.boxSizing === "border-box" &&
-            b.x >= p.x - 0.1 &&
-            b.right <= p.right + 0.1
-          );
-        })
-      );
-      expect(borders).toBe(true);
+      await pg.locator(".listing:not(.compact)").first().waitFor();
+      await pg.locator(".preview-trigger").first().waitFor();
+      expect(
+        await pg.locator(".identity .meta > span:first-child svg").count()
+      ).toBe(0);
       await fits();
     }
   } finally {
     await pg.evaluate(() => window.scrollTo(0, 0));
-    await click("Список");
+    await click("Компактный вид");
   }
 });
-it("dims 95%, removes the gutter, animates in and down, and limits poster height", async () => {
+it("dims 85%, removes the gutter, animates in and down, and limits poster height", async () => {
   await pg.emulateMedia({ reducedMotion: "no-preference" });
   await go("/gallery");
   const header = pg.locator(".page-bar");
@@ -1643,9 +1650,7 @@ it("dims 95%, removes the gutter, animates in and down, and limits poster height
   const gallery = pg.locator(".gallery");
   await gallery.waitFor();
   const backdrop = pg.locator(".gallery-backdrop");
-  expect(
-    await backdrop.evaluate((el) => getComputedStyle(el).backgroundColor)
-  ).toBe("rgba(0, 0, 0, 0.95)");
+  await expectBackdrop();
   expect(
     await backdrop.evaluate(
       (el) => el.getBoundingClientRect().right === innerWidth
@@ -2063,7 +2068,7 @@ it("shows one search pager and preserves category and sort in page links", async
     await pg.locator('input[aria-label="Название на странице"]').inputValue()
   ).toBe("MP3");
 });
-it("smart facets survive reload and only hover requests a poster", async () => {
+it("smart facets survive reload and only the preview button opens the sheet", async () => {
   const movie = "Пример (2025) WEB-DL 2160p HEVC | HDR10+ | D, HDrezka Studio";
   pages["/media-list"] =
     '<div id="index"><table>' +
@@ -2074,11 +2079,12 @@ it("smart facets survive reload and only hover requests a poster", async () => {
   const url = "https://rutor.info/torrent/818";
   await pg.route(url, (r) => {
     hits++;
+    if (hits === 1) return r.fulfill({ status: 503 });
     return r.fulfill({
       contentType: "text/html",
       body: detail.replace(
         "Кинематограф",
-        '<img style="float:left" src="/images/cover.jpg">'
+        '<img style="float:left" src="/images/cover.jpg"><script>neverRun()</script><br>Год: 2026<br>О фильме: Описание<br>Видео: 1080p'
       ),
     });
   });
@@ -2086,13 +2092,31 @@ it("smart facets survive reload and only hover requests a poster", async () => {
     await go("/media-list");
     expect(hits).toBe(0);
     await pg.locator(".entrytitle").first().hover();
-    const image = pg.locator('[data-slot="tooltip-content"] img');
+    expect(hits).toBe(0);
+    await pg.locator(".preview-trigger").first().click();
+    const panel = pg.locator(".release-preview");
+    await panel.waitFor();
+    expect((await panel.boundingBox()).width).toBeCloseTo(1366 * 0.5, 1);
+    await expectBackdrop();
+    await btn("Повторить").click();
+    const image = pg.locator('[data-slot="sheet-content"] img');
     await image.waitFor();
     await expect
       .poll(() => image.evaluate((node: HTMLImageElement) => node.naturalWidth))
       .toBeGreaterThan(0);
     await image.dispatchEvent("error");
     await image.waitFor({ state: "detached" });
+    await panel.getByText("Год", { exact: true }).waitFor();
+    await panel.getByText("О раздаче", { exact: true }).waitFor();
+    await panel
+      .getByRole("table", { name: "Сведения" })
+      .getByRole("rowheader", { name: "Год" })
+      .waitFor();
+    await panel
+      .getByRole("table", { name: "Технические данные" })
+      .getByRole("cell", { name: /1080p/ })
+      .waitFor();
+    await pg.keyboard.press("Escape");
     await btn("Фильтры").click();
     for (const [label, value] of [
       ["Качество", "2160p"],
@@ -2159,7 +2183,7 @@ it("quotes without losing drafts, previews markup and restyles moderation action
     "[b]Черновик[/b] [i]да[/i] [u]нет[/u] [pre]html[/pre] [color=blue]море[/color] [ul][*]один[/ul] [hide]секрет[/hide] [url]сайт[/url] [img]test[/img] :yes:"
   );
   await btn("Цитировать Автор").click();
-  await expect.poll(() => input.innerText()).toContain("[quote=Автор]");
+  await input.locator("[data-bb=quote]").waitFor();
   await btn("Предпросмотр").click();
   const preview = pg.getByRole("region", { name: "Предпросмотр комментария" });
   await preview.locator("blockquote").waitFor();
@@ -2168,7 +2192,8 @@ it("quotes without losing drafts, previews markup and restyles moderation action
   await btn("Спойлер").click();
   await preview.getByText("секрет").waitFor();
   await btn("Изменить").click();
-  expect(await input.innerText()).toContain("[b]Черновик[/b]");
+  expect(await input.innerText()).toContain("Черновик");
+  expect(await input.innerText()).not.toContain("[b]");
   await fits();
 });
 
@@ -2218,7 +2243,7 @@ it("series subscriptions and accent sync across popup and page, trailer loads on
         '</title><body><div id="menu"><a href="/top">Топ</a></div><div id="ws"><div id="content">' +
         detail.replace(
           "Кинематограф",
-          '<img style="float:left" src="/images/cover.jpg"><a href="https://www.imdb.com/title/tt0903747/">IMDb</a>'
+          '<img style="float:left" src="/images/cover.jpg"><a href="https://www.imdb.com/title/tt0903747/"><img src="/images/imdb/pic/x.gif" alt="IMDb"></a>'
         ) +
         "</div></div></body>",
     });
@@ -2232,6 +2257,20 @@ it("series subscriptions and accent sync across popup and page, trailer loads on
   await pg.route(cinema, (r) => {
     requests++;
     if (requests === 1)
+      return r.fulfill({
+        headers: { "access-control-allow-origin": "*" },
+        json: {
+          meta: {
+            imdbRating: "8.5",
+            cast: ["Тест"],
+            videos: [
+              { season: 1, number: 2, firstAired: "2026-02-08" },
+              { season: 1, number: 1, firstAired: "2026-02-01" },
+            ],
+          },
+        },
+      });
+    if (requests === 2)
       return r.fulfill({
         status: 503,
         headers: { "access-control-allow-origin": "*" },
@@ -2248,7 +2287,13 @@ it("series subscriptions and accent sync across popup and page, trailer loads on
   popup.setDefaultTimeout(4000);
   try {
     await go("/torrent/817");
-    expect(requests).toBe(0);
+    await pg.locator(".movie-aside").waitFor();
+    const photo = pg.locator('.movie-cast [data-slot="avatar"]').first();
+    expect(await photo.boundingBox()).toMatchObject({ width: 56, height: 72 });
+    await pg
+      .locator(".rm-description img[alt=IMDb]")
+      .waitFor({ state: "hidden" });
+    expect(requests).toBe(1);
     await btn("Следить за сериалом").click();
     await btn("Перестать следить").waitFor();
     await popup.goto(popupURL);
@@ -2266,13 +2311,14 @@ it("series subscriptions and accent sync across popup and page, trailer loads on
     expect(trailer.y - poster.y - poster.height).toBeCloseTo(8, 0);
     expect(trailer.width).toBeCloseTo(poster.width, 0);
     await btn("Трейлер").click();
+    await expectBackdrop();
     await btn("Повторить").click({ timeout: 5000 });
     await pg
       .locator(
         'iframe[src="https://www.youtube-nocookie.com/embed/VFkjBy2b50Q"]'
       )
       .waitFor();
-    expect(requests).toBe(2);
+    expect(requests).toBe(3);
     await btn("Искать на YouTube").click();
     await pg.getByText("Трейлер не найден.").waitFor();
     await pg.keyboard.press("Escape");
@@ -2317,7 +2363,7 @@ it("loads the dubbed Kinopoisk player first and switches to Cinemeta if playback
   await pg.route(youtube, (r) => r.fulfill({ body: "Video" }));
   try {
     await go("/torrent/894");
-    expect(calls).toEqual([]);
+    await expect.poll(() => calls).toEqual(["cinemeta"]);
     await btn("Трейлер").click();
     const player = pg.locator('iframe[title="Трейлер с Кинопоиска"]');
     await player.waitFor();
@@ -2327,7 +2373,7 @@ it("loads the dubbed Kinopoisk player first and switches to Cinemeta if playback
     await pg
       .locator('iframe[src*="youtube-nocookie"]')
       .waitFor({ timeout: 6000 });
-    expect(calls).toEqual(["kp", "player", "cinemeta"]);
+    expect(calls).toEqual(["cinemeta", "kp", "player"]);
     await pg.keyboard.press("Escape");
   } finally {
     await ctx.unroute(catalog);
@@ -2335,4 +2381,180 @@ it("loads the dubbed Kinopoisk player first and switches to Cinemeta if playback
     await pg.unroute(cinema);
     await pg.unroute(youtube);
   }
+});
+
+it("opens Ctrl Space search from the collapsed icon sidebar", async () => {
+  await go();
+  const sidebar = pg.locator('[data-slot="sidebar-content"]');
+  expect(await sidebar.locator('a[href="/search/"]').count()).toBe(0);
+  await click("Переключить меню");
+  try {
+    const rail = pg.locator("[data-collapsible=icon]");
+    const home = rail.locator('a[href="/"]').last();
+    await home.hover();
+    await pg
+      .locator("[data-slot=tooltip-content]")
+      .getByText("Главная", { exact: true })
+      .or(
+        pg.locator("[data-slot=tooltip-content]").filter({ hasText: "Главная" })
+      )
+      .first()
+      .waitFor();
+    await pg.keyboard.press("Control+Space");
+    const modal = pg.getByRole("dialog");
+    const query = modal.getByLabel("Название раздачи");
+    await query.waitFor();
+    await expectBackdrop();
+    expect(await query.evaluate((el) => el.matches(":focus"))).toBe(true);
+    await query.fill("Тест");
+    await pg.keyboard.press("Escape");
+    await modal.waitFor({ state: "detached" });
+  } finally {
+    await click("Переключить меню");
+  }
+});
+it("withholds Edit on Rutor denial and removes a redundant heading", async () => {
+  pages["/torrent/179"] =
+    detail.replace(
+      "Кинематограф",
+      '<b>Информация о фильме:</b><br>Тест<img src="/images/flag.png">'
+    ) + '<div id="cem"><a href="/edit.php?edit=179">Редактировать</a></div>';
+  pages["/edit.php"] = "<div class='error'>Нет доступа</div>";
+  const denied = pg.waitForResponse((r) =>
+    r.url().endsWith("/edit.php?edit=179")
+  );
+  await go("/torrent/179");
+  await denied;
+  await pg
+    .locator(".rm-description img[data-rm-inline]")
+    .waitFor({ state: "attached" });
+  expect(await pg.locator(".facts").getByText("Редактировать").count()).toBe(0);
+  expect(
+    await pg
+      .locator(".rm-description")
+      .getByText("Информация о фильме:")
+      .isVisible()
+  ).toBe(false);
+  pages["/edit.php"] = editForm;
+});
+
+it("loads movie scores inside the sheet and opens actor portraits in a separate tab", async () => {
+  const page = "/torrent/492351";
+  const item = detail.replace(
+    "Кинематограф",
+    '<a href="https://www.kinopoisk.ru/film/435/"></a><a href="https://www.imdb.com/title/tt0111161/"></a><a href="https://www.themoviedb.org/movie/278"></a>Жанр: Драма<br>Аудио#1: Русский<br>Стерео'
+  );
+  pages["/film-list"] =
+    '<div id="index"><table>' +
+    row(492351).replace("MP3", "WEB-DL 1080p") +
+    "</table></div>";
+  const actor = "https://www.kinopoisk.ru/name/102/";
+  const routes: Record<string, string> = {
+    ["https://rutor.info" + page]: item,
+    "https://rating.kinopoisk.ru/435.xml":
+      "<kp_rating>9.1</kp_rating><imdb_rating>9.3</imdb_rating>",
+    "https://www.kinopoisk.ru/film/435/":
+      '<h3>В ролях</h3><a href="/name/102/">Тим Роббинс</a>',
+    "https://www.themoviedb.org/movie/278**":
+      '<script type="application/ld+json">{"@type":"Movie","aggregateRating":{"ratingValue":8.7}}</script>',
+    "https://v3-cinemeta.strem.io/**": '{"meta":{"id":"tt0111161"}}',
+    [actor]: "Actor",
+  };
+  for (const [url, body] of Object.entries(routes))
+    await ctx.route(url, (r) =>
+      r.fulfill({
+        body,
+        contentType: "text/html; charset=utf-8",
+        headers: { "access-control-allow-origin": "*" },
+      })
+    );
+  const portrait =
+    "https://st.kp.yandex.net/images/actor_iphone/iphone360_102.jpg";
+  await ctx.route(portrait, (r) =>
+    r.fulfill({ path: path.join(ext, "128.png"), contentType: "image/png" })
+  );
+  try {
+    await go("/film-list");
+    await pg.locator(".preview-trigger").first().click();
+    const sheet = pg.locator(".release-preview");
+    await expect
+      .poll(() => sheet.locator(".movie-ratings strong").allTextContents())
+      .toEqual(["9.1", "9.3", "8.7"]);
+    await sheet.getByRole("rowheader", { name: "Аудио#1" }).waitFor();
+    await sheet.getByText("Стерео", { exact: false }).waitFor();
+    await pg.keyboard.press("Escape");
+    await ctx.unroute("https://rutor.info" + page);
+    pages[page] = item;
+    await go(page);
+    const photo = pg.locator(".movie-cast img").first();
+    await photo.waitFor();
+    expect(await photo.evaluate((el) => getComputedStyle(el).objectFit)).toBe(
+      "cover"
+    );
+    const [tab] = await Promise.all([
+      ctx.waitForEvent("page", { timeout: 3500 }),
+      photo.click(),
+    ]);
+    try {
+      await tab.waitForURL(actor, { timeout: 3000 });
+      expect(pg.url()).toContain(page);
+    } finally {
+      await tab.close();
+    }
+  } finally {
+    for (const url of [...Object.keys(routes), portrait])
+      await ctx.unroute(url);
+  }
+}, 16000);
+
+it("slides the release sheet and fades its backdrop in sync, respecting reduced motion", async () => {
+  await pg.emulateMedia({ reducedMotion: "no-preference" });
+  await go();
+  const panel = pg.locator(".release-preview");
+  const trigger = pg.locator(".preview-trigger").first();
+  await pg.evaluate(() => {
+    const host = document.getElementById("rm-root");
+    host.shadowRoot.addEventListener("transitionrun", (event) => {
+      const el = event.target as HTMLElement;
+      if (!el.matches('.release-preview,[data-slot="sheet-overlay"]')) return;
+      const phase = el.hasAttribute("data-ending-style") ? "out" : "in";
+      const css = getComputedStyle(el);
+      host.setAttribute(
+        "data-" + phase + "-" + css.transitionProperty,
+        css.transitionDuration + " " + css.transitionTimingFunction
+      );
+    });
+  });
+  await trigger.click();
+  const host = pg.locator("#rm-root");
+  await expect
+    .poll(() => host.getAttribute("data-in-translate"))
+    .toBe("0.44s cubic-bezier(0.32, 0, 0.24, 1)");
+  expect(await host.getAttribute("data-in-opacity")).toBe(
+    await host.getAttribute("data-in-translate")
+  );
+  await panel.evaluate(async (el) => {
+    await Promise.all(el.getAnimations().map((a) => a.finished));
+  });
+  await pg.keyboard.press("Escape");
+  await panel.waitFor({ state: "detached" });
+  expect(await host.getAttribute("data-out-translate")).toBe(
+    "0.36s cubic-bezier(0.4, 0, 0.5, 1)"
+  );
+  expect(await host.getAttribute("data-out-opacity")).toBe(
+    await host.getAttribute("data-out-translate")
+  );
+  await pg.emulateMedia({ reducedMotion: "reduce" });
+  await trigger.click();
+  await panel.waitFor();
+  expect(
+    await pg
+      .locator('.release-preview,[data-slot="sheet-overlay"]')
+      .evaluateAll((els) =>
+        els.map((el) => getComputedStyle(el).transitionDuration)
+      )
+  ).toEqual(["0s", "0s"]);
+  await panel.getByRole("button", { name: "Закрыть" }).click();
+  await panel.waitFor({ state: "detached" });
+  await pg.emulateMedia({ reducedMotion: "no-preference" });
 });

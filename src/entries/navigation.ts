@@ -30,7 +30,8 @@
       if (
         event.isTrusted &&
         (link.hasAttribute("data-rm-original") ||
-          link.hasAttribute("data-rm-trailer")) &&
+          link.hasAttribute("data-rm-trailer") ||
+          link.hasAttribute("data-rm-movie")) &&
         link.getRootNode() === document.getElementById("rm-root")?.shadowRoot &&
         /^https?:$/.test(link.protocol)
       ) {

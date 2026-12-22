@@ -51,9 +51,9 @@ export function AppSidebar({ page }: AppSidebarProps): JSX.Element {
   const renderNavLink = ([href, label, Icon]: NavLink) => (
     <SidebarMenuItem key={href}>
       <SidebarMenuButton
-        isActive={
-          isActive(href) || (href === "/search/" && page.search != null)
-        }
+        isActive={isActive(href)}
+        tooltip={label}
+        aria-label={label}
         render={
           <a
             href={href}
@@ -71,12 +71,17 @@ export function AppSidebar({ page }: AppSidebarProps): JSX.Element {
     renderNavLink(["/" + slug, label, categoryPresentation[kind][0]]);
 
   return (
-    <Sidebar variant="inset">
+    <Sidebar
+      variant="inset"
+      collapsible="icon"
+    >
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
               size="lg"
+              aria-label="Rutor"
+              tooltip="Rutor"
               render={<a href="/" />}
             >
               <img

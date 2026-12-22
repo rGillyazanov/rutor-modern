@@ -652,3 +652,50 @@ html[data-rm][data-rm-overlay] {
 html[data-rm][data-rm-overlay] #rm-root {
   padding-inline-end: var(--rm-gutter, 0px);
 }
+
+html[data-rm] #rm-root .rm-description img[data-rm-inline]:not([data-broken]) {
+  display: inline-block !important;
+  vertical-align: -0.08em !important;
+  width: auto !important;
+  height: auto !important;
+  max-height: 1em !important;
+  margin: 0 0.14em !important;
+  padding: 0 !important;
+  border-radius: 1px !important;
+  float: none !important;
+  position: static !important;
+}
+
+/* Keep the original badges until their replacements have loaded. */
+html[data-rm]
+  #rm-root
+  .rm-description[data-rm-ratings~="IMDb"]
+  img[src*="/imdb/pic/"],
+html[data-rm]
+  #rm-root
+  .rm-description[data-rm-ratings~="Кинопоиск"]
+  img:is(
+    [src*="kinopoisk.ru/rating/"],
+    [src*="rating.kinopoisk.ru/"][src$=".gif"]
+  ) {
+  display: none !important;
+}
+html[data-rm]
+  #rm-root
+  .rm-description[data-rm-ratings~="IMDb"][data-rm-ratings~="Кинопоиск"]
+  br
+  + br
+  + a:has(> img[src*="/imdb/pic/"])
+  + a:has(> img[src*="kinopoisk.ru/"])
+  + br,
+html[data-rm]
+  #rm-root
+  .rm-description[data-rm-ratings~="IMDb"][data-rm-ratings~="Кинопоиск"]
+  br
+  + br
+  + a:has(> img[src*="/imdb/pic/"])
+  + a:has(> img[src*="kinopoisk.ru/"])
+  + br
+  + br {
+  display: none !important;
+}

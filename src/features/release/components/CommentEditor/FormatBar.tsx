@@ -47,7 +47,7 @@ export function FormatBar({ insert }: { insert: InsertText }): JSX.Element {
   return (
     <fieldset
       aria-label="Форматирование"
-      className="flex flex-wrap items-center gap-0.5 border-b bg-muted/40 p-2 text-muted-foreground"
+      className="flex flex-wrap items-center gap-0.5 p-2 text-muted-foreground"
     >
       {marks.map(([label, Icon, tag]) => (
         <Hint

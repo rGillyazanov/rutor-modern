@@ -6,6 +6,6 @@ export type SearchToolbarProps = {
   count: number;
   filtersOpen: boolean;
   setFiltersOpen: (open: boolean) => void;
-  view: string;
-  save: (value: { view: string }) => void;
+  compact: boolean;
+  save: (value: { compact: boolean }) => void;
 };

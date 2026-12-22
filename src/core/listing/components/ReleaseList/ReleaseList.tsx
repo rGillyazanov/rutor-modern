@@ -10,7 +10,6 @@ import type { ReleaseListProps } from "@/core/listing/types/release-list-props.t
 export const ReleaseList = memo(function ReleaseList({
   rows,
   label,
-  card = false,
   compact = false,
 }: ReleaseListProps): JSX.Element {
   const { sort, setSort } = useListingQuery();
@@ -28,7 +27,6 @@ export const ReleaseList = memo(function ReleaseList({
       label={label}
       sort={sort}
       setSort={setSort}
-      card={card}
       compact={compact}
     />
   );

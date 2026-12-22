@@ -26,7 +26,7 @@ it("checks followed series hourly, skips duplicates and opens only a numeric rel
     create = vi.fn(),
     open = vi.fn(),
     notify = vi.fn();
-  const data: Record<string, unknown> = {};
+  const data: Record<string, unknown> = { releaseChecked: Date.now() };
   const get = vi.fn(async () => ({ ...data }));
   const set = vi.fn(async (patch) => {
     Object.assign(data, patch);
@@ -44,6 +44,7 @@ it("checks followed series hourly, skips duplicates and opens only a numeric rel
   vi.stubGlobal("fetch", request);
   vi.stubGlobal("chrome", {
     runtime: {
+      getManifest: () => ({ version: "1.1" }),
       onMessage: { addListener: vi.fn() },
       onInstalled: { addListener: installed },
       onStartup: { addListener: startup },
@@ -79,6 +80,10 @@ it("checks followed series hourly, skips duplicates and opens only a numeric rel
   click.mock.calls[0][0]("episode://example.org");
   expect(open).toHaveBeenCalledExactlyOnceWith({
     url: "https://rutor.info/torrent/224",
+  });
+  click.mock.calls[0][0]("release:1.10");
+  expect(open).toHaveBeenLastCalledWith({
+    url: "https://github.com/rGillyazanov/rutor-modern/releases/download/v1.10/Rutor-Modern.zip",
   });
   expect(parseSubscription(data["series:222"])?.latest).toBe("224");
 });

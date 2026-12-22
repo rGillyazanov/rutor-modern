@@ -1,3 +1,7 @@
+import { useEffect } from "react";
+import { useMovie } from "@/core/movies/use-movie";
+import { MovieRatings } from "@/core/movies/MovieRatings";
+import { MovieAside } from "@/features/release/components/Movie/MovieAside";
 import type { JSX } from "react";
 
 import { ReleaseList } from "@/core/listing/components/ReleaseList";
@@ -16,6 +20,14 @@ export function ReleaseOverview({
   info,
   title,
 }: ReleaseOverviewProps): JSX.Element {
+  const movie = useMovie(info.trailer);
+  const sources = movie.scores.map((score) => score.label).join(" ");
+  useEffect(() => {
+    const description = document.querySelector("#rm-root .rm-description");
+    description?.setAttribute("data-rm-ratings", sources);
+    return () => description?.removeAttribute("data-rm-ratings");
+  }, [sources]);
+
   return (
     <article className="release flex flex-col gap-4">
       <div className="release-heading">
@@ -48,12 +60,15 @@ export function ReleaseOverview({
                     href={info.posterLink}
                   />
                   {info.trailer && <TrailerDialog movie={info.trailer} />}
+                  <MovieRatings scores={movie.scores} />
                 </figure>
               )}
               <div className="min-w-0">
                 {info.leading && <slot name={info.leading} />}
+                {!info.poster && <MovieRatings scores={movie.scores} />}
                 <RichSlot name={info.description} />
               </div>
+              <MovieAside {...movie} />
             </div>
           )}
         </CardContent>

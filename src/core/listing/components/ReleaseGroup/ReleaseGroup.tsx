@@ -13,37 +13,23 @@ export const ReleaseGroup = memo(function ReleaseGroup({
   label,
   sort,
   setSort,
-  card,
   compact,
 }: ReleaseGroupProps): JSX.Element {
   const isLarge = rows.length > 40;
   const entries = isLarge ? (
     <VirtualReleaseList
-      key={String(card)}
       rows={rows}
-      card={card}
       compact={compact}
     />
   ) : (
     rows.map((release, rowIndex) => (
       <ReleaseEntry
         release={release}
-        card={card}
         index={rowIndex}
         key={release.url}
       />
     ))
   );
-
-  if (card) {
-    return (
-      <div
-        className={cn("cards", !isLarge && "card-grid", compact && "compact")}
-      >
-        {entries}
-      </div>
-    );
-  }
 
   return (
     <div className={cn("listing", compact && "compact")}>

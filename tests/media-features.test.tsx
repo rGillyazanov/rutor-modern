@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
+import { PreviewDetails } from "@/core/listing/components/ReleaseTitle/PreviewDetails";
+import { previewSections } from "@/core/listing/services/preview-sections";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { expect, vi, it, afterEach } from "vitest";
 import { mediaTags } from "@/core/listing/services/media-tags";
-import { loadPoster } from "@/core/listing/services/load-poster";
+import { loadPreview } from "@/core/listing/services/load-preview";
 import { readTrailer } from "@/core/site/services/read-trailer";
 import { lookupTrailer } from "@/features/release/components/Trailer/lookup-trailer";
 import { SeriesButton } from "@/core/series/components/SeriesButton";
@@ -35,6 +37,27 @@ it("parses release formats independently, including SDR, DV and multiple voices"
   });
 });
 
+it("reads TMDB IDs only on a trusted host", () => {
+  const el = document.createElement("div");
+  el.innerHTML = '<a href="https://www.themoviedb.org/tv/123-test">TMDB</a>';
+  expect(readTrailer("Test [S01]", el)?.tmdb).toBe("123");
+});
+it("keeps single breaks and paragraph gaps in the sheet", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValue(
+        new Response(
+          '<table id="details"><tr><td></td><td>Название<br />\nГод<br>\n<br>\nОписание</td></tr></table>'
+        )
+      )
+  );
+  expect(
+    (await loadPreview("/torrent/77", new AbortController().signal))
+      ?.description
+  ).toBe("Название\nГод\n\nОписание");
+});
 it("rejects foreign poster requests and unrelated markup", async () => {
   const signal = new AbortController().signal;
   const request = vi
@@ -42,10 +65,12 @@ it("rejects foreign poster requests and unrelated markup", async () => {
     .mockResolvedValueOnce(new Response("", { status: 404 }))
     .mockResolvedValueOnce(new Response("<img src='/not-a-poster'>"));
   vi.stubGlobal("fetch", request);
-  expect(await loadPoster("https://example.com/torrent/15", signal)).toBeNull();
+  expect(
+    await loadPreview("https://example.com/torrent/15", signal)
+  ).toBeNull();
   expect(request).not.toHaveBeenCalled();
-  expect(await loadPoster("/torrent/15", signal)).toBeNull();
-  expect(await loadPoster("/torrent/16", signal)).toBeNull();
+  expect(await loadPreview("/torrent/15", signal)).toBeNull();
+  expect(await loadPreview("/torrent/16", signal)).toBeNull();
 });
 
 it("only embeds supported player IDs and matches exact Cinemeta title and year", async () => {
@@ -93,4 +118,30 @@ it("does not claim to follow a series after failed persistence", async () => {
   );
   fireEvent.click(ui.getByText("Следить за сериалом"));
   await ui.findByText("Повторить");
+});
+
+it("separates synopsis, metadata and technical lines in a preview", () => {
+  expect(
+    previewSections(
+      "Жанр: Драма\n\nО фильме: Описание\nТекст\nФайл\nВидео: 1080p"
+    )
+  ).toEqual({
+    facts: [{ label: "Жанр", value: "Драма" }],
+    summary: ["Описание", "Текст"],
+    technical: [{ label: "Видео", value: "1080p" }],
+  });
+});
+
+it("trims a long overview without losing its contents", () => {
+  const view = render(
+    <PreviewDetails
+      description={"Длинное описание ".repeat(50) + "Конец текста"}
+    />
+  );
+  expect(view.queryByText(/Конец текста/)).toBeNull();
+  fireEvent.click(view.getByText("Читать полностью"));
+  expect(view.getByText(/Конец текста/)).toBeTruthy();
+  fireEvent.click(view.getByText("Свернуть"));
+  view.rerender(<PreviewDetails description="" />);
+  expect(view.getByText("Описание отсутствует")).toBeTruthy();
 });

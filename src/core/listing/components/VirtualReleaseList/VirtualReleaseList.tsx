@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
-import type React from "react";
+
 import type { JSX } from "react";
 
 import { ReleaseEntry } from "@/core/listing/components/ReleaseEntry";
@@ -17,7 +17,6 @@ import { TableBody } from "@/shared/ui/table";
 
 export function VirtualReleaseList({
   rows,
-  card,
   compact,
 }: VirtualReleaseListProps): JSX.Element {
   const anchor = useRef(null);
@@ -70,21 +69,18 @@ export function VirtualReleaseList({
     return () => window.removeEventListener("keydown", handleFind);
   }, []);
 
-  const columnCount = card
-    ? Math.max(1, Math.floor((viewport.width + 12) / 346))
-    : 1;
-  const count = Math.ceil(rows.length / columnCount);
+  const count = rows.length;
   const getKey = useCallback(
-    (rowIndex: number) => rows[rowIndex * columnCount].url + "|" + rowIndex,
-    [columnCount, rows]
+    (index: number) => rows[index].url + "|" + index,
+    [rows]
   );
   const virtualizer = useWindowVirtualizer({
     count,
     estimateSize: () =>
-      card ? 158 : viewport.width < 735 ? 112 : compact ? 54 : 69,
+      viewport.width < 735 ? (compact ? 92 : 112) : compact ? 54 : 69,
     enabled: !showAll,
     getItemKey: getKey,
-    overscan: card ? 4 : 8,
+    overscan: 8,
     scrollMargin: viewport.top,
     useFlushSync: false,
   });
@@ -92,12 +88,10 @@ export function VirtualReleaseList({
   const layout = useMemo(
     () => ({
       rows,
-      columnCount,
-      card,
       compact,
       width: viewport.width,
     }),
-    [rows, columnCount, card, compact, viewport.width]
+    [rows, compact, viewport.width]
   );
 
   useLayoutEffect(() => {
@@ -121,40 +115,27 @@ export function VirtualReleaseList({
         0,
         virtualizer.getTotalSize() - (items.at(-1)?.end || 0) + viewport.top
       );
-  const Body = card ? "div" : TableBody;
 
   return (
     <>
-      <Body
+      <TableBody
         aria-hidden="true"
         ref={anchor}
         style={{ height: topPadding }}
       />
       {items.map((item) => (
-        <Body
+        <TableBody
           key={item.key}
-          className={card ? "card-band" : undefined}
-          style={
-            card
-              ? ({ "--cols": columnCount } as React.CSSProperties)
-              : undefined
-          }
           data-index={item.index}
           ref={showAll ? undefined : virtualizer.measureElement}
         >
-          {rows
-            .slice(item.index * columnCount, (item.index + 1) * columnCount)
-            .map((release, offset) => (
-              <ReleaseEntry
-                release={release}
-                key={release.url}
-                card={card}
-                index={item.index * columnCount + offset}
-              />
-            ))}
-        </Body>
+          <ReleaseEntry
+            release={rows[item.index]}
+            index={item.index}
+          />
+        </TableBody>
       ))}
-      <Body
+      <TableBody
         aria-hidden="true"
         style={{ height: bottomPadding }}
       />

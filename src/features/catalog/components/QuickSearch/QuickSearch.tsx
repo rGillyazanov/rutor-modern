@@ -1,3 +1,9 @@
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogDescription,
+} from "@/shared/ui/dialog";
 import { SlidersHorizontal } from "lucide-react";
 import React from "react";
 import { useRef, useState } from "react";
@@ -12,6 +18,7 @@ import { Field, FieldError } from "@/shared/ui/field";
 import { InputGroupButton } from "@/shared/ui/input-group";
 
 export function QuickSearch({ page }: QuickSearchProps): JSX.Element {
+  const [open, setOpen] = useState(false);
   const isMobile = useIsMobile();
   const ref = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState(page.search || "");
@@ -22,8 +29,11 @@ export function QuickSearch({ page }: QuickSearchProps): JSX.Element {
       const element = event.composedPath()[0] as HTMLElement;
 
       if (
-        event.key === "/" &&
-        !event.ctrlKey &&
+        ((event.key === "/" && !event.ctrlKey) ||
+          (event.ctrlKey && (event.code === "Space" || event.key === " "))) &&
+        !event.repeat &&
+        !event.isComposing &&
+        !event.shiftKey &&
         !event.metaKey &&
         !event.altKey &&
         !event.defaultPrevented &&
@@ -34,6 +44,10 @@ export function QuickSearch({ page }: QuickSearchProps): JSX.Element {
         )
       ) {
         event.preventDefault();
+        if (event.ctrlKey) {
+          setOpen(true);
+          return;
+        }
         ref.current.focus();
         ref.current.select();
       }
@@ -61,6 +75,36 @@ export function QuickSearch({ page }: QuickSearchProps): JSX.Element {
 
   return (
     <search className="quick">
+      <Dialog
+        open={open}
+        onOpenChange={setOpen}
+      >
+        <DialogContent className="sm:max-w-xl">
+          <DialogTitle>Поиск раздач</DialogTitle>
+          <DialogDescription className="sr-only">
+            Введите название и нажмите Enter.
+          </DialogDescription>
+          <form onSubmit={handleSubmit}>
+            <Field data-invalid={!!error}>
+              <SearchInput
+                quick
+                label="Название раздачи"
+                value={query}
+                onChange={handleQueryChange}
+                placeholder="Фильм, сериал или программа"
+                error={error}
+              />
+              {error && <FieldError role="alert">{error}</FieldError>}
+            </Field>
+          </form>
+          <a
+            className="text-sm underline underline-offset-4"
+            href="/search/"
+          >
+            Расширенный поиск
+          </a>
+        </DialogContent>
+      </Dialog>
       <form onSubmit={handleSubmit}>
         <Field data-invalid={!!error}>
           <SearchInput

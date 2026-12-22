@@ -1,46 +1,36 @@
-import { MessageSquare } from "lucide-react";
+import { useContext } from "react";
+import { Eye, MessageSquare } from "lucide-react";
 import type { JSX } from "react";
 
 import { categoryPresentation } from "@/core/contents/category-presentation";
 import type { ReleaseTitleProps } from "@/core/listing/components/ReleaseTitle/types/release-title-props.types";
 import { Badge } from "@/shared/ui/badge";
-import { ItemMedia } from "@/shared/ui/item";
-import { Tooltip, TooltipTrigger, TooltipContent } from "@/shared/ui/tooltip";
-import { PosterPreview } from "@/core/listing/components/ReleaseTitle/PosterPreview";
+import { Button } from "@/shared/ui/button";
+import { previewContext } from "@/core/listing/components/ReleaseTitle/preview-context";
 
 export function ReleaseTitle({ release }: ReleaseTitleProps): JSX.Element {
-  const [Icon, label] = categoryPresentation[release.type];
+  const preview = useContext(previewContext);
+  const [, label] = categoryPresentation[release.type];
 
   return (
     <div className="identity">
-      <ItemMedia variant="icon">
-        <Icon />
-      </ItemMedia>
+      <Button
+        variant="outline"
+        size="icon-sm"
+        className="preview-trigger"
+        aria-label={"О раздаче «" + release.name + "»"}
+        onClick={() => preview(release)}
+      >
+        <Eye />
+      </Button>
       <div className="min-w-0">
-        <Tooltip>
-          <TooltipTrigger
-            delay={440}
-            render={
-              <a
-                href={release.url}
-                aria-label={release.name}
-                className="entrytitle"
-              />
-            }
-          >
-            {release.title}
-          </TooltipTrigger>
-          <TooltipContent
-            side="right"
-            sideOffset={10}
-            className="rounded-lg bg-popover p-2 text-popover-foreground shadow-lg ring-1 ring-border [&>[aria-hidden]]:hidden"
-          >
-            <PosterPreview
-              url={release.url}
-              name={release.name}
-            />
-          </TooltipContent>
-        </Tooltip>
+        <a
+          href={release.url}
+          aria-label={release.name}
+          className="entrytitle"
+        >
+          {release.title}
+        </a>
         <div className="meta">
           <span>{label}</span>
           {release.year && <span>· {release.year}</span>}

@@ -4,7 +4,13 @@ import { LexicalErrorBoundary } from "@lexical/react/LexicalErrorBoundary";
 import { HistoryPlugin } from "@lexical/react/LexicalHistoryPlugin";
 import { OnChangePlugin } from "@lexical/react/LexicalOnChangePlugin";
 import { PlainTextPlugin } from "@lexical/react/LexicalPlainTextPlugin";
-import { $getRoot } from "lexical";
+import { BbNode } from "@/features/release/components/CommentEditor/lib/bb-node";
+import { parseBb } from "@/features/release/components/CommentEditor/lib/parse-bb";
+import { Button } from "@/shared/ui/button";
+import { Textarea } from "@/shared/ui/textarea";
+import { writeBb } from "@/features/release/components/CommentEditor/lib/write-bb";
+import { useEffectEvent, useState } from "react";
+import { $getRoot, $createParagraphNode, TextNode } from "lexical";
 import { useEffect, type JSX } from "react";
 
 import { FormatBar } from "@/features/release/components/CommentEditor/FormatBar";
@@ -12,27 +18,72 @@ import { insertText } from "@/features/release/components/CommentEditor/lib/inse
 import type { CommentBodyProps } from "@/features/release/components/CommentEditor/types/comment-body-props.types";
 
 export function CommentBody({
+  initial,
   update,
   reply,
-}: Pick<CommentBodyProps, "update" | "reply">): JSX.Element {
+}: CommentBodyProps): JSX.Element {
   const [editor] = useLexicalComposerContext();
-  useEffect(() => {
-    if (!reply) return;
+
+  const [code, toggle] = useState(false);
+  useEffect(
+    () =>
+      editor.registerNodeTransform(TextNode, (node) => {
+        const text = node.getTextContent();
+        if (!text.includes("[/")) return;
+        const parts = parseBb(text);
+        if (!parts.some((part) => part instanceof BbNode)) return;
+        for (const part of parts) node.insertBefore(part);
+        node.remove();
+      }),
+    [editor]
+  );
+  function showVisual(source: string) {
     editor.update(() => {
-      const root = $getRoot();
-      root
-        .selectEnd()
-        .insertRawText((root.getTextContent() ? "\n" : "") + reply.text);
+      const line = $createParagraphNode().append(...parseBb(source));
+      $getRoot().clear().append(line);
+      line.selectEnd();
     });
+    toggle(false);
+  }
+  const appendQuote = useEffectEvent(() => {
+    if (!reply) return;
+    const source = initial + (initial ? "\n" : "") + reply.text;
+    showVisual(source);
     editor.focus();
-  }, [reply, editor]);
+  });
+  useEffect(() => {
+    if (reply) appendQuote();
+  }, [reply]);
   function insert(prefix: string, suffix?: string) {
     editor.update(() => insertText(prefix, suffix));
   }
   return (
     <div className="overflow-hidden rounded-lg border border-input focus-within:ring-2 focus-within:ring-ring/40">
-      <FormatBar insert={insert} />
-      <div className="relative">
+      <div className="flex flex-wrap items-center border-b bg-muted/40">
+        {!code && <FormatBar insert={insert} />}
+        <Button
+          type="button"
+          className="my-1 mr-2 ml-auto"
+          size="sm"
+          variant={code ? "secondary" : "ghost"}
+          aria-pressed={code}
+          onClick={() => (code ? showVisual(initial) : toggle(true))}
+        >
+          BB-код
+        </Button>
+      </div>
+      {code && (
+        <Textarea
+          aria-label="BB-код комментария"
+          className="min-h-36 font-mono"
+          value={initial}
+          onChange={(e) => update(e.target.value)}
+        />
+      )}
+      <div
+        className="relative"
+        hidden={code}
+      >
         <PlainTextPlugin
           contentEditable={
             <ContentEditable
@@ -52,9 +103,7 @@ export function CommentBody({
       </div>
       <OnChangePlugin
         ignoreSelectionChange
-        onChange={(state) =>
-          state.read(() => update($getRoot().getTextContent()))
-        }
+        onChange={(state) => state.read(() => update(writeBb()))}
       />
       <HistoryPlugin />
     </div>

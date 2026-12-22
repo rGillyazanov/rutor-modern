@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { Pencil } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/shared/ui/button";
@@ -35,7 +36,35 @@ export function EditAction() {
     return () => observer.disconnect();
   }, []);
 
-  return href ? (
+  const access = useQuery({
+    enabled: !!href,
+    queryKey: ["can-edit", href],
+    retry: false,
+    staleTime: 60000,
+    queryFn: async ({ signal }) => {
+      const response = await fetch(href, {
+        credentials: "same-origin",
+        redirect: "error",
+        signal,
+      });
+      if (!response.ok) return false;
+      const template = document.createElement("template");
+      template.innerHTML = await response.text();
+      const page =
+        template.content.querySelector("#content") ?? template.content;
+      return (
+        !page.querySelector(".error,.captcha,[role=alert]") &&
+        [
+          'form[method="post" i]',
+          "input[name]:not([type]),input[type=text]",
+          "textarea[name]",
+          "select#select_category",
+          '[type="submit"]',
+        ].every((selector) => page.querySelector(selector))
+      );
+    },
+  });
+  return href && access.data ? (
     <Button
       nativeButton={false}
       render={<a href={href} />}

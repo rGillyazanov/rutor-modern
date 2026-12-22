@@ -61,7 +61,7 @@ export function SearchInput({
             <X />
           </InputGroupButton>
         ) : quick ? (
-          <Kbd>/</Kbd>
+          <Kbd>Ctrl + Space</Kbd>
         ) : null}
         {children}
       </InputGroupAddon>

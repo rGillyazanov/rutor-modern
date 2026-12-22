@@ -32,6 +32,7 @@ export function readTrailer(
   const name = titles.at(-1).trim();
   const localized = titles[0].trim();
   const kind = type === "series" || episode ? "series" : "movie";
+  let tmdb: string;
   let imdb: string;
   let embed: string;
   for (const link of description.querySelectorAll<
@@ -40,6 +41,8 @@ export function readTrailer(
     const href = "href" in link ? link.href : link.src;
     if (!URL.canParse(href)) continue;
     const url = new URL(href);
+    if (/^(?:www\.)?themoviedb\.org$/.test(url.hostname))
+      tmdb ??= url.pathname.match(/^\/(?:tv|movie)\/(\d{1,10})\b/)?.[1];
     if (/^(?:www\.)?imdb\.com$/.test(url.hostname))
       imdb ??= url.pathname.match(/^\/title\/(tt\d{5,12})\b/)?.[1];
     if (
@@ -58,6 +61,7 @@ export function readTrailer(
     !kinopoisk &&
     !embed &&
     !imdb &&
+    !tmdb &&
     (!year || !["film", "series"].includes(type))
   )
     return;
@@ -69,6 +73,7 @@ export function readTrailer(
     year: year?.slice(0, 4),
     kind,
     imdb,
+    tmdb,
     embed,
   };
 }

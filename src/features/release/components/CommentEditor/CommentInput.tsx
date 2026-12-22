@@ -1,5 +1,7 @@
+import { BbNode } from "@/features/release/components/CommentEditor/lib/bb-node";
+import { parseBb } from "@/features/release/components/CommentEditor/lib/parse-bb";
 import { LexicalComposer } from "@lexical/react/LexicalComposer";
-import { $createParagraphNode, $createTextNode, $getRoot } from "lexical";
+import { $createParagraphNode, $getRoot } from "lexical";
 import { useState, type JSX } from "react";
 
 import { CommentBody } from "@/features/release/components/CommentEditor/CommentBody";
@@ -24,16 +26,18 @@ export function CommentInput({
   return (
     <LexicalComposer
       initialConfig={{
+        nodes: [BbNode],
         namespace: "RutorComment",
         onError: () => setFailed(true),
         editorState: () => {
           const line = $createParagraphNode();
-          if (initial) line.append($createTextNode(initial));
+          if (initial) line.append(...parseBb(initial));
           $getRoot().append(line);
         },
       }}
     >
       <CommentBody
+        initial={initial}
         update={update}
         reply={reply}
       />

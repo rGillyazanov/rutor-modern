@@ -40,7 +40,7 @@
     "check": "npm run check:source && npm run test:release && npm run typecheck && npm run lint && npm run format:check && npm run coverage"
   },
   "name": "rutor-modern",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
     "@testing-library/react": "^16.3.3",

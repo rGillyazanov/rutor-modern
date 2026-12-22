@@ -1,8 +1,8 @@
 import {
   ChevronDown,
   Clock3,
-  LayoutGrid,
-  List,
+  Rows3,
+  Rows4,
   SlidersHorizontal,
 } from "lucide-react";
 import type { JSX } from "react";
@@ -18,7 +18,7 @@ export function SearchToolbar({
   count,
   filtersOpen,
   setFiltersOpen,
-  view,
+  compact,
   save,
 }: SearchToolbarProps): JSX.Element {
   return (
@@ -49,23 +49,25 @@ export function SearchToolbar({
         <ToggleGroup
           variant="outline"
           spacing={0}
-          aria-label="Вид раздач"
-          value={[view]}
-          onValueChange={([nextView]) => nextView && save({ view: nextView })}
+          aria-label="Плотность таблицы"
+          value={[compact ? "compact" : "regular"]}
+          onValueChange={([density]) =>
+            density && save({ compact: density === "compact" })
+          }
         >
           <ToggleGroupItem
-            value="list"
-            aria-label="Список"
-            title="Список"
+            value="regular"
+            aria-label="Обычный вид"
+            title="Обычный вид"
           >
-            <List />
+            <Rows3 />
           </ToggleGroupItem>
           <ToggleGroupItem
-            value="cards"
-            title="Карточки"
-            aria-label="Карточки"
+            value="compact"
+            aria-label="Компактный вид"
+            title="Компактный вид"
           >
-            <LayoutGrid />
+            <Rows4 />
           </ToggleGroupItem>
         </ToggleGroup>
       </div>

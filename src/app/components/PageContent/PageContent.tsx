@@ -30,7 +30,6 @@ import {
 
 export const PageContent = memo(function PageContent({
   page,
-  view,
   compact,
 }: PageContentProps): JSX.Element {
   if (page.upload) return <UploadPage model={page.upload} />;
@@ -47,7 +46,6 @@ export const PageContent = memo(function PageContent({
         {page.groups.length ? (
           <SearchResults
             page={sectionPage}
-            view={view}
             compact={compact}
             save={savePreferences}
           />
@@ -78,7 +76,6 @@ export const PageContent = memo(function PageContent({
     return (
       <SearchResults
         page={page}
-        view={view}
         compact={compact}
         save={savePreferences}
       />

@@ -1,3 +1,4 @@
+import { PreviewProvider } from "@/core/listing/components/ReleaseTitle/PreviewProvider";
 import { useEffect, useState } from "react";
 import type { JSX } from "react";
 
@@ -53,51 +54,52 @@ export function App({ preferences, host, page }: AppProps): JSX.Element {
         К содержимому
       </Button>
       <AppSidebar page={page} />
-      <SidebarInset className="min-w-0">
-        <Header
-          page={page}
-          preferences={preferences}
-          isSignedIn={isSignedIn || !!page.profile}
-          setNewsOpen={setNewsOpen}
-          newsOpen={newsOpen}
-        />
-        <div
-          id="rm-main"
-          tabIndex={-1}
-          className="frame"
-        >
-          <div
-            id="page-start"
-            aria-hidden="true"
-          />
-          <Fade>
-            {newsOpen && (
-              <TrackerNews
-                page={page}
-                host={host}
-                setNewsOpen={setNewsOpen}
-              />
-            )}
-          </Fade>
-          {settingsStore.temporary && (
-            <Alert>
-              <AlertDescription>
-                Расширение обновилось. Настройки действуют только в этой
-                вкладке. Чтобы снова сохранять их, обновите страницу после
-                завершения работы.
-              </AlertDescription>
-            </Alert>
-          )}
-          <PageContent
+      <PreviewProvider>
+        <SidebarInset className="min-w-0">
+          <Header
             page={page}
-            view={preferences.view}
-            compact={preferences.compact}
+            preferences={preferences}
+            isSignedIn={isSignedIn || !!page.profile}
+            setNewsOpen={setNewsOpen}
+            newsOpen={newsOpen}
           />
-          <slot name="site" />
-        </div>
-        <Footer />
-        <BackToTop host={host} />
-      </SidebarInset>
+          <div
+            id="rm-main"
+            tabIndex={-1}
+            className="frame"
+          >
+            <div
+              id="page-start"
+              aria-hidden="true"
+            />
+            <Fade>
+              {newsOpen && (
+                <TrackerNews
+                  page={page}
+                  host={host}
+                  setNewsOpen={setNewsOpen}
+                />
+              )}
+            </Fade>
+            {settingsStore.temporary && (
+              <Alert>
+                <AlertDescription>
+                  Расширение обновилось. Настройки действуют только в этой
+                  вкладке. Чтобы снова сохранять их, обновите страницу после
+                  завершения работы.
+                </AlertDescription>
+              </Alert>
+            )}
+            <PageContent
+              page={page}
+              compact={preferences.compact}
+            />
+            <slot name="site" />
+          </div>
+          <Footer />
+          <BackToTop host={host} />
+        </SidebarInset>
+      </PreviewProvider>
     </SidebarProvider>
   );
 }

@@ -1,3 +1,4 @@
+import { ReleaseUpdate } from "@/features/popup/components/ReleaseUpdate";
 import { ExternalLink } from "lucide-react";
 import { SeriesList } from "@/core/series/components/SeriesList";
 import { useSyncExternalStore, type JSX } from "react";
@@ -36,6 +37,7 @@ export function PopupPage({ preferences }: PopupPageProps): JSX.Element {
           </Avatar>
           Rutor Modern
         </CardTitle>
+        <ReleaseUpdate />
       </CardHeader>
       <CardContent>
         <Tabs

@@ -8,6 +8,7 @@ import {
   CollapsibleTrigger,
 } from "@/shared/ui/collapsible";
 import {
+  useSidebar,
   SidebarGroup,
   SidebarGroupAction,
   SidebarGroupLabel,
@@ -25,10 +26,15 @@ export function CategoryMenu({
   children,
   path,
 }: CategoryMenuProps): JSX.Element {
+  const { state, isMobile } = useSidebar();
+  const rail = state === "collapsed" && !isMobile;
   return (
     <SidebarGroup>
-      <Collapsible defaultOpen>
-        <div className="relative">
+      <Collapsible
+        key={String(rail)}
+        defaultOpen
+      >
+        <div className={rail ? "hidden" : "relative"}>
           <SidebarGroupLabel
             render={
               <a
@@ -55,6 +61,8 @@ export function CategoryMenu({
                 render={<SidebarMenuItem />}
               >
                 <SidebarMenuButton
+                  tooltip={item.title}
+                  aria-label={item.title}
                   isActive={item.isActive}
                   render={<a href={item.url} />}
                 >

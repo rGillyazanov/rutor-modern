@@ -1,3 +1,4 @@
+import type { MovieMeta } from "@/core/movies/types/movie-meta.types";
 import type { Trailer } from "@/core/models/types/trailer.types";
 import type { TrailerSource } from "@/core/trailers/types/trailer-source.types";
 import type { TrailerRequest } from "@/core/trailers/types/trailer-request.types";
@@ -14,7 +15,8 @@ async function request(message: TrailerRequest): Promise<string | null> {
 export async function resolveTrailer(
   movie: Trailer,
   signal: AbortSignal,
-  start = 0
+  start = 0,
+  cached?: MovieMeta
 ): Promise<TrailerSource | null> {
   const { kinopoisk, season, year, localized, name, embed } = movie;
   if (start === 0 && kinopoisk) {
@@ -33,7 +35,7 @@ export async function resolveTrailer(
   let problem: unknown;
   if (start < 2) {
     try {
-      const src = await lookupTrailer(movie, signal);
+      const src = await lookupTrailer(movie, signal, cached);
       if (src)
         return {
           provider: "Cinemeta",

@@ -109,3 +109,36 @@
   > svg:first-child {
   color: color-mix(in srgb, var(--nav-tone, #697788) 72%, white);
 }
+
+[data-collapsible="icon"] [data-slot="sidebar-content"] {
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+}
+[data-collapsible="icon"] [data-slot="sidebar-menu-button"] {
+  justify-content: center;
+  padding: 0 !important;
+  margin-inline: auto;
+  height: 32px;
+  width: 32px;
+}
+[data-collapsible="icon"]
+  :is(
+    [data-slot="sidebar-group-label"],
+    [data-slot="sidebar-menu-sub"],
+    [data-slot="sidebar-menu-action"],
+    .brand-label,
+    [data-slot="sidebar-menu-button"] > span
+  ) {
+  display: none;
+}
+[data-collapsible="icon"] [data-slot="sidebar-header"] {
+  padding-inline: 0;
+}
+[data-collapsible="icon"] [data-slot="sidebar-header"] img {
+  width: 26px;
+  height: 26px;
+}
+[data-collapsible="icon"] [data-slot="sidebar-group"] {
+  padding-inline: 0;
+}
