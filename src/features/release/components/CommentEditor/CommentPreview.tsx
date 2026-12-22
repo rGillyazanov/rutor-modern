@@ -1,8 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
+import { useSmiles } from "@/features/release/components/CommentEditor/use-smiles";
+import { commentUrl } from "@/features/release/components/CommentEditor/lib/comment-url";
 import { Fragment, type ReactNode } from "react";
-import type { BbExample } from "@/core/models/types/bb-example.types";
 import { SmileIcon } from "@/features/release/components/BbGuide/SmileIcon";
-import { loadSmiles } from "@/features/release/components/CommentEditor/lib/load-smiles";
 import {
   Collapsible,
   CollapsibleTrigger,
@@ -10,12 +9,17 @@ import {
 } from "@/shared/ui/collapsible";
 import { Button } from "@/shared/ui/button";
 
-function preview(text: string, smiles: BbExample[], depth = 0): ReactNode {
+function preview(
+  text: string,
+  smiles: ReturnType<typeof useSmiles>,
+  showImages: boolean,
+  depth = 0
+): ReactNode {
   if (depth > 8) return text;
   const tokens: string[] = [];
   let offset = 0;
   for (const match of text.matchAll(
-    /\[(b|i|u|quote|url|img|ul|pre|hide|screens|color)(?:=[^\]\n]{1,256})?\][\s\S]*?\[\/\1\]/gi
+    /\[(b|i|u|quote|url|img|ul|pre|hide|screens|color)(?:=[^\]\n]{1,4096})?\][\s\S]*?\[\/\1\]/gi
   )) {
     tokens.push(text.slice(offset, match.index), match[0]);
     offset = match.index + match[0].length;
@@ -26,25 +30,28 @@ function preview(text: string, smiles: BbExample[], depth = 0): ReactNode {
     if (!parts)
       return (
         <Fragment key={index}>
-          {token.split(/(:[\w-]+:|;-\))/).map((chunk, i) => {
-            const smile = smiles.find((s) => s.code === chunk);
-            return smile ? (
-              <span
-                key={i}
-                className="inline-flex align-middle"
-              >
-                <SmileIcon item={smile} />
-              </span>
-            ) : (
-              chunk
-            );
-          })}
+          {(smiles.pattern ? token.split(smiles.pattern) : [token]).map(
+            (chunk, i) => {
+              const smile = smiles.items.get(chunk);
+              return smile ? (
+                <span
+                  key={i}
+                  className="inline-flex align-middle"
+                >
+                  <SmileIcon item={smile} />
+                </span>
+              ) : (
+                chunk
+              );
+            }
+          )}
         </Fragment>
       );
     const [, tag, value, body] = parts;
     const children = /^(ul|img|pre)$/i.test(tag)
       ? null
-      : preview(body, smiles, depth + 1);
+      : preview(body, smiles, showImages, depth + 1);
+    const url = commentUrl(value || body);
     switch (tag.toLowerCase()) {
       case "b":
         return <strong key={index}>{children}</strong>;
@@ -116,11 +123,21 @@ function preview(text: string, smiles: BbExample[], depth = 0): ReactNode {
               .split("[*]")
               .filter(Boolean)
               .map((item, i) => (
-                <li key={i}>{preview(item, smiles, depth + 1)}</li>
+                <li key={i}>{preview(item, smiles, showImages, depth + 1)}</li>
               ))}
           </ul>
         );
       case "img":
+        if (showImages && url)
+          return (
+            <img
+              key={index}
+              alt="Изображение"
+              referrerPolicy="no-referrer"
+              src={url}
+              className="inline-block max-h-48 max-w-full rounded-lg object-contain align-middle"
+            />
+          );
         return (
           <span
             key={index}
@@ -130,6 +147,19 @@ function preview(text: string, smiles: BbExample[], depth = 0): ReactNode {
           </span>
         );
       default:
+        if (url)
+          return (
+            <a
+              key={index}
+              data-rm-comment=""
+              className="text-primary underline underline-offset-2"
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {children}
+            </a>
+          );
         return (
           <span
             key={index}
@@ -146,23 +176,19 @@ function preview(text: string, smiles: BbExample[], depth = 0): ReactNode {
 export function CommentPreview({
   text,
   label = "Предпросмотр комментария",
+  showImages = true,
 }: {
   text: string;
   label?: string;
+  showImages?: boolean;
 }) {
-  const { data = [] } = useQuery({
-    queryKey: ["rutor-smiles"],
-    queryFn: loadSmiles,
-    staleTime: 3600000,
-    retry: false,
-    enabled: /:[\w-]+:|;-\)/.test(text),
-  });
+  const smiles = useSmiles(text);
   return (
     <section
       aria-label={label}
       className="max-h-96 min-h-36 overflow-auto rounded-lg border p-3 text-sm leading-relaxed [overflow-wrap:anywhere] whitespace-pre-wrap"
     >
-      {preview(text, data)}
+      {preview(text, smiles, showImages)}
     </section>
   );
 }

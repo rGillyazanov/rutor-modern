@@ -1,9 +1,11 @@
+import { InsertPopover } from "@/features/release/components/CommentEditor/InsertPopover";
 import {
+  CodeXml,
+  Image,
+  Link2,
   Bold,
   Italic,
   Underline,
-  Link2,
-  Image,
   Quote,
   List,
   SquareCode,
@@ -13,7 +15,7 @@ import {
 import type { JSX } from "react";
 
 import { SmilePicker } from "@/features/release/components/CommentEditor/SmilePicker";
-import type { InsertText } from "@/features/release/components/CommentEditor/types/insert-text.types";
+import type { FormatBarProps } from "@/features/release/components/CommentEditor/types/format-bar-props.types";
 import { Hint } from "@/shared/components/Hint";
 import { Button } from "@/shared/ui/button";
 import {
@@ -43,33 +45,47 @@ const colors = [
   ["Серый", "gray"],
 ];
 
-export function FormatBar({ insert }: { insert: InsertText }): JSX.Element {
+export function FormatBar({
+  insert,
+  selection,
+  code,
+  onToggle,
+}: FormatBarProps): JSX.Element {
   return (
     <fieldset
       aria-label="Форматирование"
       className="flex flex-wrap items-center gap-0.5 p-2 text-muted-foreground"
     >
-      {marks.map(([label, Icon, tag]) => (
-        <Hint
-          key={tag}
-          label={label}
-        >
-          <Button
-            type="button"
-            aria-label={label}
-            size="icon-sm"
-            variant="ghost"
-            onClick={() =>
-              insert(
-                tag === "ul" ? "[ul][*]" : "[" + tag + "]",
-                "[/" + tag + "]"
-              )
-            }
+      {marks.map(([label, Icon, tag]) =>
+        tag === "url" || tag === "img" ? (
+          <InsertPopover
+            kind={tag}
+            insert={insert}
+            selection={selection}
+            key={tag}
+          />
+        ) : (
+          <Hint
+            key={tag}
+            label={label}
           >
-            <Icon />
-          </Button>
-        </Hint>
-      ))}
+            <Button
+              type="button"
+              aria-label={label}
+              size="icon-sm"
+              variant="ghost"
+              onClick={() =>
+                insert(
+                  tag === "ul" ? "[ul][*]" : "[" + tag + "]",
+                  "[/" + tag + "]"
+                )
+              }
+            >
+              <Icon />
+            </Button>
+          </Hint>
+        )
+      )}
       <DropdownMenu modal={false}>
         <Hint label="Цвет текста">
           <DropdownMenuTrigger
@@ -103,6 +119,23 @@ export function FormatBar({ insert }: { insert: InsertText }): JSX.Element {
         </DropdownMenuContent>
       </DropdownMenu>
       <SmilePicker insert={insert} />
+      {onToggle && (
+        <Hint
+          label={code ? "Вернуться в визуальный редактор" : "Показать BB-код"}
+        >
+          <Button
+            type="button"
+            aria-label="BB-код"
+            aria-pressed={code}
+            variant={code ? "secondary" : "ghost"}
+            className="aria-pressed:bg-accent aria-pressed:text-foreground"
+            size="icon-sm"
+            onClick={onToggle}
+          >
+            <CodeXml />
+          </Button>
+        </Hint>
+      )}
     </fieldset>
   );
 }

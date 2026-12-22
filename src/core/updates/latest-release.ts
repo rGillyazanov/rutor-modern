@@ -3,6 +3,7 @@ export async function latestRelease(): Promise<string | undefined> {
     "https://api.github.com/repos/rGillyazanov/rutor-modern/releases/latest",
     {
       credentials: "omit",
+      cache: "no-store",
       referrerPolicy: "no-referrer",
       redirect: "error",
       signal: AbortSignal.timeout(8000),
@@ -15,6 +16,7 @@ export async function latestRelease(): Promise<string | undefined> {
       "https://raw.githubusercontent.com/rGillyazanov/rutor-modern/main/README.md",
       {
         credentials: "omit",
+        cache: "no-store",
         redirect: "error",
         referrerPolicy: "no-referrer",
         signal: AbortSignal.timeout(8000),

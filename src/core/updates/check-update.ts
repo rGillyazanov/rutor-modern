@@ -1,14 +1,16 @@
 import { latestRelease } from "@/core/updates/latest-release";
 import { releaseUrl } from "@/core/updates/release-url";
 
-export async function checkUpdate() {
+export async function checkUpdate(manual = false) {
   try {
     const { releaseChecked = 0, releaseVersion } =
       await chrome.storage.local.get(["releaseChecked", "releaseVersion"]);
-    if (Date.now() - Number(releaseChecked) < 12 * 60 * 60 * 1000) return;
+    if (!manual && Date.now() - Number(releaseChecked) < 55 * 60 * 1000) return;
     const version = await latestRelease();
     if (!version) return;
-    if (releaseUrl(version) && releaseVersion !== version) {
+    const shouldNotify =
+      Boolean(releaseUrl(version)) && releaseVersion !== version;
+    if (shouldNotify) {
       await chrome.notifications.create("release:" + version, {
         type: "basic",
         iconUrl: "128.png",
@@ -21,6 +23,7 @@ export async function checkUpdate() {
       releaseVersion: version,
       releaseChecked: Date.now(),
     });
+    return { version, notified: shouldNotify };
   } catch {
     // Retry at the next alarm if GitHub or local storage is unavailable.
   }

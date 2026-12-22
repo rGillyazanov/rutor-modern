@@ -1,3 +1,4 @@
+import { parseBb } from "@/features/release/components/CommentEditor/lib/parse-bb";
 import { BbNode } from "@/features/release/components/CommentEditor/lib/bb-node";
 import {
   $createTextNode,
@@ -12,7 +13,11 @@ export function insertText(prefix: string, suffix = ""): void {
   const current = $getSelection();
   const range = $isRangeSelection(current) ? current : $getRoot().selectEnd();
   if (!suffix) {
-    range.insertText(prefix);
+    if (prefix.startsWith("[")) {
+      const nodes = parseBb(prefix);
+      range.insertNodes(nodes);
+      nodes.at(-1).selectNext();
+    } else range.insertText(prefix);
     return;
   }
   const [tag, value] = prefix.slice(1, prefix.indexOf("]")).split("=");

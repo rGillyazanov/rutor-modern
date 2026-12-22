@@ -306,8 +306,25 @@
 #comment-text [data-bb="ul"]::before {
   content: "• ";
 }
-#comment-text [data-bb="img"]::before {
-  content: "Изображение · ";
+#comment-text a[data-bb="url"] {
+  cursor: pointer;
+  text-underline-offset: 3px;
+}
+#comment-text :is([data-bb="smile"], [data-bb="img"]) {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: middle;
+}
+#comment-text [data-bb="smile"] img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+#comment-text [data-bb="img"] img {
+  max-width: min(100%, 20rem);
+  max-height: 12rem;
+  border-radius: var(--radius);
+  object-fit: contain;
 }
 #comment-text [data-bb="pre"] {
   font-family: monospace;

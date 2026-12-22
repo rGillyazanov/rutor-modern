@@ -1,3 +1,4 @@
+import { insertCode } from "@/features/release/components/CommentEditor/lib/insert-code";
 import { useRef, useState } from "react";
 import { Eye, Pencil, RemoveFormatting } from "lucide-react";
 import type { ReleaseEdit } from "@/core/models/types/release-edit.types";
@@ -18,15 +19,7 @@ export function EditDescription({ model }: { model: ReleaseEdit }) {
   };
 
   function insert(prefix: string, suffix = "") {
-    const area = editor.current;
-    const start = area.selectionStart;
-    const end = area.selectionEnd;
-    const selection = area.value.slice(start, end);
-
-    area.setRangeText(prefix + selection + suffix, start, end);
-    area.focus();
-    area.setSelectionRange(start + prefix.length, end + prefix.length);
-    update(area.value);
+    update(insertCode(editor.current, prefix, suffix));
   }
 
   return (
@@ -55,7 +48,15 @@ export function EditDescription({ model }: { model: ReleaseEdit }) {
         className="min-w-0"
       >
         <div className="overflow-hidden rounded-lg border border-input focus-within:ring-2 focus-within:ring-ring/50">
-          <FormatBar insert={insert} />
+          <FormatBar
+            insert={insert}
+            selection={() =>
+              editor.current.value.slice(
+                editor.current.selectionStart,
+                editor.current.selectionEnd
+              )
+            }
+          />
           <Textarea
             ref={editor}
             aria-label="Описание раздачи"
@@ -113,6 +114,7 @@ export function EditDescription({ model }: { model: ReleaseEdit }) {
       <TabsContent value="preview">
         <CommentPreview
           label="Предпросмотр раздачи"
+          showImages={false}
           text={text}
         />
         <p className="mt-2 text-xs text-muted-foreground">

@@ -1,3 +1,4 @@
+import { InlineAsset } from "@/features/release/components/CommentEditor/lib/inline-asset";
 import { BbNode } from "@/features/release/components/CommentEditor/lib/bb-node";
 import { parseBb } from "@/features/release/components/CommentEditor/lib/parse-bb";
 import { LexicalComposer } from "@lexical/react/LexicalComposer";
@@ -26,7 +27,7 @@ export function CommentInput({
   return (
     <LexicalComposer
       initialConfig={{
-        nodes: [BbNode],
+        nodes: [BbNode, InlineAsset],
         namespace: "RutorComment",
         onError: () => setFailed(true),
         editorState: () => {

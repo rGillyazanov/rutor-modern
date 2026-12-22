@@ -88,7 +88,7 @@ const emptyListing =
   '<div id="index"><table><tr><td>Добавлен</td><td>Название</td><td>Размер</td><td>Пиры</td></tr></table></div>';
 const pages: Record<string, string> = {
   "/bb.php":
-    '<table><tr><td>Код</td><td>Вид</td></tr><tr><td>[b]текст[/b]</td><td><b>текст</b></td></tr><tr><td>[u][b][i]все[/i][/b][/u]</td><td><b>все</b></td></tr><tr><td>:yes:</td><td><img src="//cdnbunny.org/t/smilies/yes.gif"></td></tr><tr><td>;-)</td><td>;-)</td></tr></table>',
+    '<table><tr><td>Код</td><td>Вид</td></tr><tr><td>[b]текст[/b]</td><td><b>текст</b></td></tr><tr><td>[u][b][i]все[/i][/b][/u]</td><td><b>все</b></td></tr><tr><td>:-)</td><td><img src="//cdnbunny.org/t/smilies/smile1.gif"></td></tr><tr><td>:yes:</td><td><img src="//cdnbunny.org/t/smilies/yes.gif"></td></tr><tr><td>;-)</td><td>;-)</td></tr></table>',
   "/profile.php": profile,
   "/bookmarks.php": emptyListing + "<p>Примечание: не более 100 закладок</p>",
   "/b.php": pageArrows + emptyListing + pageArrows,
@@ -253,6 +253,14 @@ it("edits a release only through its own Rutor action and preserves the original
   await body.fill("");
   await save.click();
   await pg.getByText("Добавьте описание раздачи.").waitFor();
+  await body.fill("https://rutor.info/top");
+  await body.selectText();
+  await btn("Ссылка").click();
+  expect(await pg.getByLabel("Адрес ссылки").inputValue()).toBe(
+    "https://rutor.info/top"
+  );
+  await btn("Вставить").click();
+  expect(await body.inputValue()).toBe("[url]https://rutor.info/top[/url]");
   await body.fill("Текст");
   await body.selectText();
   await btn("Жирный").click();
@@ -995,6 +1003,92 @@ const editorForm = (id: number) =>
       ">"
   ).join("") +
   '</td></tr><tr><td><input type="submit" value="Комментировать"></td></tr></form></table>';
+
+it("inserts links, images and smiles without leaving the editor or losing the toolbar", async () => {
+  pages["/comment/821"] = editorForm(821).replace(
+    'maxlength="100"',
+    'maxlength="2000"'
+  );
+  const smiles = "https://cdnbunny.org/t/smilies/**";
+  await pg.route(smiles, (r) =>
+    r.fulfill({ path: path.join(ext, "16.png"), contentType: "image/png" })
+  );
+  try {
+    await go("/comment/821", 375);
+    const input = pg.locator("#comment-text");
+    const code = pg.getByLabel("BB-код комментария");
+    const img = "https://rutor.info/images/flag.png";
+    const url = "https://rutor.info/search/?a=1&b=2";
+    await input.click();
+    await pg.keyboard.insertText("Поиск");
+    await pg.keyboard.press("Control+a");
+    await btn("Ссылка").click();
+    const address = pg.getByLabel("Адрес ссылки");
+    expect(await pg.getByLabel("Текст ссылки").inputValue()).toBe("Поиск");
+    await address.fill("javascript:alert(1)");
+    await btn("Вставить").click();
+    await pg.getByText(/Укажите полный адрес/).waitFor();
+    await pg.getByLabel("Текст ссылки").fill("Ссылка");
+    await pg.getByLabel("Текст ссылки").fill("Поиск");
+    await address.fill(url);
+    await address.press("Enter");
+    await input.locator("a").waitFor();
+    expect(await input.locator("a").getAttribute("href")).toBe(url);
+    expect(await input.textContent()).toBe("Поиск");
+    await pg.keyboard.type(" ABC");
+    expect(await input.textContent()).toBe("Поиск ABC");
+    await btn("Изображение").click();
+    await pg.getByLabel("Адрес изображения").fill(img);
+    await pg
+      .getByRole("dialog", { name: "Изображение" })
+      .getByRole("button", { name: "Вставить" })
+      .click();
+    await input.locator("[data-bb=img] img").waitFor();
+    await btn("Смайлики").click();
+    await btn("Вставить :yes:").click();
+    await input.locator("[data-bb=smile] img").waitFor();
+    const source =
+      "[url=" + url + "]Поиск[/url] ABC[img]" + img + "[/img]:yes:";
+    await btn("BB-код").click();
+    expect(await code.inputValue()).toBe(source);
+    expect(await btn("Смайлики").isVisible()).toBe(true);
+    await code.fill("черновик");
+    await code.selectText();
+    await btn("Жирный").click();
+    expect(await code.inputValue()).toBe("[b]черновик[/b]");
+    await code.fill(url);
+    await code.selectText();
+    await btn("Ссылка").click();
+    expect(await address.inputValue()).toBe(url);
+    await btn("Вставить").click();
+    expect(await code.inputValue()).toBe("[url]" + url + "[/url]");
+    await code.fill(source);
+    await btn("BB-код").click();
+    await input.locator("[data-bb=smile] img").waitFor();
+    const newTab = pg.waitForEvent("popup", { timeout: 3000 });
+    await input.locator("a").click();
+    const linked = await newTab;
+    expect(linked.url()).toBe(url);
+    await linked.close();
+    await btn("Предпросмотр").click();
+    const preview = pg.getByRole("region", {
+      name: "Предпросмотр комментария",
+    });
+    expect(await preview.locator("a").getAttribute("href")).toBe(url);
+    expect(await preview.locator("img").count()).toBe(2);
+    await btn("Изменить").click();
+    await btn("Изображение").click();
+    await pg
+      .getByRole("dialog")
+      .getByRole("button", { name: "Отмена" })
+      .click();
+    await btn("BB-код").click();
+    expect(await code.inputValue()).toBe(source);
+    await fits();
+  } finally {
+    await pg.unroute(smiles);
+  }
+}, 20000);
 
 it("edits BBCode with Lexical and sends only the validated text and chosen vote through the site form", async () => {
   pages["/torrent/78"] =

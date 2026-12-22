@@ -26,12 +26,13 @@
         return;
       }
 
-      // Only deliberate media actions may open a new tab.
+      // Only deliberate extension actions may open a new tab.
       if (
         event.isTrusted &&
         (link.hasAttribute("data-rm-original") ||
           link.hasAttribute("data-rm-trailer") ||
-          link.hasAttribute("data-rm-movie")) &&
+          link.hasAttribute("data-rm-movie") ||
+          link.hasAttribute("data-rm-comment")) &&
         link.getRootNode() === document.getElementById("rm-root")?.shadowRoot &&
         /^https?:$/.test(link.protocol)
       ) {

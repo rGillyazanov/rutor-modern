@@ -10,7 +10,7 @@ import { parseBb } from "@/features/release/components/CommentEditor/lib/parse-b
 import { BbNode } from "@/features/release/components/CommentEditor/lib/bb-node";
 
 import { it, expect, vi, afterEach } from "vitest";
-import { render, cleanup } from "@testing-library/react";
+import { render, cleanup, fireEvent } from "@testing-library/react";
 import { movieCatalog } from "@/core/movies/movie-catalog";
 import { parseMovie } from "@/core/movies/parse-movie";
 import { loadMeta } from "@/core/movies/load-meta";
@@ -141,8 +141,56 @@ it("notifies once per published ZIP, compares numbers and builds a fixed GitHub 
   ).toBe(
     "https://github.com/rGillyazanov/rutor-modern/releases/download/v1.10/Rutor-Modern.zip"
   );
+  const check = popup.getByRole("button", { name: "Проверить обновления" });
+  request.mockResolvedValueOnce(Response.json(json));
+  fireEvent.click(check);
+  await popup.findByText("Обновление уже найдено.");
+  expect(notify).toHaveBeenCalledOnce();
+  request.mockResolvedValueOnce(Response.json({ ...json, tag_name: "v1.11" }));
+  fireEvent.click(check);
+  await popup.findByText("Уведомление передано Chrome.");
+  expect(notify).toHaveBeenLastCalledWith("release:1.11", expect.anything());
+  request.mockRejectedValueOnce(new Error("offline"));
+  fireEvent.click(check);
+  await popup.findByText(/Не удалось проверить GitHub/);
 });
 
+it("checks again on the next hourly alarm and skips already notified releases", async () => {
+  const data = {
+    releaseVersion: "1.2",
+    releaseChecked: Date.now() - 60 * 60 * 1000,
+  };
+  const create = vi.fn();
+  vi.stubGlobal("chrome", {
+    runtime: { getManifest: () => ({ version: "1.2" }) },
+    storage: {
+      local: {
+        get: async () => data,
+        set: async (patch: typeof data) => Object.assign(data, patch),
+      },
+    },
+    notifications: { create },
+  });
+  const fetchRelease = vi.fn(async () =>
+    Response.json({
+      tag_name: "v1.2.1",
+      assets: [{ name: "Rutor-Modern.zip" }],
+    })
+  );
+  vi.stubGlobal("fetch", fetchRelease);
+  await checkUpdate();
+  await checkUpdate();
+  expect(fetchRelease).toHaveBeenCalledOnce();
+  expect(create).toHaveBeenCalledExactlyOnceWith(
+    "release:1.2.1",
+    expect.objectContaining({ title: "Rutor Modern v1.2.1" })
+  );
+  expect(await checkUpdate(true)).toEqual({
+    version: "1.2.1",
+    notified: false,
+  });
+  expect(create).toHaveBeenCalledOnce();
+});
 it("keeps literal unmatched tags and serializes native Lexical formatting safely", () => {
   const editor = createEditor({ nodes: [BbNode] });
   editor.update(
