@@ -29,10 +29,34 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-          cache: npm
-      - run: npm ci
+          package-manager-cache: false
+      - name: Версии Node.js и npm
+        id: toolchain
+        run: |
+          echo "node=$(node --version)" >> "$GITHUB_OUTPUT"
+          echo "npm=$(npm --version)" >> "$GITHUB_OUTPUT"
+      - name: Кэш установленных зависимостей
+        id: dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-${{ runner.arch }}-ubuntu24-node-${{ steps.toolchain.outputs.node }}-npm-${{ steps.toolchain.outputs.npm }}-deps-v1-${{ hashFiles('package-lock.json', 'package.json', '.npmrc') }}
+      - name: Установка зависимостей при промахе кэша
+        if: steps.dependencies.outputs.cache-hit != 'true'
+        run: npm ci
       - run: ./node_modules/.bin/playwright-core install --with-deps --no-shell chromium
+      - name: Кэш готового расширения по всем входам сборки
+        id: extension
+        if: github.ref_type != 'tag'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            dist
+            src/styles/tw-out.css
+          key: ${{ runner.os }}-${{ runner.arch }}-ubuntu24-node-${{ steps.toolchain.outputs.node }}-npm-${{ steps.toolchain.outputs.npm }}-extension-v1-${{ hashFiles('src/**', 'scripts/build.mts', 'scripts/build/**', 'licenses/**', 'package.json', 'package-lock.json', 'tsconfig.json', '.npmrc') }}
       - name: Типы, линтер, форматирование, сборка и покрытие
+        env:
+          RM_PREBUILT_DIST: ${{ steps.extension.outputs.cache-hit == 'true' && '1' || '0' }}
         run: npm run check
       - name: Сборка ZIP и повторные тесты на распакованном расширении
         id: package

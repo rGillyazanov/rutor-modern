@@ -40,7 +40,7 @@ export function movieCatalog(
     sender.id !== chrome.runtime.id ||
     !sender.tab ||
     sender.frameId !== 0 ||
-    !/^https?:\/\/(?:www\.)?rutor\.info\//i.test(sender.url ?? "") ||
+    !/^https?:\/\/(?:www\.)?rutor\.(?:info|is)\//i.test(sender.url ?? "") ||
     !["rating", "kp", "tmdb"].includes(message.source) ||
     !/^[1-9]\d{0,9}$/.test(message.id)
   )

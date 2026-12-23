@@ -6,7 +6,7 @@
       "type": "block"
     },
     "condition": {
-      "initiatorDomains": ["rutor.info"],
+      "initiatorDomains": ["rutor.info", "rutor.is"],
       "domainType": "thirdParty",
       "excludedRequestDomains": ["ajax.googleapis.com", "cdnbunny.org"],
       "resourceTypes": ["script"]
@@ -19,7 +19,7 @@
       "type": "block"
     },
     "condition": {
-      "initiatorDomains": ["rutor.info"],
+      "initiatorDomains": ["rutor.info", "rutor.is"],
       "requestDomains": ["deltarockme.com", "vak345.com", "liveinternet.ru"],
       "resourceTypes": [
         "image",

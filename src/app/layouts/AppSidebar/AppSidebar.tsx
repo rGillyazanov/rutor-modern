@@ -92,7 +92,7 @@ export function AppSidebar({ page }: AppSidebarProps): JSX.Element {
               />
               <div className="brand-label flex flex-col text-left">
                 <span className="font-semibold">Rutor</span>
-                <span className="caption">rutor.info</span>
+                <span className="caption">{window.location.hostname}</span>
               </div>
             </SidebarMenuButton>
           </SidebarMenuItem>
