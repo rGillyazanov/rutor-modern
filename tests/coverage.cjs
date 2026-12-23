@@ -13,8 +13,15 @@ const dist = path.join(dir, "extension");
 const hits = path.join(dir, "events");
 const map = createCoverageMap({});
 
-// Build a separate extension. Test counters must never ship in the ZIP.
-run("scripts/build.mts");
+// Reuse only an exact CI cache hit for the non-instrumented build.
+// Test counters are still rebuilt below and must never ship in the ZIP.
+if (
+  process.env.RM_PREBUILT_DIST !== "1" ||
+  !fs.existsSync("dist/manifest.json") ||
+  !fs.existsSync("src/styles/tw-out.css")
+) {
+  run("scripts/build.mts");
+}
 
 for (const d of [src, dist, hits]) {
   fs.rmSync(d, { recursive: true, force: true });
