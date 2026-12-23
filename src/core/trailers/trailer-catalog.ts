@@ -49,7 +49,7 @@ class TrailerCatalog {
       sender.id !== chrome.runtime.id ||
       !sender.tab ||
       sender.frameId !== 0 ||
-      !/^https?:\/\/(?:www\.)?rutor\.info\/torrent\/\d+(?:[/?#]|$)/i.test(
+      !/^https?:\/\/(?:www\.)?rutor\.(?:info|is)\/torrent\/\d+(?:[/?#]|$)/i.test(
         sender.url ?? ""
       )
     )

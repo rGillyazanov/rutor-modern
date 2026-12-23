@@ -28,10 +28,9 @@ export function readGuide(
       ) {
         guide.at(-1).links.push({
           title: readText(element),
-          href:
-            element.hostname === "rutor.info"
-              ? element.pathname + element.search + element.hash
-              : element.href,
+          href: /^(?:www\.)?rutor\.(?:info|is)$/i.test(element.hostname)
+            ? element.pathname + element.search + element.hash
+            : element.href,
         });
       }
     }

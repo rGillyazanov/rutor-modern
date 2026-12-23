@@ -21,19 +21,34 @@
   },
   "content_scripts": [
     {
-      "matches": ["*://rutor.info/*", "*://www.rutor.info/*"],
+      "matches": [
+        "*://rutor.info/*",
+        "*://www.rutor.info/*",
+        "*://rutor.is/*",
+        "*://www.rutor.is/*"
+      ],
       "run_at": "document_start",
       "world": "MAIN",
       "js": ["navigation.js"]
     },
     {
-      "matches": ["*://rutor.info/*", "*://www.rutor.info/*"],
+      "matches": [
+        "*://rutor.info/*",
+        "*://www.rutor.info/*",
+        "*://rutor.is/*",
+        "*://www.rutor.is/*"
+      ],
       "run_at": "document_start",
       "js": ["start.js"],
       "css": ["site-modern.css"]
     },
     {
-      "matches": ["*://rutor.info/*", "*://www.rutor.info/*"],
+      "matches": [
+        "*://rutor.info/*",
+        "*://www.rutor.info/*",
+        "*://rutor.is/*",
+        "*://www.rutor.is/*"
+      ],
       "run_at": "document_end",
       "js": ["modern.js"]
     }
@@ -51,6 +66,9 @@
     "https://postimg.cc/*",
     "https://fastpic.org/*",
     "https://rutor.info/*",
+    "https://rutor.is/*",
+    "https://www.rutor.is/*",
+    "https://www.rutor.info/*",
     "https://www.kinopoisk.ru/*",
     "https://rating.kinopoisk.ru/*",
     "https://www.themoviedb.org/*",
@@ -63,7 +81,12 @@
   "web_accessible_resources": [
     {
       "resources": ["player.html"],
-      "matches": ["*://rutor.info/*", "*://www.rutor.info/*"]
+      "matches": [
+        "*://rutor.info/*",
+        "*://www.rutor.info/*",
+        "*://rutor.is/*",
+        "*://www.rutor.is/*"
+      ]
     }
   ],
   "background": {

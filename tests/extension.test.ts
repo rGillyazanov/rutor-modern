@@ -144,7 +144,7 @@ beforeAll(async () => {
     .getAttribute("id", { timeout: 10000 });
   popupURL = "chrome-extension://" + id + "/popup.html";
   await ctx.route("https://cdnbunny.org/t/smilies/**", (r) => r.abort());
-  await ctx.route("https://rutor.info/**", async (r) => {
+  await ctx.route(/^https:\/\/(?:www\.)?rutor\.(?:info|is)\//, async (r) => {
     const pathname = new URL(r.request().url()).pathname;
     if (pathname.startsWith("/images/")) {
       if (pathname.endsWith("missing.jpg")) return r.abort();
@@ -205,6 +205,16 @@ async function go(url = "/", width = 1366) {
   await pg.goto("https://rutor.info" + url, { waitUntil: "domcontentloaded" });
   await pg.locator("#rm-main").waitFor();
 }
+it.each(["rutor.info", "www.rutor.info", "rutor.is", "www.rutor.is"])(
+  "mounts the extension on %s and stays on the current mirror",
+  async (host) => {
+    await pg.goto("https://" + host + "/", { waitUntil: "domcontentloaded" });
+    await pg.locator("#rm-main").waitFor();
+    expect(await pg.locator(".brand-label .caption").textContent()).toBe(host);
+    await pg.locator('[data-slot="sidebar-content"] a[href="/top"]').click();
+    await pg.waitForURL("https://" + host + "/top");
+  }
+);
 const btn = (name: string) => pg.getByRole("button", { name, exact: true });
 const click = (label: string) =>
   pg
@@ -1501,7 +1511,7 @@ it("scopes network rules to Rutor and excludes site libraries", () => {
   expect(
     rules.every(
       (r) =>
-        r.condition.initiatorDomains.join() === "rutor.info" &&
+        r.condition.initiatorDomains.join() === "rutor.info,rutor.is" &&
         r.action.type === "block"
     )
   ).toBe(true);

@@ -76,7 +76,7 @@ export function DownloadTools({
           <AlertDescription>
             В Chrome откройте «Настройки» → «Поисковая система» → «Управление
             поисковыми системами и поиском по сайту». Добавьте Rutor с адресом{" "}
-            <code>https://rutor.info/search/%s</code>.
+            <code>{window.location.origin + "/search/%s"}</code>.
           </AlertDescription>
           <Button
             size="sm"
