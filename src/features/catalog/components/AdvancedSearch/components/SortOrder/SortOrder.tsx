@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ChevronDown } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown } from "@/shared/ui/icons";
 import type { JSX } from "react";
 
 import type { SortOrderProps } from "@/features/catalog/components/AdvancedSearch/components/SortOrder/types/sort-order-props.types";

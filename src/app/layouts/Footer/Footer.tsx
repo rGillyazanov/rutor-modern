@@ -1,4 +1,4 @@
-import { ArrowUp } from "lucide-react";
+import { ArrowUp } from "@/shared/ui/icons";
 import type { JSX } from "react";
 
 import { logoUrl } from "@/shared/contents/logo-url";

@@ -1,4 +1,5 @@
-import { RemoveFormatting, Space, Undo2 } from "lucide-react";
+import { RemoveFormatting, Space } from "lucide-react";
+import { Undo2 } from "@/shared/ui/icons";
 import type { JSX } from "react";
 
 import { readText } from "@/core/site/services/read-text";

@@ -1,4 +1,4 @@
-import { Star } from "lucide-react";
+import { Star } from "@/shared/ui/icons";
 import { useState, type JSX } from "react";
 
 import { Button } from "@/shared/ui/button";

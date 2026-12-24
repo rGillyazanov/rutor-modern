@@ -1,4 +1,4 @@
-import { ArrowUp } from "lucide-react";
+import { ArrowUp } from "@/shared/ui/icons";
 import { useEffect, useState } from "react";
 import type { JSX } from "react";
 

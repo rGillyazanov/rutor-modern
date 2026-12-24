@@ -1,4 +1,5 @@
-import { FileUp, Eye, Upload } from "lucide-react";
+import { FileUp } from "lucide-react";
+import { Eye, Upload } from "@/shared/ui/icons";
 import type { JSX } from "react";
 
 import type { UploadField } from "@/features/account/pages/UploadPage/upload-field";

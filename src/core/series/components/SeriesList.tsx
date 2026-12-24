@@ -1,4 +1,4 @@
-import { BellRing } from "lucide-react";
+import { BellRing } from "@/shared/ui/icons";
 import { useSyncExternalStore, type JSX } from "react";
 
 import { isPopup } from "@/core/preferences/is-popup";

@@ -215,6 +215,35 @@ it.each(["rutor.info", "www.rutor.info", "rutor.is", "www.rutor.is"])(
     await pg.waitForURL("https://" + host + "/top");
   }
 );
+async function setEngineForTest(uiMode: string) {
+  const popup = await ctx.newPage();
+  try {
+    await popup.goto(popupURL);
+    await popup.evaluate(
+      (mode) => chrome.storage.local.set({ uiMode: mode }),
+      uiMode
+    );
+  } finally {
+    await popup.close();
+    await pg.bringToFront();
+  }
+}
+
+function itInBothModes(name: string, run: () => Promise<void>) {
+  it.each(["shadcn", "animate"])(
+    name + " (%s)",
+    async (mode) => {
+      await setEngineForTest(mode);
+      try {
+        await run();
+      } finally {
+        if (mode === "animate") await setEngineForTest("shadcn");
+      }
+    },
+    25000
+  );
+}
+
 const btn = (name: string) => pg.getByRole("button", { name, exact: true });
 const click = (label: string) =>
   pg
@@ -539,26 +568,29 @@ it("focuses quick search, validates length and submits", async () => {
   await pg.keyboard.press("Enter");
   await pg.waitForURL("**/search/abc");
 });
-it("uses combobox, select and dropdown in advanced search", async () => {
-  await go("/search/");
-  await pg.locator(".advanced input[placeholder]").fill("linux");
-  await pg
-    .locator(".advanced button")
-    .filter({ hasText: "Все категории" })
-    .click();
-  await pg.locator('input[placeholder="Найти категорию…"]').fill("Игры");
-  await pg.getByRole("option", { name: "Игры" }).click();
-  await pg
-    .locator(".advanced button")
-    .filter({ hasText: "Точная фраза" })
-    .click();
-  await pg.getByRole("option", { name: "Все слова" }).click();
-  await pg.getByRole("button", { name: /^Порядок сортировки, По / }).click();
-  await pg.getByRole("menuitemradio", { name: "По возрастанию" }).click();
-  await btn("Найти раздачи").click();
-  await pg.waitForURL("**/search/0/8/100/1/linux");
-});
-it("opens and clears the calendar", async () => {
+itInBothModes(
+  "uses combobox, select and dropdown in advanced search",
+  async () => {
+    await go("/search/");
+    await pg.locator(".advanced input[placeholder]").fill("linux");
+    await pg
+      .locator(".advanced button")
+      .filter({ hasText: "Все категории" })
+      .click();
+    await pg.locator('input[placeholder="Найти категорию…"]').fill("Игры");
+    await pg.getByRole("option", { name: "Игры" }).click();
+    await pg
+      .locator(".advanced button")
+      .filter({ hasText: "Точная фраза" })
+      .click();
+    await pg.getByRole("option", { name: "Все слова" }).click();
+    await pg.getByRole("button", { name: /^Порядок сортировки, По / }).click();
+    await pg.getByRole("menuitemradio", { name: "По возрастанию" }).click();
+    await btn("Найти раздачи").click();
+    await pg.waitForURL("**/search/0/8/100/1/linux");
+  }
+);
+itInBothModes("opens and clears the calendar", async () => {
   await go("/browse/");
   await click("С даты Любая дата");
   await pg.getByRole("grid").first().waitFor();
@@ -632,6 +664,114 @@ it("restores table filters after reload and back from a release", async () => {
   await pg.locator("th.seeds[aria-sort]").waitFor({ state: "detached" });
   expect(await input.inputValue()).toBe("");
 });
+
+it("switches the UI engine and keeps a top category selected while scrolling", async () => {
+  const previous = pages["/top"];
+  pages["/top"] =
+    '<div id="index">' +
+    [
+      "Фильмы",
+      "Зарубежные сериалы",
+      "Мультфильмы",
+      "Документальное кино",
+      "Другие категории",
+    ]
+      .map(
+        (label, index) =>
+          "<h2>" + label + "</h2><table>" + row(301 + index) + "</table>"
+      )
+      .join("") +
+    "</div>";
+  const popup = await ctx.newPage();
+  const previewURL = "https://rutor.info/torrent/302";
+  await pg.route(previewURL, (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: detail.replace(
+        "и архитектура",
+        "Содержательное описание. ".repeat(80)
+      ),
+    })
+  );
+  try {
+    await popup.goto(popupURL);
+    await popup.getByRole("button", { name: "shadcn/ui", exact: true }).click();
+    await pg.bringToFront();
+    await go("/top", 420);
+    const all = pg.getByRole("tab", { name: "Все", exact: true });
+    const series = pg.getByRole("tab", {
+      name: "Зарубежные сериалы",
+      exact: true,
+    });
+    const cartoons = pg.getByRole("tab", { name: "Мультфильмы", exact: true });
+    expect(await all.getAttribute("aria-selected")).toBe("true");
+    await series.click();
+    expect(await series.getAttribute("aria-selected")).toBe("true");
+    const strip = pg.locator(".top-tabs-scroll");
+    expect(
+      await strip.evaluate((node) => node.scrollWidth > node.clientWidth)
+    ).toBe(true);
+    await strip.evaluate((node) => {
+      node.scrollLeft = node.scrollWidth;
+    });
+    expect(await series.getAttribute("aria-selected")).toBe("true");
+    await popup
+      .getByRole("button", { name: "Animate UI", exact: true })
+      .click();
+    await pg.bringToFront();
+    await pg.locator('#rm-root[data-ui-mode="animate"]').waitFor();
+    await expect.poll(() => series.getAttribute("aria-selected")).toBe("true");
+    await cartoons.click();
+    await expect
+      .poll(() => cartoons.getAttribute("aria-selected"))
+      .toBe("true");
+    await series.click();
+    await expect.poll(() => series.getAttribute("aria-selected")).toBe("true");
+    const panel = pg.getByRole("tabpanel", { name: "Зарубежные сериалы" });
+    await panel.locator(".preview-trigger").first().click();
+    const preview = pg.locator(".release-preview");
+    const readMore = preview.getByRole("button", { name: "Читать полностью" });
+    await readMore.click({ timeout: 8000 });
+    await preview
+      .getByRole("button", { name: "Свернуть" })
+      .click({ timeout: 8000 });
+    await readMore.waitFor();
+    await pg.keyboard.press("Escape");
+    await preview.waitFor({ state: "hidden" });
+    await pg.evaluate(
+      () => matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+    const surface = pg.locator(
+      '[aria-label="Плотность таблицы"] [data-slot="toggle-group-selection"][data-single]'
+    );
+    const lightPaint = await surface.evaluate(
+      (node: HTMLElement) => node.style.backgroundColor
+    );
+    await pg
+      .getByRole("button", { name: /Включить .*тему/ })
+      .click({ timeout: 8000 });
+    await expect
+      .poll(() =>
+        surface.evaluate((node: HTMLElement) => node.style.backgroundColor)
+      )
+      .not.toBe(lightPaint);
+    if (process.env.RM_UI_SCREENSHOT)
+      await pg.screenshot({ path: process.env.RM_UI_SCREENSHOT });
+    await popup.getByRole("button", { name: "shadcn/ui", exact: true }).click();
+    await expect.poll(() => series.getAttribute("aria-selected")).toBe("true");
+    await fits();
+  } finally {
+    await pg.unroute(previewURL);
+    if (previous === undefined) delete pages["/top"];
+    else pages["/top"] = previous;
+    await popup.evaluate(() =>
+      chrome.storage.local.set({ uiMode: "shadcn", theme: "light" })
+    );
+    if (process.env.RM_HITS)
+      await popup.evaluate(() => window.dispatchEvent(new Event("rm:collect")));
+    await popup.close();
+  }
+}, 45000);
 
 it("groups typing into one history step and resets empty results", async () => {
   await go("/top");
@@ -882,6 +1022,7 @@ it("persists later marks across pages, updates open tabs and merges a profile ba
       "enabled",
       "sidebar",
       "theme",
+      "uiMode",
       "view",
     ]);
     expect(backup.later).toEqual([
@@ -1546,30 +1687,33 @@ it("shows full dates via shadcn tooltip and keeps the visible date short", async
     .filter({ hasText: "12 декабря 2025" })
     .waitFor();
 });
-it("opens an accessible accordion, renders readable fields and preserves safe links", async () => {
-  pages["/accordion"] = detail.replace(
-    "и архитектура",
-    '<div class="hidewrap"><div class="hidehead">MediaInfo:</div><div class="hidebody"></div><textarea class="hidearea">General<br />Format : MP4<br />ID : ' +
-      "1234567890".repeat(12) +
-      '</textarea></div><div class="hidewrap"><div class="hidehead">Ссылки</div><div class="hidebody"></div><textarea class="hidearea"><a href="/kino" target="_blank">Кино</a><script>window.open("/other")</script></textarea></div>'
-  );
-  await ctx.grantPermissions([], { origin: "https://rutor.info" });
-  await go("/accordion", 375);
-  await btn("MediaInfo").focus();
-  await pg.keyboard.press("Enter");
-  await pg.locator(".media-report").getByText("MP4").waitFor();
-  expect(await btn("MediaInfo").getAttribute("aria-expanded")).toBe("true");
-  await fits();
-  await btn("Копировать отчёт").click();
-  await pg.getByText("Выделите текст вручную").waitFor();
-  await ctx.clearPermissions();
-  await btn("MediaInfo").click();
-  await btn("Ссылки").click();
-  await pg.locator(".spoiler-prose a").click();
-  await pg.waitForURL("**/kino");
-  expect(ctx.pages()).toHaveLength(1);
-});
-it("keeps the release menu labels on a single line", async () => {
+itInBothModes(
+  "opens an accessible accordion, renders readable fields and preserves safe links",
+  async () => {
+    pages["/accordion"] = detail.replace(
+      "и архитектура",
+      '<div class="hidewrap"><div class="hidehead">MediaInfo:</div><div class="hidebody"></div><textarea class="hidearea">General<br />Format : MP4<br />ID : ' +
+        "1234567890".repeat(12) +
+        '</textarea></div><div class="hidewrap"><div class="hidehead">Ссылки</div><div class="hidebody"></div><textarea class="hidearea"><a href="/kino" target="_blank">Кино</a><script>window.open("/other")</script></textarea></div>'
+    );
+    await ctx.grantPermissions([], { origin: "https://rutor.info" });
+    await go("/accordion", 375);
+    await btn("MediaInfo").focus();
+    await pg.keyboard.press("Enter");
+    await pg.locator(".media-report").getByText("MP4").waitFor();
+    expect(await btn("MediaInfo").getAttribute("aria-expanded")).toBe("true");
+    await fits();
+    await btn("Копировать отчёт").click();
+    await pg.getByText("Выделите текст вручную").waitFor();
+    await ctx.clearPermissions();
+    await btn("MediaInfo").click();
+    await btn("Ссылки").click();
+    await pg.locator(".spoiler-prose a").click();
+    await pg.waitForURL("**/kino");
+    expect(ctx.pages()).toHaveLength(1);
+  }
+);
+itInBothModes("keeps the release menu labels on a single line", async () => {
   pages["/menu-test"] = detail.replace(
     ">Файл</a>",
     '>Файл</a><a href="/help">Как тут качать?</a><a href="#" onclick="addEngine()">Добавить rutor.info в поисковую строку</a>'

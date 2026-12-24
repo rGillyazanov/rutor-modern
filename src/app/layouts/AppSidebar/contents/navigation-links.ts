@@ -1,4 +1,5 @@
-import { Flame, House, Layers, MessagesSquare } from "lucide-react";
+import { MessagesSquare } from "lucide-react";
+import { Flame, House, Layers } from "@/shared/ui/icons";
 
 import type { NavLink } from "@/app/layouts/AppSidebar/types/nav-link.types";
 

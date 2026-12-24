@@ -1,9 +1,5 @@
-import {
-  ArrowDownToLine,
-  ArrowUpFromLine,
-  BookOpen,
-  ChevronRight,
-} from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine } from "lucide-react";
+import { BookOpen, ChevronRight } from "@/shared/ui/icons";
 import type { JSX } from "react";
 
 import type { TrackerGuideProps } from "@/features/release/components/TrackerGuide/types/tracker-guide-props.types";

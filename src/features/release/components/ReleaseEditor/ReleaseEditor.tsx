@@ -1,4 +1,4 @@
-import { ArrowLeft, Save, FileText, Info } from "lucide-react";
+import { ArrowLeft, Save, FileText, Info } from "@/shared/ui/icons";
 import { useState } from "react";
 import type { ReleaseEdit } from "@/core/models/types/release-edit.types";
 import { EditDescription } from "@/features/release/components/ReleaseEditor/EditDescription";

@@ -1,4 +1,4 @@
-import { Download, Upload } from "lucide-react";
+import { Download, Upload } from "@/shared/ui/icons";
 import { useRef, useState, type JSX } from "react";
 
 import { laterStore } from "@/core/later/later-store";

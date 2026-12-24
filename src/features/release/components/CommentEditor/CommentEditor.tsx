@@ -1,4 +1,5 @@
-import { ArrowLeft, BookOpen, CodeXml, Send, Eye, Pencil } from "lucide-react";
+import { CodeXml } from "lucide-react";
+import { ArrowLeft, BookOpen, Send, Eye, Pencil } from "@/shared/ui/icons";
 import { useState, useEffect, type JSX } from "react";
 import { CommentPreview } from "@/features/release/components/CommentEditor/CommentPreview";
 

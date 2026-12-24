@@ -1,4 +1,4 @@
-import { Bell, LogIn, Moon, Plus, Sun, UserRound } from "lucide-react";
+import { Bell, LogIn, Moon, Plus, Sun, UserRound } from "@/shared/ui/icons";
 import type { JSX } from "react";
 
 import type { HeaderProps } from "@/app/layouts/Header/types/header-props.types";
@@ -8,6 +8,10 @@ import { Fade } from "@/shared/components/Fade";
 import { Hint } from "@/shared/components/Hint";
 import { Button } from "@/shared/ui/button";
 import { Separator } from "@/shared/ui/separator";
+import {
+  ThemeTogglerButton,
+  ThemeTogglerButtonIcon,
+} from "@/shared/ui/animated/theme-toggler";
 import { SidebarTrigger } from "@/shared/ui/sidebar";
 
 export function Header({
@@ -47,20 +51,42 @@ export function Header({
           side="bottom"
           label={isDark ? "Светлая тема" : "Тёмная тема"}
         >
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={
-              isDark ? "Включить светлую тему" : "Включить тёмную тему"
-            }
-            onClick={() =>
-              savePreferences({ theme: isDark ? "light" : "dark" })
-            }
-          >
-            <Fade change={preferences.theme}>
-              {isDark ? <Sun /> : <Moon />}
-            </Fade>
-          </Button>
+          {preferences.uiMode === "animate" ? (
+            <ThemeTogglerButton
+              variant="ghost"
+              size="sm"
+              className="size-8 p-0"
+              theme={isDark ? "dark" : "light"}
+              resolvedTheme={isDark ? "dark" : "light"}
+              modes={["light", "dark"]}
+              aria-label={
+                isDark ? "Включить светлую тему" : "Включить тёмную тему"
+              }
+              setTheme={(theme) =>
+                theme !== "system" && savePreferences({ theme })
+              }
+            >
+              <ThemeTogglerButtonIcon
+                light={<Moon />}
+                dark={<Sun />}
+              />
+            </ThemeTogglerButton>
+          ) : (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={
+                isDark ? "Включить светлую тему" : "Включить тёмную тему"
+              }
+              onClick={() =>
+                savePreferences({ theme: isDark ? "light" : "dark" })
+              }
+            >
+              <Fade change={preferences.theme}>
+                {isDark ? <Sun /> : <Moon />}
+              </Fade>
+            </Button>
+          )}
         </Hint>
         {!!page.news.length && (
           <Hint

@@ -1,4 +1,4 @@
-import { CalendarDays } from "lucide-react";
+import { CalendarDays } from "@/shared/ui/icons";
 import { useState } from "react";
 import type { JSX } from "react";
 import { ru } from "react-day-picker/locale";

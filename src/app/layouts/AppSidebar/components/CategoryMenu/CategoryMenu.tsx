@@ -1,4 +1,4 @@
-import { ChevronRightIcon } from "lucide-react";
+import { ChevronRightIcon } from "@/shared/ui/icons";
 import type { JSX } from "react";
 
 import type { CategoryMenuProps } from "@/app/layouts/AppSidebar/components/CategoryMenu/types/category-menu-props.types";
