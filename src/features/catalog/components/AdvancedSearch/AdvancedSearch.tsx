@@ -1,4 +1,4 @@
-import { Search } from "@/shared/ui/icons";
+import { Search } from "lucide-react";
 import { useState } from "react";
 import type { FormEvent, JSX } from "react";
 

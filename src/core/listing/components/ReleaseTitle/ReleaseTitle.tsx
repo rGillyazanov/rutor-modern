@@ -1,5 +1,5 @@
 import { useContext } from "react";
-import { Eye, MessageSquare } from "@/shared/ui/icons";
+import { Eye, MessageSquare } from "lucide-react";
 import type { JSX } from "react";
 
 import { categoryPresentation } from "@/core/contents/category-presentation";

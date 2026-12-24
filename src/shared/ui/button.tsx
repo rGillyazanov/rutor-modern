@@ -1,5 +1,3 @@
-import { AnimateIcon } from "@animate-ui/react/icons";
-import { useAnimatedUI } from "@/shared/ui/mode";
 import { Button as ButtonPrimitive } from "@base-ui/react/button"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/shared/lib/cn"
@@ -47,15 +45,13 @@ function Button({
   size = "default",
   ...props
 }: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
-  const animated = useAnimatedUI();
-  const button = (
+  return (
     <ButtonPrimitive
       data-slot="button"
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
     />
   )
-  return animated ? <AnimateIcon asChild animateOnHover animateOnTap>{button}</AnimateIcon> : button;
 }
 
 export { Button, buttonVariants }

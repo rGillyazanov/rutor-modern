@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { PreviewSummary } from "@/core/listing/components/ReleaseTitle/PreviewSummary";
 import { PreviewDetails } from "@/core/listing/components/ReleaseTitle/PreviewDetails";
 import { DateStamp } from "@/shared/components/DateStamp";
-import { ArrowRight } from "@/shared/ui/icons";
+import { ArrowRight } from "lucide-react";
 import { previewContext } from "@/core/listing/components/ReleaseTitle/preview-context";
 import { loadPreview } from "@/core/listing/services/load-preview";
 import { ReleaseActions } from "@/core/listing/components/ReleaseActions";

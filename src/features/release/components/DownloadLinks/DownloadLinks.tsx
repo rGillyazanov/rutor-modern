@@ -1,5 +1,4 @@
-import { Magnet } from "lucide-react";
-import { Download } from "@/shared/ui/icons";
+import { Download, Magnet } from "lucide-react";
 import type { JSX } from "react";
 
 import type { DownloadLinksProps } from "@/features/release/components/DownloadLinks/types/download-links-props.types";

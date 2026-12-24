@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight } from "@/shared/ui/icons";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import React from "react";
 import { useState } from "react";
 import type { JSX } from "react";

@@ -1,8 +1,7 @@
 import { useMovie } from "@/core/movies/use-movie";
 import { MovieRatings } from "@/core/movies/MovieRatings";
 import type { Trailer } from "@/core/models/types/trailer.types";
-import { HardDrive } from "lucide-react";
-import { ArrowDown, ArrowUp } from "@/shared/ui/icons";
+import { ArrowDown, ArrowUp, HardDrive } from "lucide-react";
 import { useState } from "react";
 import { categoryPresentation } from "@/core/contents/category-presentation";
 import type { ReleaseRow } from "@/core/models/types/release-row.types";

@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp } from "@/shared/ui/icons";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import type { JSX } from "react";
 
 import type { PeerCountProps } from "@/core/listing/components/PeerCount/types/peer-count-props.types";

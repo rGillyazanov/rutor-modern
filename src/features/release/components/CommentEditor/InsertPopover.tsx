@@ -1,4 +1,4 @@
-import { Image, Link2 } from "@/shared/ui/icons";
+import { Image, Link2 } from "lucide-react";
 import { useId, useState } from "react";
 
 import { commentUrl } from "@/features/release/components/CommentEditor/lib/comment-url";

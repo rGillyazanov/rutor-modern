@@ -1,4 +1,4 @@
-import { ClockPlus } from "@/shared/ui/icons";
+import { ClockPlus } from "lucide-react";
 import { useSyncExternalStore, useState, type JSX } from "react";
 
 import { LaterButton } from "@/core/later/components/LaterButton";

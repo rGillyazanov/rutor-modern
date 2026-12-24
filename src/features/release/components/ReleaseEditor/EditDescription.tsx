@@ -1,7 +1,6 @@
 import { insertCode } from "@/features/release/components/CommentEditor/lib/insert-code";
 import { useRef, useState } from "react";
-import { RemoveFormatting } from "lucide-react";
-import { Eye, Pencil } from "@/shared/ui/icons";
+import { Eye, Pencil, RemoveFormatting } from "lucide-react";
 import type { ReleaseEdit } from "@/core/models/types/release-edit.types";
 import { FormatBar } from "@/features/release/components/CommentEditor/FormatBar";
 import { CommentPreview } from "@/features/release/components/CommentEditor/CommentPreview";

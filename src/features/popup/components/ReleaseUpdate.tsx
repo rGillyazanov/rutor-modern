@@ -1,4 +1,4 @@
-import { RefreshCw } from "@/shared/ui/icons";
+import { RefreshCw } from "lucide-react";
 import { checkUpdate } from "@/core/updates/check-update";
 import { useEffect, useState } from "react";
 import { Button } from "@/shared/ui/button";

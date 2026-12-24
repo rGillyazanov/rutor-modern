@@ -1,5 +1,5 @@
 import { ReleaseUpdate } from "@/features/popup/components/ReleaseUpdate";
-import { ExternalLink } from "@/shared/ui/icons";
+import { ExternalLink } from "lucide-react";
 import { SeriesList } from "@/core/series/components/SeriesList";
 import { useSyncExternalStore, type JSX } from "react";
 

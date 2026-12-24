@@ -1,4 +1,4 @@
-import { Ellipsis } from "@/shared/ui/icons";
+import { Ellipsis } from "lucide-react";
 import { useState } from "react";
 import type { JSX } from "react";
 

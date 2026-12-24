@@ -1,4 +1,4 @@
-import { ClockCheck, ClockPlus, CircleAlert } from "@/shared/ui/icons";
+import { ClockCheck, ClockPlus, CircleAlert } from "lucide-react";
 import { useState, useSyncExternalStore, type JSX } from "react";
 
 import type { LaterButtonProps } from "@/core/later/components/LaterButton/types/later-button-props.types";

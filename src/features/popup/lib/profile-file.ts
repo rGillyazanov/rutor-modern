@@ -9,7 +9,6 @@ import type { ExtensionProfile } from "@/features/popup/types/extension-profile.
 
 function settingsFrom({
   theme,
-  uiMode = "shadcn",
   accent = "graphite",
   view,
   enabled,
@@ -18,7 +17,6 @@ function settingsFrom({
 }: ExtensionProfile["settings"]) {
   if (
     !["light", "dark"].includes(theme) ||
-    !["shadcn", "animate"].includes(uiMode) ||
     typeof accent !== "string" ||
     !Object.hasOwn(accentColors, accent) ||
     !["list", "cards"].includes(view) ||
@@ -26,7 +24,7 @@ function settingsFrom({
   ) {
     throw new Error("Некорректные настройки");
   }
-  return { theme, uiMode, accent, view, enabled, compact, sidebar };
+  return { theme, accent, view, enabled, compact, sidebar };
 }
 
 class ProfileFile {

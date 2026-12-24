@@ -1,5 +1,4 @@
-import { CodeXml, Smile } from "lucide-react";
-import { Check, Copy, Search } from "@/shared/ui/icons";
+import { Check, Copy, Search, CodeXml, Smile } from "lucide-react";
 import { useState, type JSX } from "react";
 
 import type { BbExample } from "@/core/models/types/bb-example.types";

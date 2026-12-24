@@ -1,4 +1,4 @@
-import { MessageSquare } from "@/shared/ui/icons";
+import { MessageSquare } from "lucide-react";
 import { useRef, useState, type JSX } from "react";
 import { ReplyContext } from "@/features/release/components/Comments/ReplyContext";
 

@@ -1,5 +1,4 @@
-import { Newspaper } from "lucide-react";
-import { ChevronRight, X } from "@/shared/ui/icons";
+import { ChevronRight, Newspaper, X } from "lucide-react";
 import type { JSX } from "react";
 
 import type { TrackerNewsProps } from "@/app/components/TrackerNews/types/tracker-news-props.types";

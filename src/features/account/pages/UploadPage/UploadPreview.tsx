@@ -1,5 +1,4 @@
-import { FilePenLine } from "lucide-react";
-import { Eye } from "@/shared/ui/icons";
+import { Eye, FilePenLine } from "lucide-react";
 import { useLayoutEffect, useState, type JSX } from "react";
 
 import type { UploadPreviewModel } from "@/features/account/pages/UploadPage/types/upload-preview.types";

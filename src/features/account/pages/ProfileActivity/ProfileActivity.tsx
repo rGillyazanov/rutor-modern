@@ -1,4 +1,4 @@
-import { ArrowLeft, LockKeyhole } from "@/shared/ui/icons";
+import { ArrowLeft, LockKeyhole } from "lucide-react";
 import type { JSX } from "react";
 
 import { profileSections } from "@/features/account/contents/profile-sections";

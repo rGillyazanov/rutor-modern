@@ -5,7 +5,7 @@ import { savePreferences } from "@/core/preferences/save-preferences";
 import type { AppearanceOptionsProps } from "@/features/popup/components/AppearanceOptions/types/appearance-options-props.types";
 import { PreferenceSwitch } from "@/shared/components/PreferenceSwitch";
 import { FieldGroup, Field, FieldTitle } from "@/shared/ui/field";
-import { Check } from "@/shared/ui/icons";
+import { Check } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Hint } from "@/shared/components/Hint";
 import { accentColors } from "@/core/preferences/accent-colors";
@@ -32,30 +32,6 @@ export function AppearanceOptions({
         value={preferences.compact}
         update={(compact) => savePreferences({ compact })}
       />
-      <Field>
-        <FieldTitle>Интерфейс</FieldTitle>
-        <fieldset
-          className="flex min-w-0 items-center gap-2 border-0 p-0"
-          aria-label="Интерфейс"
-        >
-          <Button
-            className="flex-1"
-            variant={preferences.uiMode === "shadcn" ? "default" : "outline"}
-            aria-pressed={preferences.uiMode === "shadcn"}
-            onClick={() => savePreferences({ uiMode: "shadcn" })}
-          >
-            shadcn/ui
-          </Button>
-          <Button
-            className="flex-1"
-            variant={preferences.uiMode === "animate" ? "default" : "outline"}
-            aria-pressed={preferences.uiMode === "animate"}
-            onClick={() => savePreferences({ uiMode: "animate" })}
-          >
-            Animate UI
-          </Button>
-        </fieldset>
-      </Field>
       <Field>
         <FieldTitle>Акцентный цвет</FieldTitle>
         <div className="flex items-center justify-between gap-1">

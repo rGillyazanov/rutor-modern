@@ -1,4 +1,4 @@
-import { Search, X } from "@/shared/ui/icons";
+import { Search, X } from "lucide-react";
 import { useRef } from "react";
 import type { JSX } from "react";
 

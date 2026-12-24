@@ -1,6 +1,6 @@
 import type { MovieMeta } from "@/core/movies/types/movie-meta.types";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Clapperboard, ExternalLink } from "@/shared/ui/icons";
+import { Clapperboard, ExternalLink } from "lucide-react";
 import { useState, useCallback } from "react";
 import { Badge } from "@/shared/ui/badge";
 import type { Trailer } from "@/core/models/types/trailer.types";

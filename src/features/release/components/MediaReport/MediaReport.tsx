@@ -1,4 +1,4 @@
-import { Check, Copy } from "@/shared/ui/icons";
+import { Check, Copy } from "lucide-react";
 import { useState } from "react";
 import type { JSX } from "react";
 

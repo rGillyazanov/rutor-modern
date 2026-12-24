@@ -75,7 +75,6 @@ it("filters settings, skips redundant updates and reports failed writes", async 
       local: {
         get: async () => ({
           theme: "invalid",
-          uiMode: "invalid",
           accent: "red",
           view: "unknown",
           enabled: "false",
@@ -89,7 +88,6 @@ it("filters settings, skips redundant updates and reports failed writes", async 
   await store.load();
   expect(store.current).toMatchObject({
     theme: "light",
-    uiMode: "shadcn",
     sidebar: false,
     view: "list",
     enabled: true,

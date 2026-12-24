@@ -1,5 +1,4 @@
-import { ArrowUpRight } from "lucide-react";
-import { X } from "@/shared/ui/icons";
+import { ArrowUpRight, X } from "lucide-react";
 import type { JSX } from "react";
 
 import type { GalleryToolbarProps } from "@/features/release/gallery/components/ImageGallery/components/GalleryToolbar/types/gallery-toolbar-props.types";

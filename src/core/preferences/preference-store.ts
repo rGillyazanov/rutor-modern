@@ -43,10 +43,6 @@ export class PreferenceStore {
         continue;
       }
 
-      if (key === "uiMode" && value !== "shadcn" && value !== "animate") {
-        continue;
-      }
-
       if (key === "view" && value !== "list" && value !== "cards") {
         continue;
       }

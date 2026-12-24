@@ -1,5 +1,4 @@
-import { HardDrive } from "lucide-react";
-import { ArrowDown, ArrowUp, Star } from "@/shared/ui/icons";
+import { ArrowDown, ArrowUp, HardDrive, Star } from "lucide-react";
 
 export const releaseFields = {
   Размер: HardDrive,

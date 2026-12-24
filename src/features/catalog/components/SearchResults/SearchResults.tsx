@@ -9,7 +9,6 @@ import { AdvancedSearch } from "@/features/catalog/components/AdvancedSearch";
 import { LocalFilters } from "@/features/catalog/components/LocalFilters";
 import { ResultPagination } from "@/features/catalog/components/ResultPagination";
 import { SearchToolbar } from "@/features/catalog/components/SearchResults/components/SearchToolbar";
-import { TopCategoryTabs } from "@/features/catalog/components/SearchResults/components/TopCategoryTabs";
 import type { SearchResultsProps } from "@/features/catalog/components/SearchResults/types/search-results-props.types";
 import { EmptyState } from "@/shared/components/EmptyState";
 import { Fade } from "@/shared/components/Fade";
@@ -24,8 +23,6 @@ export const SearchResults = memo(function SearchResults({
   const [filtersOpen, setFiltersOpen] = useState(
     Object.values(filter).some(Boolean)
   );
-  const [topCategory, setTopCategory] = useState("all");
-  const groupedTop = page.path === "/top" && page.groups.length > 1;
   const pages = useMemo(() => {
     const query = new ListingQuery({ filter, sort });
 
@@ -38,14 +35,7 @@ export const SearchResults = memo(function SearchResults({
     () => filterReleases(page.groups, deferredFilter, sort),
     [page.groups, deferredFilter, sort]
   );
-  const groupsFor = (value: string) => {
-    if (value === "all") return visibleGroups;
-    const original = page.groups[Number(value)];
-    return visibleGroups.filter(
-      (group) => group.href === original.href && group.label === original.label
-    );
-  };
-  const count = groupsFor(groupedTop ? topCategory : "all").reduce(
+  const count = visibleGroups.reduce(
     (total, group) => total + group.rows.length,
     0
   );
@@ -61,44 +51,6 @@ export const SearchResults = memo(function SearchResults({
       count={count}
       mode={page.mode}
     />
-  );
-
-  const results = (groups: typeof visibleGroups) => (
-    <>
-      {!groups.length ? (
-        <EmptyState
-          note="Попробуйте другие условия отбора."
-          reset={reset}
-        />
-      ) : null}
-      <div className="result-stack">
-        {groups.map((group, index) => (
-          <section
-            key={group.href || group.label || index}
-            className={page.groups.length > 1 ? "grouped" : undefined}
-          >
-            {page.groups.length > 1 &&
-              group.label &&
-              (index !== 0 || group.href) && (
-                <h2>
-                  {group.href ? (
-                    <a href={group.href}>{group.label} ›</a>
-                  ) : (
-                    group.label
-                  )}
-                </h2>
-              )}
-            <ReleaseGroup
-              rows={group.rows}
-              label={group.label || page.title}
-              sort={sort}
-              setSort={setSort}
-              compact={compact}
-            />
-          </section>
-        ))}
-      </div>
-    </>
   );
 
   return (
@@ -131,22 +83,40 @@ export const SearchResults = memo(function SearchResults({
             filters
           ))}
       </Fade>
-      {groupedTop ? (
-        <TopCategoryTabs
-          value={topCategory}
-          onValueChange={setTopCategory}
-          panels={[
-            { value: "all", label: "Все", content: results(visibleGroups) },
-            ...page.groups.map((group, index) => ({
-              value: String(index),
-              label: group.label || page.title,
-              content: results(groupsFor(String(index))),
-            })),
-          ]}
+      {!count ? (
+        <EmptyState
+          note="Попробуйте другие условия отбора."
+          reset={reset}
         />
-      ) : (
-        results(visibleGroups)
-      )}
+      ) : null}
+      <div className="result-stack">
+        {visibleGroups.map((group, index) => (
+          <section
+            key={group.href || group.label || index}
+            className={page.groups.length > 1 ? "grouped" : undefined}
+          >
+            {page.groups.length > 1 &&
+              group.label &&
+              (index !== 0 || group.href) && (
+                <h2>
+                  {group.href ? (
+                    <a href={group.href}>{group.label} ›</a>
+                  ) : (
+                    group.label
+                  )}
+                </h2>
+              )}
+            <ReleaseGroup
+              rows={group.rows}
+              label={group.label || page.title}
+              sort={sort}
+              setSort={setSort}
+
+              compact={compact}
+            />
+          </section>
+        ))}
+      </div>
       {pages?.length > 1 && <ResultPagination pages={pages} />}
     </>
   );

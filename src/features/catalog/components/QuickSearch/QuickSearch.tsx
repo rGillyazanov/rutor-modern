@@ -4,7 +4,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/shared/ui/dialog";
-import { SlidersHorizontal } from "@/shared/ui/icons";
+import { SlidersHorizontal } from "lucide-react";
 import React from "react";
 import { useRef, useState } from "react";
 import type { FormEvent, JSX } from "react";

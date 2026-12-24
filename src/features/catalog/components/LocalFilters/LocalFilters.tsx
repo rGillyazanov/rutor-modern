@@ -1,4 +1,4 @@
-import { RotateCcw } from "@/shared/ui/icons";
+import { RotateCcw } from "lucide-react";
 import { facets } from "@/core/listing/contents/facets";
 import { mediaTags } from "@/core/listing/services/media-tags";
 import React from "react";

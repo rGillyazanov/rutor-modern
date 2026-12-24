@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronRight, LogOut } from "@/shared/ui/icons";
+import { CalendarDays, ChevronRight, LogOut } from "lucide-react";
 import type { JSX } from "react";
 
 import { LaterList } from "@/core/later/components/LaterList";

@@ -1,5 +1,10 @@
-import { Rows3, Rows4 } from "lucide-react";
-import { ChevronDown, Clock3, SlidersHorizontal } from "@/shared/ui/icons";
+import {
+  ChevronDown,
+  Clock3,
+  Rows3,
+  Rows4,
+  SlidersHorizontal,
+} from "lucide-react";
 import type { JSX } from "react";
 
 import type { SearchToolbarProps } from "@/features/catalog/components/SearchResults/components/SearchToolbar/types/search-toolbar-props.types";

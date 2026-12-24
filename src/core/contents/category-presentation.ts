@@ -1,22 +1,20 @@
 import {
+  BookOpen,
   Boxes,
+  Clapperboard,
+  Coffee,
   Film,
+  Folder,
   Gamepad2,
   Globe2,
   MonitorPlay,
   Music2,
   Smile,
+  Sparkles,
   Telescope,
+  Trophy,
   Tv,
 } from "lucide-react";
-import {
-  BookOpen,
-  Clapperboard,
-  Coffee,
-  Folder,
-  Sparkles,
-  Trophy,
-} from "@/shared/ui/icons";
 
 export const categoryPresentation = {
   film: [Film, "Фильмы", "blue"],
