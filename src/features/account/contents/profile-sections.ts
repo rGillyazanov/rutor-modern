@@ -1,11 +1,10 @@
+import { FolderUp, MessagesSquare } from "lucide-react";
 import {
   Bookmark,
-  FolderUp,
   Globe,
   MessageCircle,
-  MessagesSquare,
   MessageSquareText,
-} from "lucide-react";
+} from "@/shared/ui/icons";
 
 export const profileSections = {
   uploads: {

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Pencil } from "lucide-react";
+import { Pencil } from "@/shared/ui/icons";
 import { useEffect, useState } from "react";
 import { Button } from "@/shared/ui/button";
 

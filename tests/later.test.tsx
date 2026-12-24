@@ -30,6 +30,7 @@ it("rejects foreign, corrupt or oversized backups before any storage update", as
     file({ ...valid, version: 2 }),
     file({ ...valid, series: [{ id: "bad" }] }),
     file({ ...valid, settings: { ...defaultPreferences, theme: "red" } }),
+    file({ ...valid, settings: { ...defaultPreferences, uiMode: "invalid" } }),
     ...[
       null,
       1,
@@ -40,6 +41,16 @@ it("rejects foreign, corrupt or oversized backups before any storage update", as
   ]) {
     await expect(profileFile.read(data)).rejects.toThrow();
   }
+});
+
+it("keeps older exported profiles compatible with the new UI modes", async () => {
+  const { uiMode: _, ...old } = valid.settings;
+  const legacy = await profileFile.read(file({ ...valid, settings: old }));
+  expect(legacy.settings.uiMode).toBe("shadcn");
+  const animated = await profileFile.read(
+    file({ ...valid, settings: { ...old, uiMode: "animate" } })
+  );
+  expect(animated.settings.uiMode).toBe("animate");
 });
 
 it("keeps only supported fields and one copy of each release", async () => {

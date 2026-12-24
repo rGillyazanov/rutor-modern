@@ -1,4 +1,5 @@
-import { Star, Clock3, Quote, Pencil, Trash2 } from "lucide-react";
+import { Quote } from "lucide-react";
+import { Star, Clock3, Pencil, Trash2 } from "@/shared/ui/icons";
 import { ReplyContext } from "@/features/release/components/Comments/ReplyContext";
 import { Hint } from "@/shared/components/Hint";
 import { Button } from "@/shared/ui/button";

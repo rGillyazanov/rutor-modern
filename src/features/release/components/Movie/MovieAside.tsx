@@ -1,4 +1,4 @@
-import { CalendarDays, UsersRound } from "lucide-react";
+import { CalendarDays, UsersRound } from "@/shared/ui/icons";
 import { Avatar, AvatarImage, AvatarFallback } from "@/shared/ui/avatar";
 import { Badge } from "@/shared/ui/badge";
 import type { useMovie } from "@/core/movies/use-movie";

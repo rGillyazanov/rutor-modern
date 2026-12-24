@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { File as FileIcon } from "lucide-react";
+import { File as FileIcon } from "@/shared/ui/icons";
 import type { JSX } from "react";
 
 import { fetchFiles } from "@/features/release/api/fetch-files";

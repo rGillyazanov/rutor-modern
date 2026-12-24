@@ -14,6 +14,7 @@ import { attachContent } from "@/core/site/adapters/attach-content";
 import { collectPage } from "@/core/site/services/collect-page";
 import { PopupPage } from "@/features/popup";
 import { GalleryProvider } from "@/features/release";
+import { UIEngineProvider } from "@/shared/ui/mode";
 import { TooltipProvider } from "@/shared/ui/tooltip";
 import styles from "@/styles/tw-out.css";
 
@@ -117,6 +118,7 @@ export class RutorExtension {
     const { accent, theme } = this.prefs;
     const palette = accentColors[accent as keyof typeof accentColors];
     this.host.dataset.accent = accent;
+    this.host.dataset.uiMode = this.prefs.uiMode;
     this.host.style.setProperty("--chosen", palette[theme === "dark" ? 2 : 1]);
     documentRoot.dataset.rm = theme;
     this.host.classList.toggle("dark", this.prefs.theme === "dark");
@@ -147,19 +149,24 @@ export class RutorExtension {
         <QueryClientProvider client={queryClient}>
           <LazyMotion features={domAnimation}>
             <MotionConfig reducedMotion="user">
-              <TooltipProvider delay={350}>
-                {isPopup ? (
-                  <PopupPage preferences={this.prefs} />
-                ) : (
-                  <GalleryProvider>
-                    <App
-                      host={this.host}
-                      page={this.page}
-                      preferences={this.prefs}
-                    />
-                  </GalleryProvider>
-                )}
-              </TooltipProvider>
+              <UIEngineProvider
+                animated={this.prefs.uiMode === "animate"}
+                theme={this.prefs.theme}
+              >
+                <TooltipProvider delay={350}>
+                  {isPopup ? (
+                    <PopupPage preferences={this.prefs} />
+                  ) : (
+                    <GalleryProvider>
+                      <App
+                        host={this.host}
+                        page={this.page}
+                        preferences={this.prefs}
+                      />
+                    </GalleryProvider>
+                  )}
+                </TooltipProvider>
+              </UIEngineProvider>
             </MotionConfig>
           </LazyMotion>
         </QueryClientProvider>

@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { Bookmark, BookmarkCheck } from "lucide-react";
+import { Bookmark, BookmarkCheck } from "@/shared/ui/icons";
 import type { JSX } from "react";
 
 import { addBookmark } from "@/features/release/api/add-bookmark";

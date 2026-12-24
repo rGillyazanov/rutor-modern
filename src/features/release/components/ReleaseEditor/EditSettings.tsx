@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal } from "@/shared/ui/icons";
 import type { ReleaseEdit } from "@/core/models/types/release-edit.types";
 
 import { Card, CardContent, CardTitle, CardHeader } from "@/shared/ui/card";

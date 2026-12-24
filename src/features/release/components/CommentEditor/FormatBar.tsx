@@ -1,17 +1,13 @@
 import { InsertPopover } from "@/features/release/components/CommentEditor/InsertPopover";
 import {
   CodeXml,
-  Image,
-  Link2,
   Bold,
   Italic,
   Underline,
   Quote,
-  List,
   SquareCode,
-  EyeOff,
-  Palette,
 } from "lucide-react";
+import { Image, Link2, List, EyeOff, Palette } from "@/shared/ui/icons";
 import type { JSX } from "react";
 
 import { SmilePicker } from "@/features/release/components/CommentEditor/SmilePicker";

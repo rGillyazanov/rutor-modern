@@ -1,11 +1,5 @@
-import {
-  BookOpen,
-  ClipboardList,
-  FileSearch,
-  Search,
-  ListChecks,
-  CircleSlash,
-} from "lucide-react";
+import { FileSearch, ListChecks, CircleSlash } from "lucide-react";
+import { BookOpen, ClipboardList, Search } from "@/shared/ui/icons";
 import type { JSX } from "react";
 
 import type { UploadModel } from "@/core/models/types/upload-model.types";

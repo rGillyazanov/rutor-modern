@@ -1,13 +1,11 @@
+import { Gamepad2, Laptop, Newspaper } from "lucide-react";
 import {
   BookOpen,
   Clapperboard,
   Disc3,
   FileText,
-  Gamepad2,
   Headphones,
-  Laptop,
-  Newspaper,
-} from "lucide-react";
+} from "@/shared/ui/icons";
 import { useState, type JSX } from "react";
 
 import type { UploadModel } from "@/core/models/types/upload-model.types";

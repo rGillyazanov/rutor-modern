@@ -1,4 +1,4 @@
-import { CircleHelp, Plus } from "lucide-react";
+import { CircleHelp, Plus } from "@/shared/ui/icons";
 import React from "react";
 import type { JSX } from "react";
 

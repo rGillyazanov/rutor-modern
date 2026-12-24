@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp } from "lucide-react";
+import { ArrowDown, ArrowUp } from "@/shared/ui/icons";
 import type { JSX } from "react";
 
 import type { ReleaseColumnsProps } from "@/core/listing/components/ReleaseColumns/types/release-columns-props.types";

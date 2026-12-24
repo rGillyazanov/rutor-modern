@@ -1,4 +1,4 @@
-import { Bell, BellRing, BellOff } from "lucide-react";
+import { Bell, BellRing, BellOff } from "@/shared/ui/icons";
 import { useState, useSyncExternalStore } from "react";
 import { parseSubscription } from "@/core/series/parse-subscription";
 import { readEpisode } from "@/core/series/read-episode";

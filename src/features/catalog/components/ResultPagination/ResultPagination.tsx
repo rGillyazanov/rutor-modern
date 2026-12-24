@@ -1,4 +1,4 @@
-import { ChevronDown } from "lucide-react";
+import { ChevronDown } from "@/shared/ui/icons";
 import type { JSX } from "react";
 
 import type { ResultPaginationProps } from "@/features/catalog/components/ResultPagination/types/result-pagination-props.types";
